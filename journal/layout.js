@@ -112,8 +112,8 @@
             <a class="journal-book-link" href="${escape(bookHref)}">打开百科 ${chevron}</a>
           </div>
           ${profile ? "" : `<footer class="journal-page-footer">
-            <a class="journal-botanical" href="conservatory/index.html" aria-label="页角植物图版出处">
-              <img src="conservatory/${botanical}.webp" alt="" aria-hidden="true"><span>页角植物图版</span>
+            <a class="journal-botanical" href="journal/botanical/index.html" aria-label="页角植物图版出处">
+              <img src="journal/botanical/${botanical}.webp" alt="" aria-hidden="true"><span>页角植物图版</span>
             </a>
           </footer>`}
         </div>
@@ -122,7 +122,7 @@
             <summary><span>野外图录</span><span>${photos.length} 张</span>${chevron}</summary>
             <div class="journal-field-photos">${photos.join("")}</div>
           </details>` : ""}
-          <a class="greenhouse-credit" href="conservatory/index.html" target="_blank" rel="noopener">页角图版出处</a>
+          <a class="botanical-credit" href="journal/botanical/index.html" target="_blank" rel="noopener">页角图版出处</a>
         </footer>
       </article>
     </div>`;

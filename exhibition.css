@@ -76,10 +76,6 @@ body:not(.light) { background:var(--shell); color:var(--ivory) }
 }
 .room-tools button::before { content:""; display:block; width:10px; height:8px; opacity:.8 }
 .room-tools [data-hall="cabinet"]::before { border:1px solid currentColor; box-shadow:inset 0 0 0 1px #221b23 }
-.room-tools [data-hall="optical"]::before {
-  background:linear-gradient(currentColor,currentColor) left top/4px 1px,linear-gradient(currentColor,currentColor) left top/1px 3px,linear-gradient(currentColor,currentColor) right bottom/4px 1px,linear-gradient(currentColor,currentColor) right bottom/1px 3px;
-  background-repeat:no-repeat;
-}
 .room-tools [aria-pressed="true"] { color:#f3e2cb; background:#6850474d; border-color:#c5a78a60 }
 .room-tools button:hover { color:#fff1df }
 
@@ -152,7 +148,6 @@ body:not(.light) { background:var(--shell); color:var(--ivory) }
 .frame-link:focus-visible { outline:2px solid #e5caa5 }
 .group[aria-current="true"] .frame { outline:0 }
 .frame-link:hover .frame { border-color:#c6a180 }
-.optical-ref,.optical-view { display:none }
 
 .plaque {
   position:relative; align-self:center; display:flex; align-items:center; justify-content:center; gap:10px;
@@ -254,105 +249,6 @@ body:not(.light) { background:var(--shell); color:var(--ivory) }
 .placard-actions a:first-child { background:#392c31; color:#f1e8d5; border-color:#392c31 }
 .placard-actions a:hover { text-decoration:underline }
 
-/* The optical room shows a single image, with real collection and view identifiers. */
-body[data-hall="optical"]:not(.light) { background:#110d17 }
-body[data-hall="optical"]:not(.light) .topbar { background:#100d15; color:#dcd9e3; border-color:#c5b6d120; box-shadow:none }
-body[data-hall="optical"]:not(.light) .brand svg { color:#b7aebf }
-body[data-hall="optical"]:not(.light) .switch { color:#ada4b7 }
-body[data-hall="optical"]:not(.light) .switch a.on { color:#e7e1ee }
-body[data-hall="optical"]:not(.light) .switch a.on::after { height:1px; background:#9d94b1 }
-[data-hall="optical"] .wall {
-  color:#dcd6e2;
-  background:
-    radial-gradient(ellipse 11% 8% at 47% 42%,#6c90ae13,transparent 100%),
-    radial-gradient(ellipse 14% 9% at 53% 43%,#69438d22,transparent 100%),
-    radial-gradient(ellipse 72% 70% at 50% 44%,#1c1424 0%,#140e1c 48%,#0f0b15 84%);
-}
-[data-hall="optical"] .wall::before {
-  opacity:.18; mix-blend-mode:normal;
-  background:repeating-linear-gradient(0deg,transparent 0 3px,#aba3c50a 3px 4px);
-  mask-image:radial-gradient(ellipse 40% 35% at 50% 53%,black,transparent);
-}
-[data-hall="optical"] .wall::after { inset:auto var(--side-gutter) clamp(39px,5.8vh,63px); height:1px; background:#9f92b628 }
-[data-hall="optical"] .roomhead h1 { font:400 clamp(22px,1.7vw,28px)/1.2 var(--serif); letter-spacing:.13em; color:#d0c8d6 }
-[data-hall="optical"] .roomhead .count { color:#a39aaf; font-size:11px }
-[data-hall="optical"] .roomhead .count::before { width:17px; background:#6d647a }
-[data-hall="optical"] .room-tools { background:#16131c; border-color:#61566f7a }
-[data-hall="optical"] .room-tools button { color:#a79fb3 }
-[data-hall="optical"] .room-tools [aria-pressed="true"] { background:#2a2335; color:#dfdce8; border-color:#7b6e8e80 }
-[data-hall="optical"] .gallery-wide { display:none }
-[data-hall="optical"] .gallery-single {
-  display:grid; grid-template-columns:minmax(0,1fr); width:clamp(264px,24vw,356px); max-width:72vw;
-  margin:auto; padding:clamp(30px,5.3vh,62px) 0 clamp(42px,6.1vh,72px);
-}
-[data-hall="optical"] .group { padding:0 }
-[data-hall="optical"] .frame-link::before, [data-hall="optical"] .frame-link::after {
-  content:""; pointer-events:none; position:absolute;
-}
-[data-hall="optical"] .frame-link::before {
-  z-index:-1; inset:-17% -28%; width:auto; height:auto; opacity:.77;
-  background:radial-gradient(ellipse 29% 25% at 41% 47%,#4a7b8d3d,transparent 100%),
-    radial-gradient(ellipse 30% 24% at 62% 50%,#65429851,transparent 100%),
-    radial-gradient(ellipse 12% 9% at 76% 60%,#a6675433,transparent 100%);
-}
-[data-hall="optical"] .frame-link::after {
-  top:-5px; bottom:auto; left:-6px; width:11px; height:9px;
-  border:0; border-radius:0; background:linear-gradient(#aaa8b9,#aaa8b9) left top/1px 7px,linear-gradient(#aaa8b9,#aaa8b9) left top/9px 1px;
-  background-repeat:no-repeat; box-shadow:none; opacity:.68;
-}
-[data-hall="optical"] .wall .frame {
-  aspect-ratio:1.75; padding:1px; border:1px solid #8e879e57; background:transparent; box-shadow:none;
-}
-[data-hall="optical"] .wall .frame::before {
-  inset:9% 7% 7% -4%; z-index:-1; border:1px solid #8b809c30;
-  box-shadow:-1px 0 3px #658d9e17,1px 0 3px #94649d21;
-}
-[data-hall="optical"] .wall .frame::after {
-  inset:auto -5px -5px auto; width:11px; height:9px;
-  background:linear-gradient(#99b0ac,#99b0ac) right bottom/1px 8px,linear-gradient(#99b0ac,#99b0ac) right bottom/10px 1px;
-  background-repeat:no-repeat; opacity:.67;
-}
-[data-hall="optical"] .wall .mat,[data-hall="optical"] .wall .mount { border:0; box-shadow:none; outline:0; background:transparent }
-[data-hall="optical"] .wall .mat { padding:5% 9% }
-[data-hall="optical"] .wall .mount { padding:2% 6% }
-[data-hall="optical"] .wall .has-mask .mat { padding:4% 5% }
-[data-hall="optical"] .wall .has-mask .mount { padding:2% 7% }
-.optical-ref,.optical-view { pointer-events:none }
-[data-hall="optical"] .optical-ref,[data-hall="optical"] .optical-view {
-  position:absolute; display:block; color:#aca6ba; font:9px/1.4 var(--mono);
-  letter-spacing:.06em; max-width:95%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-}
-[data-hall="optical"] .optical-ref { left:3px; bottom:calc(100% + 8px) }
-[data-hall="optical"] .optical-ref::before {
-  content:""; display:inline-block; width:15px; height:4px; margin:0 6px 1px 0; opacity:.8;
-  background:repeating-linear-gradient(90deg,#8ba0a5 0 1px,transparent 1px 4px);
-}
-[data-hall="optical"] .optical-view { right:4px; top:calc(100% + 5px); color:#9991a6 }
-[data-hall="optical"] .plaque {
-  min-width:156px; margin-top:41px; padding:6px 15px; min-height:44px; gap:16px;
-  border:1px solid #8f829a57; color:#d8d3e0; background:#211b2c8c; box-shadow:none; border-radius:0;
-}
-[data-hall="optical"] .plaque strong { font:400 14px/1.25 var(--ui); letter-spacing:.09em }
-[data-hall="optical"] .plaque i { color:#afa8bd; font:11px/1.25 var(--mono); letter-spacing:.025em }
-[data-hall="optical"] .plaque::before,[data-hall="optical"] .plaque::after { display:none }
-[data-hall="optical"] .plaque:hover { background:#30283c; border-color:#aaa0baae }
-[data-hall="optical"] .photo-credit { color:#b9afc4 }
-[data-hall="optical"] .credit-links a { text-decoration-color:#9c91aa77 }
-[data-hall="optical"] .credit-links a:hover { color:#f2ebfa }
-[data-hall="optical"] .walk { color:#c4bdce }
-[data-hall="optical"] .walk .arrow { width:34px; height:34px; color:#c8bfd2; background:transparent; border-color:#766a8557; border-radius:1px }
-[data-hall="optical"] .walk .arrow:not(:disabled):hover { border-color:#c3accb; background:#332a3c }
-[data-hall="optical"] .walk .page,[data-hall="optical"] .walk .page span,[data-hall="optical"] .walk .page strong { font:11px var(--mono); letter-spacing:.06em; color:#bdb6c9 }
-[data-hall="optical"] .wall-hint { color:#a69aad }
-[data-hall="optical"] .wall-hint::before { content:""; display:inline-block; width:4px; height:4px; margin:0 9px 2px 0; background:#b17b83; border-radius:50%; box-shadow:0 0 5px #a7607359 }
-[data-hall="optical"] .placard { --paper:#1d1826; --ink:#ded9e5; --quiet:#b6acbf; --rule:#4c4258; color-scheme:dark; border-color:#71637f }
-[data-hall="optical"] .placard-sheet { border-color:#443a51 }
-[data-hall="optical"] .placard-portrait { background:#241d2c }
-[data-hall="optical"] .placard-top { border-color:#7e728d; border-width:1px }
-[data-hall="optical"] .placard-actions a { border-color:#82758f }
-[data-hall="optical"] .placard-actions a:first-child { background:#d9d0e2; color:#201a28; border-color:#d9d0e2 }
-[data-hall="optical"] .placard :focus-visible { outline-color:#d1badf }
-
 .study {
   background:radial-gradient(ellipse 65% 75% at 29% 37%,#48333b,#2a2029 76%);
   min-height:calc(100svh - 72px);
@@ -364,12 +260,6 @@ body[data-hall="optical"]:not(.light) .switch a.on::after { height:1px; backgrou
 .study .foot,.study .chip,.study .sample-hint,.study .copy-status { color:#d9ccca }
 .study .viewtabs button,.study .sample-result button { border-color:#9b8080 }
 .study .viewtabs [aria-pressed="true"] { background:#ddc9b1; color:#33292e }
-[data-hall="optical"] .study { background:radial-gradient(ellipse 60% 65% at 27% 39%,#282131,#15101d 82%) }
-[data-hall="optical"] .study .frame { padding:4px; border:1px solid #776987; background:#251e2e; box-shadow:none }
-[data-hall="optical"] .study .frame::before,[data-hall="optical"] .study .frame::after { display:none }
-[data-hall="optical"] .study .mat { background:#25202c; border:1px solid #574e63; box-shadow:none; padding:4% }
-[data-hall="optical"] .study .return,[data-hall="optical"] .study .binomial { color:#cbbdd9 }
-[data-hall="optical"] .study .viewtabs [aria-pressed="true"] { background:#d6cbe0; color:#241f2b }
 
 @media (min-width:701px) {
   .placard[data-side="left"] { margin-right:auto; margin-left:clamp(24px,6.5vw,118px) }
@@ -411,11 +301,6 @@ body[data-hall="optical"]:not(.light) .switch a.on::after { height:1px; backgrou
   [data-hall="cabinet"] .wall-hint { bottom:53px }
   .wall > footer { bottom:29px; left:0; right:0; text-align:center }
   .frame-credit { font-size:10.5px }
-  [data-hall="optical"] .wall::after { inset-inline:6vw; bottom:24px }
-  [data-hall="optical"] .gallery-single { width:clamp(210px,62vw,300px); max-width:73vw; padding:34px 0 44px }
-  [data-hall="optical"] .gallery-single .group.main .frame { aspect-ratio:1.65 }
-  [data-hall="optical"] .gallery-single .plaque { min-width:140px; margin-top:30px }
-  [data-hall="optical"] .roomhead h1 { font-size:24px }
   .placard { inset:auto 0 0; width:min(100% - 20px,460px); margin:0 auto 10px; max-height:calc(100svh - 58px); }
   .placard-sheet { margin:5px; padding:12px 16px 19px }
   .placard-identity { margin-top:14px; gap:9px }
@@ -431,7 +316,6 @@ body[data-hall="optical"]:not(.light) .switch a.on::after { height:1px; backgrou
 @media (max-height:670px) and (min-width:701px) {
   .roomhead { padding-top:20px }
   .exhibits { width:min(80%,1080px); padding:40px 0 24px }
-  [data-hall="optical"] .gallery-single { padding:21px 0 46px }
   .walk { margin-bottom:42px }
   .wall-hint { bottom:55px }
   .wall > footer { bottom:55px }

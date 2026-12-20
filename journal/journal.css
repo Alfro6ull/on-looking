@@ -208,10 +208,16 @@ body.journal-open[data-hall="journal"] .switch a.on::after { background:#c1cdab 
 }
 [data-hall="journal"] .journal-specimen figcaption {
   display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:11px;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px 11px;
   padding:12px 0 0;
+}
+[data-hall="journal"] .journal-specimen .basket-add {
+  flex:none;
+  margin:0;
+  min-height:35px;
+  white-space:nowrap;
 }
 [data-hall="journal"] .journal-specimen .plaque {
   display:inline-flex;
@@ -233,6 +239,7 @@ body.journal-open[data-hall="journal"] .switch a.on::after { background:#c1cdab 
 [data-hall="journal"] .journal-specimen .plaque::before,
 [data-hall="journal"] .journal-specimen .plaque::after { display:none }
 [data-hall="journal"] .journal-specimen .photo-credit {
+  flex:1 1 184px;
   margin:0;text-align:right;color:var(--journal-note);font-size:11px;line-height:1.45;
 }
 [data-hall="journal"] .journal-specimen .photo-credit p { margin:0 }
@@ -331,7 +338,7 @@ body.journal-open[data-hall="journal"] .switch a.on::after { background:#c1cdab 
   padding:5px 0 9px;
   border-top:1px solid var(--journal-rule);
 }
-[data-hall="journal"] .journal-colophon .greenhouse-credit {
+[data-hall="journal"] .journal-colophon .botanical-credit {
   margin-left:auto;
   padding:8px 0;
   align-self:flex-end;
@@ -413,6 +420,7 @@ body.journal-open[data-hall="journal"] .switch a.on::after { background:#c1cdab 
   [data-hall="journal"] .journal-wall { --journal-width:min(calc(100vw - 34px),570px);padding-bottom:26px }
   [data-hall="journal"] .journal-room-name { gap:6px;font-size:17px;letter-spacing:.06em }
   [data-hall="journal"] .journal-room-mark { width:12px;height:10px }
+  [data-hall="journal"] .journal-header .room-tools { flex-wrap:wrap }
   [data-hall="journal"] .journal-header .room-tools button { padding:3px 5px;gap:3px;font-size:11px;min-height:33px }
   [data-hall="journal"] .journal-header .room-tools button::before { display:none }
   [data-hall="journal"] .journal-spread { grid-template-columns:1fr;grid-template-rows:auto;min-height:0 }
@@ -434,6 +442,7 @@ body.journal-open[data-hall="journal"] .switch a.on::after { background:#c1cdab 
   [data-hall="journal"] .journal-header { gap:0 3px }
   [data-hall="journal"] .journal-header .room-tools button { padding-inline:3px }
   [data-hall="journal"] .journal-specimen figcaption { gap:7px }
+  [data-hall="journal"] .journal-swatches { gap:6px }
 }
 [data-hall="journal"] .journal-entry-layout.has-field-photo { display:flow-root }
 [data-hall="journal"] .journal-entry-layout .journal-field-photo {

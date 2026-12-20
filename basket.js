@@ -15,7 +15,7 @@
     if (Number.isInteger(photo) && photo >= 0 && record.photos?.[photo]) params.set("photo", String(photo + 1));
     if (validMode === "gallery" || validMode === "plaque") {
       const hall = new URLSearchParams(String(requestedHref || "").split("?")[1] || "").get("hall");
-      if (["cabinet", "optical", "journal", "conservatory"].includes(hall)) params.set("hall", hall);
+      if (hall) params.set("hall", hall === "journal" || hall === "notebook" ? "journal" : "cabinet");
     }
     return `#${validMode}?${params.toString()}`;
   };
