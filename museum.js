@@ -199,6 +199,9 @@
         ${record.name && latin(record) ? `<i>${escape(latin(record))}</i>` : ""}</span>
         ${rightArrow.replace("<svg ", '<svg class="plaque-arrow" ')}
       </button>
+      <a class="palette-preview" href="${escape(fragment("study", id, photoIndex))}" aria-label="看${label}的灵感配色">
+        ${window.MuseumPalette.preview(photo)}<span>灵感配色 ${rightArrow}</span>
+      </a>
       ${wallPhotoCredit(photo, record)}
     </article>`;
   }
@@ -232,7 +235,7 @@
       imageHTML: imageMarkup(photo, record, true), creditHTML: wallPhotoCredit(photo, record),
       toolsHTML: hallTools(), navigationHTML, viewsHTML: views(record, photoIndex),
       studyHref: fragment("study", record.id, photoIndex), bookHref: fragment("book", record.id, photoIndex),
-      swatches: (window.FIELD_SWATCHES[photo.key] || []).map(hex => ({hex})), featured, escape, external
+      featured, escape, external
     });
   }
 
@@ -255,17 +258,15 @@
     main.className = journal ? "wall journal-wall" : "wall";
     const contents = journal ? journalPage(pageIndex + 1, pages, navigation) : `<div class="roomhead">
         <div class="room-title"><h1 tabindex="-1">常设展厅</h1><div class="count">${gallery.length} 件标本</div></div>
+        ${window.MuseumPalette.finderButton}
         ${hallTools()}
       </div>
       <div class="exhibits gallery-wide" ${single ? "hidden" : ""}>${items.map((id, position) => exhibit(id, position === 1 || items.length === 1)).join("")}</div>
       <div class="exhibits gallery-single" ${single ? "" : "hidden"}>${exhibit(wallId, true)}</div>
       ${navigation}
-      <p class="wall-hint">点画框取色 · 点展签看资料</p>
+      <p class="wall-hint">点画框看配色 · 点展签看资料</p>
       <footer><p class="frame-credit" aria-label="画框纹样出处">${external(ornamentSource, "框饰出处 · 美国国家美术馆")}</p></footer>`;
     main.innerHTML = contents + '<dialog class="placard" id="specimen-placard" aria-labelledby="placard-title"></dialog>';
-    main.querySelectorAll("[data-copy-hex]").forEach(button => {
-      button.addEventListener("click", () => copyHex(button.dataset.copyHex));
-    });
     main.querySelectorAll("[data-step]").forEach(button => {
       button.addEventListener("click", () => moveWall(Number(button.dataset.step)));
     });
@@ -421,18 +422,13 @@
     const palette = record.palette || [];
 
     main.className = "study";
-    main.innerHTML = `<div>
-      <a class="return" href="${escape(galleryFragment())}">← ${hall === "journal" ? "返回自然手账" : "返回展墙"}</a>
-      ${frame}${views(record, photoIndex)}
-    </div>
-    <section>
-      <h1 tabindex="-1">${escape(name(record))}</h1>
-      ${record.name && latin(record) ? `<p class="binomial">${escape(latin(record))}</p>` : ""}
-      ${record.observation ? `<p class="observation">${escape(record.observation)}</p>` : ""}
-      <h2>照片取色</h2>
-      ${palette.length ? `<div class="swatches" aria-label="馆内色签">${palette.map((color, index) =>
-        chip(color.hex, [color.label, color.view, color.location].filter(Boolean).join(" · "), index)).join("")}</div>` : ""}
-      ${available ? '<p class="sample-hint" id="sample-hint">点击照片可读取展示图的 sRGB 色值。使用键盘时，聚焦照片后可用方向键移动取色点，按 Enter 或空格取色。</p><div id="sample-result" class="sample-result" hidden></div>' : ""}
+    main.innerHTML = `<div class="study-view">
+      <div class="study-toolbar"><a class="return" href="${escape(galleryFragment())}">← ${hall === "journal" ? "返回自然手账" : "返回展墙"}</a></div>
+      ${frame}
+      <div class="photo-tools">${views(record, photoIndex)}
+      ${available ? '<p class="sample-hint" id="sample-hint">点照片自由取色<span>，或聚焦照片后用方向键移动，按 Enter 或空格取色。</span></p>' : ""}
+      ${available ? '<div id="sample-result" class="sample-result" hidden></div>' : ""}
+      </div>
       <p id="copy-status" class="copy-status" role="status"></p>
       <details id="recent" class="recent" hidden><summary>最近取色</summary><div class="swatches"></div></details>
       <div class="foot">
@@ -447,44 +443,25 @@
           ${hall === "journal" ? '<a href="journal/botanical/index.html" target="_blank" rel="noopener">页角图版出处</a>' : ""}
         </div>
       </div>
+    </div>
+    <section class="study-notes">
+      <header class="study-heading">
+        <h1 tabindex="-1">${escape(name(record))}</h1>
+        ${record.name && latin(record) ? `<p class="binomial" lang="la">${escape(latin(record))}</p>` : ""}
+      </header>
+      ${window.MuseumPalette.panel(photo)}
+      <details class="study-info"><summary>标本资料与出处</summary>
+        ${record.observation ? `<p class="observation">${escape(record.observation)}</p>` : ""}
+        ${palette.length ? `<h3>馆内色签 · 人工选区</h3><div class="swatches" aria-label="馆内色签">${palette.map((color, index) =>
+          chip(color.hex, [color.label, color.view, color.location].filter(Boolean).join(" · "), index)).join("")}</div>` : ""}
+        <p>${[record.museum || record.institution, record.accession].filter(Boolean).map(escape).join(" · ")}</p>
+        <a href="${escape(fragment("book", record.id, photoIndex, wallId))}">查看完整标本记录与许可 ↗</a>
+      </details>
     </section>`;
     setupStudy(record, photo, available);
   }
 
-  async function copyHex(hex) {
-    const status = main.querySelector("#copy-status, [data-journal-status]");
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(hex);
-      copied = true;
-    } catch {
-      const field = document.createElement("textarea");
-      field.value = hex;
-      field.className = "copy-proxy";
-      field.readOnly = true;
-      const trigger = document.activeElement;
-      document.body.append(field);
-      field.select();
-      try { copied = document.execCommand("copy"); } catch { /* Manual selection remains available. */ }
-      field.remove();
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({preventScroll: true});
-    }
-
-    if (!status?.isConnected) return;
-    status.textContent = copied ? `已复制 ${hex}` : "请选择色值并使用系统复制命令。";
-    if (copied) return;
-    let manual = document.querySelector("#manual-copy");
-    if (!manual) {
-      manual = document.createElement("input");
-      manual.id = "manual-copy";
-      manual.readOnly = true;
-      manual.setAttribute("aria-label", "可手动复制的色值");
-      status.insertAdjacentElement("afterend", manual);
-    }
-    manual.value = hex;
-    manual.focus({preventScroll: true});
-    manual.select();
-  }
+  const copyHex = window.MuseumPaletteFolder.copy;
 
   function setupStudy(record, photo, available) {
     const sampleButton = main.querySelector(".sample");
@@ -496,7 +473,14 @@
     picks.set(record.id, history);
     let pixels;
     let point = history.find(item => item.photoKey === photo?.key) || { x: .5, y: .5 };
-    let lastPick = history[0];
+    let lastPick;
+    const params = new URLSearchParams(location.hash.split("?")[1]);
+    if (available && params.get("palette") === "manual") {
+      const [x, y] = (params.get("point") || "").split(",").map(Number);
+      if (x >= 0 && y >= 0 && x < photo.displayWidth && y < photo.displayHeight) {
+        point = {x: (x + .5) / photo.displayWidth, y: (y + .5) / photo.displayHeight};
+      }
+    }
     const version = renderVersion;
 
     const drawRecent = () => {
@@ -510,9 +494,15 @@
     function drawResult() {
       if (!result || !lastPick) return;
       result.hidden = false;
-      result.innerHTML = `<b style="background:${lastPick.hex}" aria-hidden="true"></b>
+      result.innerHTML = `<span>手取色</span><b style="background:${lastPick.hex}" aria-hidden="true"></b>
         <input aria-label="取色结果" readonly value="${lastPick.hex}" size="7">
-        <button type="button">复制 HEX</button>`;
+        <button type="button">复制 HEX</button><button type="button" data-mix-pick>＋ 加入拼色</button>`;
+      result.querySelector("[data-mix-pick]").addEventListener("click", () => {
+        window.MuseumPaletteFolder.add({
+          mode: "manual", weight: 10, photoKey: photo.key, hex: lastPick.hex,
+          x: Math.floor(lastPick.x * photo.displayWidth), y: Math.floor(lastPick.y * photo.displayHeight)
+        });
+      });
       result.querySelector("button").addEventListener("click", () => copyHex(lastPick.hex));
       result.querySelector("input").addEventListener("focus", event => event.target.select());
     }
@@ -544,6 +534,8 @@
       const box = sampleButton.getBoundingClientRect();
       marker.style.left = `${bounds.left - box.left + point.x * bounds.width}px`;
       marker.style.top = `${bounds.top - box.top + point.y * bounds.height}px`;
+      const overlay = sampleButton.querySelector(".sample-overlay");
+      if (overlay) overlay.hidden = true;
       marker.hidden = false;
     }
 
@@ -601,7 +593,8 @@
         lastPick = { ...sampledPoint, hex, photoKey: photo.key };
         history.unshift(lastPick);
         if (history.length > 8) history.length = 8;
-        status.textContent = `取色结果 ${hex}`;
+        status.textContent = "";
+        window.MuseumPalette.manual(x, y);
         drawResult();
         drawRecent();
       } catch {
@@ -620,10 +613,7 @@
       mark();
     });
     sampleButton.addEventListener("focus", mark);
-    if (history.some(item => item.photoKey === photo.key)) {
-      if (image.complete) mark();
-      else image.addEventListener("load", mark, {once: true});
-    }
+    if (params.get("palette") === "manual") sampleButton.click();
     if (typeof ResizeObserver !== "undefined") {
       const observer = new ResizeObserver(() => {
         if (!marker.hidden) mark();
@@ -705,6 +695,7 @@
             ${noticeConditions ? `<p>${escape(noticeConditions)}</p>` : ""}
             ${!positions.has(record.id) ? `<p>返回展厅时将回到上次可展出的标本「${escape(name(records.get(wallId)))}」。</p>` : ""}</div>`}
           ${views(record, photoIndex)}
+          ${hasImage ? `<a class="palette-preview" href="${escape(fragment("study", record.id, photoIndex))}">${window.MuseumPalette.preview(photo)}<span>查看灵感配色 ${rightArrow}</span></a>` : ""}
         </figure>
         <section>
           <h2 class="section">标本记录</h2>
@@ -759,6 +750,7 @@
       return `<a href="${escape(fragment("book", record.id, photoIndex, wallId))}" ${current ? 'class="active" aria-current="page"' : ""}>
         ${match ? `<img class="color-directory-thumb" src="${escape(match.photo.src)}" alt="" loading="lazy">` : ""}
         ${escape(label)}${searchTerms.length && record.name && latin(record) ? `<i>${escape(latin(record))}</i>` : ""}
+        ${match ? window.MuseumPalette.preview(match.photo) : ""}
         ${distinction ? `<small>${escape(distinction)}</small>` : ""}</a>`;
     }).join("") : `<div class="directory-empty"><strong>暂时没有找到这样的蝴蝶</strong><p>可清除颜色条件，或换个名字、学名或编号搜索。</p><button type="button" class="clear-directory-filters">清除颜色与搜索</button></div>`;
     const clear = list.querySelector(".clear-directory-filters");
@@ -803,6 +795,11 @@
     }
     if (route.mode === "study") study();
     if (route.mode === "book") book();
+    const release = window.MuseumPalette.mount(route);
+    if (release) {
+      const previousCleanup = cleanup;
+      cleanup = () => { previousCleanup(); release(); };
+    }
     window.MuseumBasket?.sync({
       mode: route.mode, record: route.record,
       href: fragment(route.mode === "plaque" ? "gallery" : route.mode, route.record.id, route.photoIndex)
@@ -844,6 +841,7 @@
     if (view !== route.photoIndex && route.record.photos[view]) navigate(fragment(route.mode, route.record.id, view, wallId));
   });
   document.addEventListener("keydown", event => {
+    if (document.querySelector("dialog[open]")) return;
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest("input,textarea,select,[contenteditable]")) return;
     if (route.mode === "plaque") return; // The modal handles Escape and its open state makes the wall inert.
     if (event.key === "Escape" && route.mode !== "gallery") {

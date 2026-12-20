@@ -37,6 +37,7 @@
     host.querySelector(".color-directory-reset").addEventListener("click", () => { onChange(new Set()); controls(host, new Set(), onChange); });
   }
   window.MuseumColorDirectory = {
+    groups: groups.filter(([id]) => Object.values(window.VERIFIED_WING_COLORS || {}).some(colors => colors.includes(id))),
     mount: controls,
     reset: controls,
     matchingPhoto: (record, selected) => palette(record).photos.find(item => !selected.size || [...selected].some(color => item.colors.has(color))) || null

@@ -1,0 +1,73 @@
+// Native swatches stay byte-for-byte identical to the sampled sRGB colors.
+// Only the two inspiration treatments pass through OKLCH.
+(() => {
+  "use strict";
+  const linear = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4;
+  const gamma = x => x <= .0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - .055;
+
+  function oklch(hex) {
+    const [r, g, b] = hex.slice(1).match(/../g).map(pair => linear(parseInt(pair, 16) / 255));
+    const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b);
+    const m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b);
+    const s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+    const a = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s;
+    const bStar = .0259040371 * l + .7827717662 * m - .808675766 * s;
+    return [.2104542553 * l + .793617785 * m - .0040720468 * s, Math.hypot(a, bStar), Math.atan2(bStar, a)];
+  }
+
+  function srgb(L, C, h) {
+    function channels(c) {
+      const a = c * Math.cos(h), b = c * Math.sin(h);
+      const l = (L + .3963377774 * a + .2158037573 * b) ** 3;
+      const m = (L - .1055613458 * a - .0638541728 * b) ** 3;
+      const s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+      return [
+        4.0767416621 * l - 3.3077115913 * m + .2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s,
+        -.0041960863 * l - .7034186147 * m + 1.707614701 * s
+      ];
+    }
+    // Fit the sRGB gamut by reducing chroma at fixed hue and lightness.
+    const fits = rgb => rgb.every(x => x >= 0 && x <= 1);
+    let low = 0, high = C;
+    if (!fits(channels(C))) {
+      for (let i = 0; i < 14; i++) {
+        const mid = (low + high) / 2;
+        if (fits(channels(mid))) low = mid;
+        else high = mid;
+      }
+      C = low;
+    }
+    return "#" + channels(C).map(x => Math.round(255 * gamma(x)).toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
+
+  function scheme(photoKey, mode) {
+    const {points, weights} = window.FIELD_SWATCHES[photoKey];
+    const colors = weights.map((_, i) => oklch(points[i][0]));
+    const order = [0, 1, 2].sort((i, j) => colors[i][0] - colors[j][0]);
+    return weights.map((weight, i) => {
+      const [sample, x, y] = points[i];
+      const [l, c, h] = colors[i];
+      const rank = order.indexOf(i);
+      let hex = sample;
+      if (mode === "muted") {
+        // Lift the shadows, keep a legible value range even for all-brown wings.
+        hex = srgb(l * .69 + [.31, .64, .91][rank] * .31, c * .48, h);
+      } else if (mode === "vintage") {
+        const lightness = l * .46 + [.16, .46, .79][rank] * .54;
+        // Bias shadows toward indigo, midtones toward pine and highlights
+        // toward amber. Blend on the hue circle so reds cross zero smoothly.
+        const target = [4.72, 3.18, 1.35][rank];
+        const shift = Math.atan2(Math.sin(target - h), Math.cos(target - h));
+        const hue = c < .023 ? [5.25, .72, 1.39][rank] : h + shift * [.15, .21, .41][rank];
+        hex = srgb(lightness, Math.min([.135, .155, .14][rank], c * .79 + [.024, .032, .035][rank]), hue);
+      }
+      return {hex, x, y, weight, mode, photoKey};
+    });
+  }
+  function ink(hex) {
+    const [r, g, b] = hex.slice(1).match(/../g).map(pair => linear(parseInt(pair, 16) / 255));
+    return .2126 * r + .7152 * g + .0722 * b > .18 ? "#100D0A" : "#FFFFFF";
+  }
+  window.MuseumColors = Object.freeze({scheme, ink});
+})();

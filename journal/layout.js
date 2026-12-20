@@ -53,19 +53,7 @@
     </section>`;
   }
 
-  function palette(swatches, escape, studyHref) {
-    const colors = (swatches || []).filter(item => /^#[a-f0-9]{6}$/i.test(item.hex)).slice(0, 5);
-    return `<section class="journal-palette" aria-labelledby="journal-palette-title">
-      <div class="journal-palette-heading"><h2 id="journal-palette-title">照片取色</h2><a href="${escape(studyHref)}">近观取色 ${chevron}</a></div>
-      ${colors.length ? `<div class="journal-swatches">${colors.map(({hex, label}) =>
-        `<button type="button" data-copy-hex="${hex.toUpperCase()}" aria-label="${escape(`复制${label ? `${label}的` : ""}色值 ${hex.toUpperCase()}`)}"${label ? ` title="${escape(label)}"` : ""}>
-          <span class="journal-ink" style="--ink:${hex}" aria-hidden="true"></span><code>${hex.toUpperCase()}</code>
-        </button>`).join("")}</div>` : ""}
-      <p class="journal-status" data-journal-status role="status"></p>
-    </section>`;
-  }
-
-  window.renderFieldJournal = ({record, photo, page, total, profile, title, imageHTML, creditHTML, toolsHTML, navigationHTML, studyHref, bookHref, swatches, featured, viewsHTML, escape, external}) => {
+  window.renderFieldJournal = ({record, photo, page, total, profile, title, imageHTML, creditHTML, toolsHTML, navigationHTML, studyHref, bookHref, featured, viewsHTML, escape, external}) => {
     const latin = record.latin || record.binomial || profile?.binomial || "";
     const profileImages = profile?.images || [];
     const heroFieldPhoto = profileImages.find(item => item.kind === "host" || item.kind === "plate") || profileImages[0];
@@ -104,7 +92,7 @@
             </figcaption>
           </figure>
           ${viewsHTML || ""}
-          ${palette(swatches, escape, studyHref)}
+          ${window.MuseumPalette.panel(photo, escape(studyHref))}
         </div>
         <div class="journal-page journal-right">
           <div class="journal-right-inner">
