@@ -629,6 +629,7 @@
     const fields = [
       ["科", family],
       ["属", record.genus],
+      ["性别", record.sex],
       ["馆藏机构", record.museum || record.institution],
       [record.idType || "记录编号", record.accession],
       ["馆方名称", record.originalName && record.originalName !== latin(record) ? record.originalName : ""],
@@ -678,7 +679,7 @@
     main.className = "book";
     main.innerHTML = `<aside class="directory" aria-labelledby="directory-title">
       <h2 id="directory-title">标本目录</h2>
-      <label class="searchbox">${searchIcon}<input type="search" aria-label="搜索学名、中文名或编号" placeholder="搜索学名、中文名或编号" value="${escape(search)}"></label>
+      <label class="searchbox">${searchIcon}<input type="search" aria-label="搜索学名、中文名或编号" placeholder="搜名称、编号或新入藏" value="${escape(search)}"></label>
       <section class="color-directory" aria-label="按翅色筛选"></section>
       <details class="directory-disclosure" ${!narrow.matches || mobileDirectoryOpen || search ? "open" : ""}>
         <summary>目录 <span class="directory-count" aria-live="polite"></span></summary>
@@ -733,7 +734,8 @@
     const list = main.querySelector(".records");
     const searchTerms = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
     const results = directory.filter(record => {
-      const haystack = [record.name, record.latin, record.binomial, record.originalName, record.accession, record.id, record.family, record.familyZh, record.genus, record.museum]
+      const haystack = [record.name, record.latin, record.binomial, record.originalName, record.accession, record.id, record.family, record.familyZh, record.genus, record.museum,
+        window.MuseumColorDirectory?.collectionTerms(record)]
         .filter(Boolean).join(" ").toLocaleLowerCase();
       const textMatch = searchTerms.every(term => haystack.includes(term));
       const colorMatch = !colorSelection.size || Boolean(window.MuseumColorDirectory?.matchingPhoto(record, colorSelection));
@@ -749,7 +751,7 @@
       const match = window.MuseumColorDirectory?.matchingPhoto(record, colorSelection);
       const photoIndex = match?.index ?? null;
       return `<a href="${escape(fragment("book", record.id, photoIndex, wallId))}" ${current ? 'class="active" aria-current="page"' : ""}>
-        ${match ? `<img class="color-directory-thumb" src="${escape(match.photo.src)}" alt="" loading="lazy">` : ""}
+        ${match ? `<img class="color-directory-thumb" src="${escape(match.photo.wallSrc || match.photo.src)}" alt="" loading="lazy">` : ""}
         ${escape(label)}${searchTerms.length && record.name && latin(record) ? `<i>${escape(latin(record))}</i>` : ""}
         ${match ? window.MuseumPalette.preview(match.photo) : ""}
         ${distinction ? `<small>${escape(distinction)}</small>` : ""}</a>`;

@@ -19,7 +19,8 @@
         photo.licenseURL?.replace(/\/?$/,"/")!==links[tier]) continue;
       const {name,view}=folder.info(key);
       const label=[name,view].filter(Boolean).join(" · ");
-      const query=[label,record.latin,record.binomial,record.accession,photo.title,record.museum,photo.credit,photo.license].join(" ").toLowerCase();
+      const query=[label,record.latin,record.binomial,record.accession,photo.title,record.museum,photo.credit,photo.license,
+        window.MuseumColorDirectory?.collectionTerms(record)].join(" ").toLowerCase();
       library.set(key,{key,data,tier,photo,label,record,query,name,view});
     }
   }

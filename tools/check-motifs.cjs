@@ -2,6 +2,8 @@
 const assert = require("node:assert/strict");
 global.window = {};
 require("../data/catalog.js");
+require("../data/wing-colors.js");
+require("../color-directory.js");
 require("../journal/swatches.js");
 require("../palette-colors.js");
 require("../inspiration.js");
@@ -18,9 +20,27 @@ require("../motif-library.js");
 require("../motif-patterns.js");
 const M=window.MuseumMaterials, P=window.MuseumPatterns;
 const lib=M.library, preset=M.preset();
+const {records,galleryOrder}=window.MUSEUM_DATA;
+const displayed=records.filter(r=>r.photos.some(p=>p.hasImage));
+assert.equal(new Set(records.map(r=>r.id)).size,records.length);
+assert.deepEqual([...galleryOrder].sort(),displayed.map(r=>r.id).sort());
+assert.deepEqual(Object.keys(window.VERIFIED_WING_COLORS).sort(),[...lib.keys()].sort());
+const arrivals=records.filter(r=>r.batch==="2026-12-20");
+assert.equal(arrivals.length,70);
+assert.equal(new Set(arrivals.map(r=>r.accession)).size,70);
+const batch=arrivals.flatMap(r=>r.photos);
+assert.equal(batch.length,105);
+assert.equal(new Set(batch.map(p=>p.originalURL)).size,105);
+for(const p of batch) {
+  const material=lib.get(p.key);
+  assert.equal(material?.tier,0,p.key);
+  assert.ok(material.query.includes("2026-12-20"));
+  assert.ok(window.VERIFIED_WING_COLORS[p.key].length);
+}
+assert.equal([...lib.values()].filter(item=>item.query.includes("88蝶")).length,2);
 assert.equal(M.tierOf(preset),0);
-assert.deepEqual(M.tiers.map(t=>approved[t].length),[82,191,84]);
-assert.equal(lib.size,357);
+assert.deepEqual(M.tiers.map(t=>approved[t].length),[187,191,84]);
+assert.equal(lib.size,462);
 assert.deepEqual([...lib.keys()].sort(),Object.values(approved).flat().sort());
 assert.deepEqual(Object.keys(window.MUSEUM_MOTIFS).sort(),[...lib.keys()].sort());
 assert.equal(photos.filter(p=>!p.hasImage).length,3);

@@ -28,6 +28,7 @@
     ] : [
       ["馆藏机构", record.museum || record.institution],
       [record.idType || "馆藏编号", record.accession],
+      ["性别", record.sex],
       ["采集地", record.locality || record.country],
       ["科", [record.familyZh, record.family].filter(Boolean).join(" ")]
     ];

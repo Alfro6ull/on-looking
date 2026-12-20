@@ -9,6 +9,15 @@
     ["black", "黑", "#292725"], ["white", "白", "#f4f0e8"]
   ];
   const cache = new WeakMap();
+  // ISO dates identify accessions independently of the wall order.
+  const latest = (window.MUSEUM_DATA?.records || []).reduce(
+    (date, record) => record.batch > date ? record.batch : date, "");
+
+  function collectionTerms(record) {
+    return [record.batch, latest && record.batch === latest ? "新入藏" : "",
+      record.institution, record.locality, record.sex, record.observation, record.keywords]
+      .filter(Boolean).join(" ");
+  }
 
   function palette(record) {
     if (!cache.has(record)) {
@@ -37,6 +46,7 @@
     host.querySelector(".color-directory-reset").addEventListener("click", () => { onChange(new Set()); controls(host, new Set(), onChange); });
   }
   window.MuseumColorDirectory = {
+    collectionTerms,
     groups: groups.filter(([id]) => Object.values(window.VERIFIED_WING_COLORS || {}).some(colors => colors.includes(id))),
     mount: controls,
     reset: controls,
