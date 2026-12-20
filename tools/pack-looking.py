@@ -32,10 +32,10 @@ def build(path):
     if path.suffix.lower() != '.html' or path.resolve() in (ROOT / 'index.html', ROOT / 'butterflies.html'):
         raise ValueError('Choose a new HTML file, not a site entry point')
     html = (ROOT / 'index.html').read_text(encoding='utf-8')
-    css = (ROOT / 'looking/style.css').read_text(encoding='utf-8')
-    html = html.replace('<link rel="stylesheet" href="looking/style.css">', '<style>' + css + '</style>')
+    html = re.sub(r'<link rel="stylesheet" href="(looking/[\w-]+\.css)(?:\?v=[\w-]+)?">',
+                  lambda m: '<style>' + (ROOT / m[1]).read_text(encoding='utf-8') + '</style>', html)
     html = html.replace('looking/mark.svg', inline('looking/mark.svg', 'image/svg+xml'))
-    html = re.sub(r'<script src="(looking/[\w-]+\.js)"></script>', embed_script, html)
+    html = re.sub(r'<script src="(looking/[\w-]+\.js)(?:\?v=[\w-]+)?"></script>', embed_script, html)
     if not (path.resolve().parent / 'butterflies.html').is_file():
         html = html.replace('butterflies.html', MUSEUM)
         html = html.replace('常设馆 · 蝴蝶标本馆', '联网访问蝴蝶常设馆')

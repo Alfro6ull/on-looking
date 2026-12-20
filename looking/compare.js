@@ -188,8 +188,8 @@ function showPair() {
   let x = active();
   main.innerHTML = `<div class="heading" style="--chars:${x.title.length}"><h1>${x.title}</h1><div class="pager">${custom ? (matchPair ? btn('moreContext', matchPair.local ? '拉远看' : '看近色', 'fit', '', 'plain') : '') + btn('again', '回到策展', 'left', '', 'plain') : `<span class="index">${u2(issue + 1)} / ${u2(issues.length)}</span>${ib('prev', '上一组', 'left', '', 'round')}${ib('next', '下一组', 'right', '', 'round')}`}</div></div>
  <div class="pair">${x.ids.map(pairFig).join('')}</div>
- <div class="ask"><p>${x.question}</p>${btn('notes', '<span>' + (custom ? '观察提示' : '策展手记') + '</span>' + icon('down'), '', '', 'disclose', `aria-controls="notes" aria-expanded="${notesOpen}"`)}</div>
- <section id="notes" ${notesOpen ? '' : 'hidden'}></section>`;
+ <div class="ask"><p>${x.question}</p><div class="journey">${btn('notes', '<span>' + (custom ? '观察提示' : '策展手记') + '</span>' + icon('down'), '', '', 'disclose', `aria-controls="notes" aria-expanded="${notesOpen}"`)}${custom ? '' : btn('continueLook', '看第三件', '', '', 'plain')}${btn('inspire', '创作启发' + icon('right'), '', '', 'toStudio')}</div></div>
+ <section id="notes" ${notesOpen ? '' : 'hidden'}></section>${returnInvitation()}`;
   if (notesOpen) renderNotes();
   frames();
 }
@@ -198,8 +198,8 @@ function renderNotes() {
     key = x.ids.join('-');
   $('#notes').innerHTML =
     `<div class="spread">${x.clues.map(([fr, title, desc], i) => `<article class="detail">${frame(x.ids[i], fr)}<h2>${title}</h2><p>${desc}</p></article>`).join('')}</div>
- <div class="exercise"><div><h2>换你试试</h2><p>${x.task}</p>${btn('trail', x.trail[2] + icon('right'), '', '', 'plain')}</div>
- <div><textarea rows="3" maxlength="150" id="thought" aria-label="我的观察" placeholder="第一眼我看到……再看时，我发现……">${esc(saved.drafts[key] || '')}</textarea><div class="formrow">${btn('pairBoard', '把这组放上板', 'plus')}${btn('writeThought', '收下这段话', 'note', '', 'action')}</div></div></div>`;
+ <div class="exercise"><div><h2>换你试试</h2><p>${x.task}</p>${custom ? btn('trail', x.trail[2] + icon('right'), '', '', 'plain') : btn('continueLook', '再看一件' + icon('right'), '', '', 'plain')}</div>
+ <div><textarea rows="3" maxlength="150" id="thought" aria-label="我的观察" placeholder="第一眼我看到……再看时，我发现……">${esc(saved.drafts[key] || '')}</textarea><div class="formrow">${btn('pairBoard', '把这组放上板', 'plus')}${btn('writeThought', '把文字放上板', 'note')}${btn('logPair', '收下观察', '', '', 'action')}</div></div></div>`;
   $('#thought').oninput = (e) => {
     saved.drafts[key] = e.target.value;
     save();
@@ -242,7 +242,9 @@ Object.assign(actions, {
   pairBoard: async () => {
     let x = active(),
       rects = $$('.pair .frame').map((el) => el._rect);
+    const target = workId;
     await Promise.all(x.ids.map(ready));
+    if (target !== workId || view !== 'show' || !same(active().ids, x.ids)) return;
     appendPhotos(x.ids, rects);
     showPage('board');
   },

@@ -58,7 +58,7 @@ async function openViewer(k, el, r = null, restoring = false) {
    .join('')}</div>
  <p id="hint" class="muted"></p>
  <div id="colorArea" hidden></div><div id="bridge" hidden></div>
- <div class="addTools">${btn('keepView', '收下当前画面', 'plus', '', 'action', 'id="take"')}${d.outline ? btn('keepOutline', '收下蝶翼轮廓', '', '', 'action line') : ''}${btn('toDesk', '去灵感板', 'right', '', 'plain')}</div>
+ <div class="addTools"><div class="muted destination">收进「${esc(work().title)}」</div>${btn('keepView', '收下当前画面', 'plus', '', 'action', 'id="take"')}${d.outline ? btn('keepOutline', '收下蝶翼轮廓', '', '', 'action line') : ''}${btn('inspireLens', '带去创作启发', 'arrow', '', 'action line')}${btn('toDesk', '去灵感板', 'right', '', 'plain')}</div>
  <div class="info">${d.hall ? link('butterflies.html#study?id=' + d.hall + '&photo=1&hall=cabinet', '去常设馆看这件标本 ↗') : ''}<h3>${d.material}</h3>${d.year ? `<p>${d.year}</p>` : ''}${sourceInfo(d)}</div>
  </aside></div><div role="status" class="viewerToast"></div>`;
   viewer.showModal();
@@ -396,7 +396,7 @@ function keepView() {
     let rect = l.mode === 'crop' ? l.sel.slice() : visibleRect();
     addPiece(photo(l.k, rect));
   }
-  toast('已收进灵感板');
+  toast('已收进「' + work().title + '」');
 }
 Object.assign(actions, {
   zoom: (k, el) => openViewer(k, el),

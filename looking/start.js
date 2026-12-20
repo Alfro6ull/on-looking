@@ -131,10 +131,13 @@ history.scrollRestoration = 'manual';
 function rememberPage() {
   if (routing || history.state?.preview) return;
   const state = {
+    ...privateRoute(),
+    fromShow: history.state?.fromShow,
     y: scrollY,
     manual: view === 'catalog' ? manual : [],
     notes: view === 'show' && $('#notes')?.hidden === false,
   };
+  if (view === 'show' && !custom) sessionSet('.exhibition.' + issue, { y: state.y, notes: state.notes });
   history.replaceState(state, '');
 }
 function storeRoute(replace = false) {
@@ -160,9 +163,27 @@ function storeRoute(replace = false) {
     if (filter !== '全部') args.set('type', filter);
     if (query) args.set('q', query);
   }
+  if (view === 'observe') args.set('n', issue + 1);
+  if (view === 'studio') {
+    args.set('piece', studioKey);
+    args.set('method', methodId);
+    if (draft.mode !== 'try') args.set('mode', draft.mode);
+    if (studioOrigin !== null) args.set('n', studioOrigin + 1);
+  }
   const hash = '#' + page + (args.size ? '?' + args : '');
-  const state = { manual: view === 'catalog' ? manual : [], notes: notesOpen, y: replace ? scrollY : 0 };
-  if (location.hash !== hash || history.state?.preview)
+  const state = {
+    ...privateRoute(),
+    manual: view === 'catalog' ? manual : [],
+    notes: notesOpen,
+    y: replace ? scrollY : 0,
+  };
+  if (
+    replace ||
+    location.hash !== hash ||
+    history.state?.preview ||
+    history.state?.work !== state.work ||
+    history.state?.entry !== state.entry
+  )
     history[replace || history.state?.preview ? 'replaceState' : 'pushState'](state, '', hash);
 }
 function readMatch(p, pair) {
@@ -205,13 +226,19 @@ function restoreRoute() {
     custom = [a, b];
     matchPair = readMatch(p, custom);
   }
-  if (name === 'exhibit' || !name) issue = cut((parseInt(p.get('n'), 10) || 1) - 1, 0, issues.length - 1);
+  if (name === 'exhibit' || name === 'observe' || !name)
+    issue = cut((parseInt(p.get('n'), 10) || 1) - 1, 0, issues.length - 1);
   if (name === 'catalog') {
     filter = categories.includes(p.get('type')) ? p.get('type') : '全部';
     query = (p.get('q') || '').slice(0, 150);
     manual = (state.manual || []).filter((k) => ids.includes(k)).slice(0, 2);
   }
-  showPage(['catalog', 'board'].includes(name) ? name : 'show');
+  if (state.work && name === 'board') activateWork(state.work);
+  if (name === 'studio') restoreStudio(p);
+  if (name === 'revisit') revisitId = state.entry;
+  showPage(
+    ['catalog', 'board', 'works', 'records', 'revisit', 'observe', 'studio'].includes(name) ? name : 'show'
+  );
   routing = false;
   if (state.y) window.scrollTo(0, state.y);
   if (state.preview && ids.includes(state.preview.k)) {
@@ -225,5 +252,22 @@ function restoreRoute() {
       .catch(loadError);
   }
 }
-addEventListener('popstate', restoreRoute);
-restoreRoute();
+function privateRoute() {
+  return {
+    study: view === 'studio' ? studyId : null,
+    work: view === 'board' ? workId : null,
+    entry: view === 'revisit' ? revisitId : null,
+  };
+}
+startLibrary()
+  .catch((err) => {
+    console.warn('本机存储暂不可用', err);
+    storeDB = null;
+    install(currentVersion(readCache(), null) || importLegacy(null, readCache(storageKey)));
+    lastSaved = copyState(saved);
+    storageStatus(false);
+  })
+  .then(() => {
+    addEventListener('popstate', restoreRoute);
+    restoreRoute();
+  });

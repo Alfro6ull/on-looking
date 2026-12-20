@@ -11,6 +11,23 @@
 - 图录包含 27 件绘画、18 件工艺、12 件动物类藏品、8 件植物标本、7 件矿物、5 件织物和 3 件摄影。色彩索引取自每张站内图像展览范围的 48 × 32 个像素，以 OKLab 距离为主，结合相邻样点计算。结果用于发现视觉联系，屏幕色值受拍摄和图像编码影响。
 - 可以把局部、色卡、联想和两件蝴蝶的翅形收进灵感板，自由摆放、旋转、复制、撤销，导出 2400 × 1650 像素的 PNG 并另存本板来源。观察与灵感板保存在当前浏览器的站点数据中。请在清除数据前导出，分享链接不包含私人内容。
 
+### 从一处观察开始创作
+
+在对照展点「看第三件」，可以先看图，再按需打开提示与题名。点「创作启发」进入试做。三组专题各有可编辑示范、对照版本和三条跨领域练习。
+
+| 入口 | 可以改变什么 | 可以保留什么 |
+| --- | --- | --- |
+| [花间](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=lotus&method=frame&mode=demo&n=3) | 两个取景的主角和留白 | 同一幅画、独立取景框 |
+| [青屿](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=pin&method=weight&mode=demo&n=1) | 书封色块的面积 | 三种颜色和原始取色点 |
+| [潮汐](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=shell&method=rhythm&mode=demo&n=2) | 四格之间的三段留白 | 首尾位置、图宽、取景 |
+
+所有 80 件图录都可在近看里选「带去创作启发」。三种手法可以切换。取色多于三点时，书封先用最后三色。示范中的纸色和字色由编辑选定。面积和间距用于新构图，不代表藏品本身的统计分布。
+
+- 「借用」先预览对自己素材的影响，确认后可以一步撤销。灵感板也可直接选择已有图层借用。双框会改变两图的裁切和排布，间距只挪动中间两格。
+- 「复制整件」把原版示范另存为独立作品，包含图像、文字、底色及来源。选中图片可以换图和重新取景，色卡可改色、换位与调份数。
+- [我的作品](https://alfro6ull.github.io/butterfly-specimen-museum/#works) 支持改名、复制、删除与恢复。[观察记录](https://alfro6ull.github.io/butterfly-specimen-museum/#records) 只保存主动收下的观察。保存的快照可以独立新建作品。重看时先看原图，再比较两次的取景。
+- 作品保存在本浏览器中。新版首次打开会读取已有单画板并保留旧数据。旧版标签页继续编辑时会保留恢复稿。不同设备、浏览器、网站与本地文件之间不会自动同步。建议另存 PNG 和来源。本机 JSON 备份包含本地作品与观察等私人内容，仅供归档，当前未提供导入界面。
+
 ### 这 80 件图像的来源
 
 [逐图清单](looking/credits.csv)列出了馆藏号、档案、影像地址、许可依据与原始下载文件的 SHA-256。点击图录中的图像，展开「原题与图像来源」可以核对馆方记录。中文短题和观察文字为本站编辑。画面按比例编码为 WebP，展览会取景，近看可查看整张图。
@@ -26,6 +43,13 @@
 根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 [本地首页](http://127.0.0.1:8000/)。取色与导出需要同源图像。也可运行 `python3 tools/pack-looking.py offline.html` 生成内嵌图像的观物单文件版。常设馆与单文件版放在同一目录时沿用本地入口，单独分发时请在仓库外生成，常设馆与外部来源链接需联网访问。
 
 更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。
+
+在安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器环境里复验创作流程。命令使用上面的本地服务。深度测试用空白上下文构造旧版画板并检查图录全量入口。可用 `--out` 将截图和导出存到仓库外。
+
+```sh
+python3 tools/check-looking.py --base http://127.0.0.1:8000/ --deep
+python3 tools/check-looking.py --base http://127.0.0.1:8000/ --engine webkit --size 320x680
+```
 
 ## 蝴蝶标本馆 · 常设馆
 

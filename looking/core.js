@@ -64,188 +64,17 @@ let routing = false,
   filter = '全部',
   notesOpen = false,
   persistOK = true;
-// Give each layer a persistent identity so a second tab can add to an open board.
-let saved = { board: [], drafts: {} },
-  lastSaved;
-const copyState = (value) => JSON.parse(JSON.stringify(value));
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-function newLayerId() {
-  return Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');
-}
-function readSaved() {
-  const data = JSON.parse(localStorage.getItem(storageKey));
-  if (!data || !Array.isArray(data.board) || !data.drafts) return { board: [], drafts: {} };
-  data.board.forEach((t, i) => {
-    if (!t.uid) t.uid = 'old-' + i;
-  });
-  return data;
-}
-try {
-  saved = readSaved();
-} catch {
-  persistOK = false;
-}
-lastSaved = copyState(saved);
-function refreshSharedBoard(id) {
-  selected = saved.board.findIndex((t) => t.uid === id);
-  past = [];
-  future = [];
-  if (view === 'board') {
-    boardTools();
-    loadPieces();
-    renderDesk();
-  } else $$('.book', main).forEach((el) => (el.outerHTML = bookmark(el.dataset.id)));
-  updateBadge();
-}
-// Three-way merge for a stale tab. Preserve both versions of a concurrently
-// edited layer and invalidate local undo history when another board is merged.
-function reconcile(other) {
-  const id = getSelected()?.uid;
-  let changed = false,
-    conflict = false;
-  if (!same(other.board, lastSaved.board)) {
-    const index = (arr) => new Map(arr.map((t) => [t.uid, t]));
-    const prior = index(lastSaved.board),
-      remote = index(other.board),
-      local = index(saved.board);
-    if (same(saved.board, lastSaved.board)) saved.board = other.board;
-    else {
-      const merged = [];
-      for (const item of saved.board) {
-        const t = remote.get(item.uid),
-          base = prior.get(item.uid);
-        if (same(item, base)) {
-          if (t) merged.push(t);
-          continue;
-        }
-        merged.push(item);
-        if (t && !same(t, base) && !same(t, item)) {
-          merged.push({ ...t, uid: newLayerId() });
-          conflict = true;
-        }
-      }
-      for (const item of other.board) {
-        if (!local.has(item.uid) && !same(item, prior.get(item.uid))) merged.push(item);
-      }
-      saved.board = merged;
-    }
-    changed = true;
-  }
-  for (const [key, text] of Object.entries(other.drafts)) {
-    const base = lastSaved.drafts[key],
-      own = saved.drafts[key];
-    if (base === text || own === text) continue;
-    if (own === base) saved.drafts[key] = text;
-    else {
-      saved.drafts[key] = [text, own].filter(Boolean).join('\n');
-      conflict = true;
-    }
-  }
-  const note = $('#thought');
-  if (note && view === 'show') {
-    const text = saved.drafts[active().ids.join('-')] || '';
-    if (note.value !== text) note.value = text;
-  }
-  if (changed) refreshSharedBoard(id);
-  if (conflict) toast('两个标签页同时编辑了同一项，已保留两个版本。');
-}
-// WebKit can show different localStorage snapshots to simultaneous writers.
-// Serialize the read, merge and write in a single IndexedDB transaction. Keep
-// the synchronous cache for initial rendering and browsers without IndexedDB.
-let writePending = false;
-const boardDB = new Promise((resolve) => {
-  const req = indexedDB.open(storageKey, 1);
-  req.onupgradeneeded = () => req.result.createObjectStore('desk');
-  req.onerror = req.onblocked = () => resolve(null);
-  req.onsuccess = () => {
-    req.result.onversionchange = () => req.result.close();
-    resolve(req.result);
-  };
-}).catch(() => null);
-function save() {
-  updateBadge();
-  if (writePending) return;
-  writePending = true;
-  boardDB
-    .then((db) => {
-      if (!db) return cacheOnly();
-      const tx = db.transaction('desk', 'readwrite'),
-        store = tx.objectStore('desk');
-      const request = store.get('current');
-      request.onsuccess = () => {
-        if (!writePending) return;
-        const existing = request.result;
-        const latest =
-          existing && (existing.revision || 0) >= (lastSaved.revision || 0) ? existing : readSaved();
-        store.put(mergeChanges(latest), 'current');
-        updateCache();
-      };
-      tx.onabort = () => {
-        if (writePending) cacheOnly();
-      };
-    })
-    .catch(cacheOnly);
-}
-function mergeChanges(latest) {
-  if (!same(latest, lastSaved)) reconcile(latest);
-  saved.revision = Math.max(latest.revision || 0, lastSaved.revision || 0) + 1;
-  return saved;
-}
-function updateCache() {
-  writePending = false;
-  lastSaved = copyState(saved);
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(saved));
-    persistOK = true;
-  } catch {
-    persistOK = false;
-  }
-  updateBadge();
-}
-function cacheOnly() {
-  const write = () => {
-    if (!writePending) return;
-    try {
-      mergeChanges(readSaved());
-    } catch {
-      persistOK = false;
-    }
-    updateCache();
-  };
-  if (navigator.locks) navigator.locks.request(storageKey, write).catch(write);
-  else write();
-}
-addEventListener('pagehide', () => {
-  if (!writePending) return;
-  try {
-    mergeChanges(readSaved());
-  } catch {
-    persistOK = false;
-  }
-  updateCache();
-});
 
-function syncOtherTab() {
-  if (writePending || dragPiece || rangeStart || popup.open || !same(lastSaved, saved)) return;
-  try {
-    const next = readSaved();
-    if ((next.revision || 0) < (lastSaved.revision || 0) || same(lastSaved, next)) return;
-    reconcile(next);
-    saved.revision = next.revision;
-    lastSaved = copyState(next);
-  } catch {
-    persistOK = false;
-  }
-}
-addEventListener('storage', (e) => {
-  if (e.key === storageKey || e.key === null) syncOtherTab();
-});
-addEventListener('focus', syncOtherTab);
-popup.addEventListener('close', syncOtherTab);
 function updateBadge() {
   let badge = $('#badge');
-  badge.hidden = !saved.board.length;
-  badge.textContent = saved.board.length;
+  const count = listedWorks().length;
+  const worksTab = $('.workNav [data-id=works]'),
+    notesTab = $('.workNav [data-id=records]');
+  if (worksTab) worksTab.textContent = '我的作品 ' + count;
+  if (notesTab) notesTab.textContent = '观察记录 ' + allNotes().length;
+  badge.hidden = !count;
+  badge.textContent = count;
+  badge.setAttribute('aria-label', count + ' 件作品');
 }
 let toastId;
 function loadError(error) {
@@ -321,13 +150,22 @@ async function thumbnail(k) {
 async function fillFrame(el) {
   const k = el.dataset.id;
   if (!el.isConnected || !el.clientWidth) return;
-  const rect = box(k, el.dataset.fr.split(',').map(Number), el.clientWidth / el.clientHeight);
+  const entire = k === 'silk' && !custom && el.closest('.pair');
+  const rect = entire
+    ? full.slice()
+    : box(k, el.dataset.fr.split(',').map(Number), el.clientWidth / el.clientHeight);
   el._rect = rect;
   const display = (im) => {
     if (!el.isConnected || el._rect !== rect) return;
     const b = canvasFit($('canvas', el));
     if (!b) return;
-    paint(b.ctx, k, rect, 0, 0, b.w, b.h, im);
+    if (entire) {
+      const w = Math.min(b.w, b.h * ratio(k)),
+        h = w / ratio(k);
+      b.ctx.fillStyle = '#dfddd8';
+      b.ctx.fillRect(0, 0, b.w, b.h);
+      paint(b.ctx, k, rect, (b.w - w) / 2, (b.h - h) / 2, w, h, im);
+    } else paint(b.ctx, k, rect, 0, 0, b.w, b.h, im);
     el.classList.add('loaded');
   };
   try {
@@ -376,7 +214,7 @@ function hasBook(k) {
 function bookmark(k) {
   return ib(
     'book',
-    hasBook(k) ? '已存入灵感板，点击移除' : '将当前画面存入灵感板',
+    hasBook(k) ? '已存入「' + work().title + '」，点击移除' : '将当前画面存入「' + work().title + '」',
     'book',
     k,
     'icon book',
@@ -389,11 +227,11 @@ function caption(k) {
 }
 function pairFig(k) {
   const hit = custom && matchPair?.[k],
-    fr = hit && matchPair.local ? hit.fr : DB[k].fr;
+    fr = hit && matchPair.local ? hit.fr : k === 'silk' && !custom ? [0.5, 0.5, 1] : DB[k].fr;
   return `<figure>${frame(k, fr)}${caption(k)}${hit ? '<div class="selectedHex"><span style="background:' + hit.hex + '"></span><code>' + hit.hex + '</code>　' + (matchPair.local ? '取色局部' : '展览取景') + '</div>' : ''}</figure>`;
 }
 function showPage(next = 'show', top = true) {
-  if (!routing) rememberPage();
+  if (!routing && !(view === 'board' && next === 'board' && history.state?.work !== workId)) rememberPage();
   view = next;
   if (!routing) storeRoute();
   clearTimeout(toastId);
@@ -401,7 +239,19 @@ function showPage(next = 'show', top = true) {
   ro.disconnect();
   if (typeof boardObserver !== 'undefined') boardObserver.disconnect();
   $$('nav button').forEach((b) => {
-    if (b.dataset.id === view) b.setAttribute('aria-current', 'page');
+    if (
+      b.dataset.id ===
+      (['works', 'records', 'revisit'].includes(view)
+        ? 'board'
+        : view === 'observe'
+          ? 'show'
+          : view === 'studio'
+            ? studioOrigin === null
+              ? 'catalog'
+              : 'show'
+            : view)
+    )
+      b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
   main.className = 'wrap ' + view;
@@ -410,7 +260,11 @@ function showPage(next = 'show', top = true) {
     (view === 'catalog' ? '图录' : view === 'board' ? '灵感板' : active().title) + ' · 观物 On Looking';
   if (view === 'show') showPair();
   else if (view === 'catalog') showCatalog();
-  else showBoard();
+  else if (view === 'board') showBoard();
+  else if (view === 'studio') showStudio();
+  else if (view === 'observe') showObservation();
+  else if (view === 'revisit') showRevisit();
+  else renderShelfPage();
   if (top) {
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
@@ -418,7 +272,7 @@ function showPage(next = 'show', top = true) {
 }
 document.addEventListener('click', (e) => {
   let el = e.target.closest('button[data-act]');
-  if (!el || el.disabled) return;
+  if (!el || el.disabled || !saved) return;
   let fn = actions[el.dataset.act];
   if (fn) Promise.resolve(fn(el.dataset.id, el, e)).catch(loadError);
 });
@@ -467,6 +321,7 @@ Object.assign(actions, {
 });
 document.addEventListener('keydown', (e) => {
   if (
+    !saved ||
     viewer.open ||
     popup.open ||
     e.defaultPrevented ||

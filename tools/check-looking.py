@@ -1,0 +1,327 @@
+"""Isolated Playwright checks for the exhibition, atelier, library and v1 migration."""
+import argparse
+import os
+from pathlib import Path
+import struct
+
+from playwright.sync_api import sync_playwright
+
+KEY = 'onlooking.desk.v1'
+DATA = {
+    'revision': 7,
+    'board': [
+        dict(uid='pic', type='image', k='lotus', book='lotus', x=400, y=310, w=350,
+             deg=-18, rect=[.21, .3, .49, .5]),
+        dict(uid='set', type='palette', k='morpho', colors=['#123456', '#fffabc'],
+             samples=[dict(x=.33, y=.45, hex='#123456'), dict(x=.56, y=.34, hex='#fffabc')],
+             x=930, y=210, w=310, deg=0),
+        dict(uid='line', type='outline', k='morpho', x=700, y=623, w=250, deg=32),
+        dict(uid='word', type='text', text='私人的画板', color='#122332', len=7,
+             x=390, y=695, w=250, deg=0)
+    ],
+    'drafts': {'wave-morpho': '未提交的私密短句'}
+}
+
+
+def migration(browser, url):
+    ctx = browser.new_context()
+    tab = ctx.new_page()
+    tab.goto(url)
+    tab.wait_for_selector('.pair')
+    tab.evaluate("""async ([key,old])=>{
+      const db=await openDB(key);
+      await new Promise((resolve,reject)=>{
+        const t=db.transaction('desk','readwrite');
+        t.oncomplete=resolve;t.onabort=reject;t.objectStore('desk').put(old,'current')
+      });
+      db.close();
+      localStorage.removeItem(storeName);
+      storeDB.close();
+      await new Promise(r=>{indexedDB.deleteDatabase(storeName).onsuccess=r});
+      localStorage.setItem(key,JSON.stringify({...old,revision:4,board:[]}))
+    }""", [KEY, DATA])
+    tab.close()
+    a, b = ctx.new_page(), ctx.new_page()
+    for p in (a, b):
+        p.goto(url + '#board', wait_until='commit')
+    for p in (a, b):
+        p.wait_for_selector('#desk')
+        assert p.evaluate('saved.board') == DATA['board']
+        assert p.evaluate('saved.drafts') == DATA['drafts']
+        assert p.evaluate('liveWorks().length') == 1
+        assert p.evaluate('readCache(storageKey).revision') == 4
+        assert p.evaluate('readCache(storeName).legacy') == 7
+    # Two stale edits to the same layer must both survive.
+    a.evaluate("modal('test','')")
+    b.evaluate("historyStep();saved.board[3].text='second';commit()")
+    b.wait_for_function('!writing')
+    a.evaluate("historyStep();saved.board[3].text='first';commit();popup.close()")
+    a.wait_for_function('!writing && saved.board.length===5')
+    a.reload()
+    a.wait_for_selector('#desk')
+    assert sorted(a.evaluate("saved.board.filter(t=>t.type==='text').map(t=>t.text)")) == ['first', 'second']
+    b.evaluate("localStorage.setItem(storageKey, JSON.stringify({...readCache(storageKey),revision:10}))")
+    a.wait_for_function('liveWorks().length===2')
+    a.wait_for_function('!writing')
+    a.reload()
+    a.wait_for_selector('#desk')
+    assert a.evaluate('liveWorks().length===2 && saved.board.length===5')
+    ctx.close()
+    ctx = browser.new_context()
+    ctx.add_init_script("""Object.defineProperty(window,'indexedDB',{get(){throw Error('denied')}});
+        Storage.prototype.setItem=()=>{throw Error('quota')}""")
+    tab = ctx.new_page()
+    tab.goto(url + '#board')
+    tab.wait_for_selector('#saveNotice')
+    tab.evaluate("addText('仍可导出')")
+    with tab.expect_download() as download:
+        tab.locator('[data-act=download]').click()
+    assert Path(download.value.path()).stat().st_size > 3000
+    ctx.close()
+    print('PASS migration, stale edits, late v1 writer and denied storage', flush=True)
+
+
+def journey(browser, url, width, height, deep, out):
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=width < 760,
+                              reduced_motion='reduce', accept_downloads=True)
+    p = ctx.new_page()
+    p.set_default_timeout(12000)
+    errors = []
+    p.on('pageerror', lambda e: errors.append(str(e)))
+    p.on('response', lambda r: errors.append(r.status) if r.status >= 400 else None)
+    if url.startswith('file:'):
+        ctx.set_offline(True)
+    js = p.evaluate
+
+    def click(action, key=None):
+        selector = '[data-act="' + action + '"]'
+        if key is not None:
+            selector += '[data-id="' + str(key) + '"]'
+        p.locator(selector).first.click()
+
+    def snap(name):
+        assert not errors, errors
+        assert js('document.documentElement.scrollWidth<=innerWidth+1'), name
+        if out:
+            p.screenshot(path=out / (str(width) + '-' + name + '.png'), full_page=True)
+
+    def trial():
+        p.wait_for_selector('#trial[data-ready]')
+
+    def demo():
+        click('switchMode', 'demo')
+        p.wait_for_selector('#playground canvas[data-ready]')
+
+    p.goto(url + '#exhibit?n=3')
+    p.wait_for_selector('.pair .loaded')
+    snap('pair')
+    assert js('ids.length') == 80
+    assert js('new Set(issues.flatMap(x=>[...x.ids,x.trail[1]])).size') == 24
+    assert js('ids.filter(k=>methodFor(k)).length') == 9
+    assert js("ids.every(k=>DB[k].license.includes('CC0')&&DB[k].proof&&DB[k].original)")
+    assert js("methodsList.every(id=>methods[id].ideas.length===3&&methodFor(methods[id].k)===id&&methodFor(issues[methods[id].issue].trail[1])===id)")
+    click('continueLook')
+    assert '莲花和鸟' not in p.locator('main').inner_text()
+    snap('third')
+    click('thirdStudio')
+    trial()
+    snap('trial')
+    click('chooseFrame', 1)
+    first, second = js('draft.frames')
+    click('studioCrop')
+    p.locator('#zoomCrop').focus()
+    p.keyboard.press('ArrowRight')
+    p.locator('#confirmCrop').click()
+    assert js('draft.frames[0]') == first and js('draft.frames[1]') != second
+    click('exchange')
+    assert js('draft.frames[1]') == first
+    p.locator('#myLine').fill('PRIVATE-这是只有本机才能看见的一行字')
+    prev = js('[draft.frames,draft.text,draft.ink,draft.samples]')
+    for mode in ['demo', 'ideas', 'try', 'ideas', 'demo', 'try']:
+        click('switchMode', mode)
+        assert js('[draft.frames,draft.text,draft.ink,draft.samples]') == prev
+    assert js('!saved.board.length && !allNotes().length')
+    demo()
+    snap('demo')
+    click('previewBorrow')
+    p.locator('#useRecipe').click()
+    assert js('draft.borrowed')
+    click('undoBorrow')
+    assert not js('draft.borrowed')
+    click('logStudio')
+    p.locator('#saveEntry').click()
+    snapshot = js('allNotes()[0].doc')
+    assert 'PRIVATE-' not in p.url
+    p.reload()
+    trial()
+    assert js('[draft.frames,draft.text,draft.ink,draft.samples]') == prev
+    demo()
+    click('copyDemo')
+    one = js('work()')
+    assert js("listedWorks().length===1 && document.getElementById('badge').textContent==='1'")
+    assert js("same(work().layers.map(({uid,...l})=>l),template('frame').layers)")
+    click('resumeStudio')
+    click('copyDemo')
+    two = js('work()')
+    assert one['id'] != two['id']
+    assert not {t['uid'] for t in one['layers']} & {t['uid'] for t in two['layers']}
+    click('layer', 0)
+    click('replacePhoto')
+    p.locator('#sourceKey').select_option('moon')
+    p.locator('#confirmCrop').click()
+    assert js('Math.abs(ph(saved.board[0])-573)<.01 && saved.board[0].k==="moon"')
+    click('undo')
+    assert js('work().layers') == two['layers']
+    click('redo')
+    click('logWork')
+    p.locator('#saveEntry').click()
+    assert p.locator('.workNav [data-id=records]').inner_text().endswith('2')
+    click('go', 'works')
+    snap('works')
+    click('trashWork', two['id'])
+    click('deleteWork', two['id'])
+    click('go', 'records')
+    assert js('allNotes().length') == 2
+    assert js('allNotes()[1].doc') == snapshot
+    assert js('allNotes()[0].doc.layers[0].k') == 'moon'
+    snap('notes')
+    click('revisit', js('allNotes()[1].id'))
+    assert 'PRIVATE-' not in p.locator('main').inner_text()
+    click('againCrop')
+    p.locator('#confirmCrop').click()
+    assert 'PRIVATE-' in p.locator('#past').inner_text()
+    click('logAgain')
+    p.locator('#saveEntry').click()
+    assert js('allNotes().length') == 3
+    click('go', 'works')
+    p.locator('.bin summary').click()
+    click('restoreWork', two['id'])
+    click('openWork', one['id'])
+    assert js('saved.board') == one['layers']
+    print('PASS frames, mode changes, reuse, replacement, archive and revisit', width, flush=True)
+    for key, slug in [('pin', 'weight'), ('shell', 'rhythm'), ('lotus', 'frame')]:
+        p.goto(url + '#studio?piece=' + key + '&method=' + slug + '&mode=demo')
+        p.wait_for_selector('#playground canvas[data-ready]')
+        assert js('studioKey') == key
+        snap(slug)
+        click('alternate')
+        p.wait_for_selector('#playground canvas[data-ready]')
+        click('alternate')
+        click('switchMode', 'ideas')
+        assert p.locator('.ideas article').count() == 3
+        click('switchMode', 'try')
+        trial()
+        demo()
+        click('previewBorrow')
+        p.locator('#useRecipe').click()
+        trial()
+        click('undoBorrow')
+        demo()
+        click('copyDemo')
+        p.wait_for_function('docImages(work()).every(k=>images[k]?.naturalWidth)')
+        assert js('same(template(methodId).layers, saved.board.map(({uid,...t})=>t))')
+        assert js("saved.board.every(t=>t.x-t.w/2>=-.1&&t.x+t.w/2<=BW+.1 &&t.y-ph(t)/2>=-.1 && t.y+ph(t)/2<=BH+.1)")
+        if slug == 'rhythm':
+            assert js("""()=>{let a=saved.board.slice(0,4),g=a.slice(1).map((t,i)=>t.x-a[i].x-t.w);
+             return g[0]>30&&Math.abs(g[2]-4*g[0])<.01&&Math.abs(g[1]-2*g[0])<.01}""")
+        if slug == 'weight':
+            assert js('same(saved.board.filter(t=>t.weights).map(t=>t.weights),[[1,3,6],[6,3,1]])')
+            click('layer', 0)
+            click('paletteEdit')
+            p.locator('#evenColors').click()
+            p.locator('#applyPalette').click()
+            assert js('same(saved.board[0].weights,[1,1,1])')
+            click('undo')
+            click('deselect')
+        snap(slug + '-board')
+        before_borrow = js('snapshot()')
+        click('onBoardBorrow')
+        click('chooseBorrow', slug)
+        assert not p.locator('#applyChanges').is_disabled()
+        p.locator('#applyChanges').click()
+        assert js("work().credits.some(s=>s.includes('借用'))")
+        click('undo')
+        assert js('snapshot()') == before_borrow
+        with p.expect_download() as image:
+            click('download')
+        data = Path(image.value.path()).read_bytes()
+        assert struct.unpack('>II', data[16:24]) == (2400, 1650)
+        if out:
+            (out / (slug + '-export.png')).write_bytes(data)
+        with p.expect_download() as text:
+            click('exportCredits')
+        credits = Path(text.value.path()).read_text()
+        assert 'CC0' in credits and js('work().title') in credits
+    for key in ['moon', 'cup', 'ginkgo']:
+        p.goto(url + '#catalog')
+        p.wait_for_selector('.catalogGrid')
+        click('zoom', key)
+        click('inspireLens')
+        trial()
+        demo()
+        click('switchMode', 'ideas')
+        click('switchMode', 'try')
+        assert js('studioKey') == key
+    if deep:
+        # The old short sentence must stay private in another browser.
+        guest = browser.new_page()
+        guest.goto(url + '#revisit')
+        guest.wait_for_selector('.workNav')
+        assert 'PRIVATE-' not in guest.locator('body').inner_text()
+        assert guest.evaluate('allNotes().length===0')
+        guest.close()
+        for days in (0, 1, 7):
+            js('d=>{allNotes().forEach(n=>n.time=Date.now()-d*86400000);actions.home()}', days)
+            assert p.locator('#returnInvite').count() == (1 if days == 7 else 0)
+        click('later')
+        p.goto(url + '#observe?n=2')
+        p.wait_for_selector('.singleStudy')
+        click('thirdStudio')
+        trial()
+        assert js("studioKey==='fern'&&methodId==='rhythm'")
+        p.locator('#myLine').fill('日光落在叶上')
+        click('saveTrial')
+        fern = js('workId')
+        p.goto(url + '#studio?piece=pin&method=weight')
+        trial()
+        p.locator('#myLine').fill('蓝到极致的地方，像海浪落下之前的那一瞬间')
+        assert js("textLayout(template('weight',draft).layers[2]).rows.length>1")
+        click('saveTrial')
+        assert js("work().title==='蓝到极致的地方 · 试做'")
+        click('go','works')
+        click('openWork',fern)
+        click('resumeStudio')
+        trial()
+        assert js("draft.text==='日光落在叶上'&&studioKey==='fern'")
+        for key in js('ids'):
+            p.goto(url + '#studio?piece=' + key)
+            p.wait_for_function('k=>studioKey===k && document.querySelector("#trial[data-ready]")', arg=key)
+            assert js('draft.k===studioKey && template(methodId,draft).layers.every(t=>!t.k||t.k===studioKey)')
+            assert js('document.documentElement.scrollWidth<=innerWidth+1'), key
+        print('PASS all 80 studio entries', flush=True)
+    assert not errors, errors
+    ctx.close()
+    print('PASS layered editions, export and general materials', width, flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--base', default='http://127.0.0.1:8756/')
+    parser.add_argument('--engine', choices=['chromium', 'webkit'], default='chromium')
+    parser.add_argument('--size', default='1440x950')
+    parser.add_argument('--deep', action='store_true')
+    parser.add_argument('--out', type=Path)
+    args = parser.parse_args()
+    if args.out:
+        args.out.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as pw:
+        opts = {}
+        if args.engine == 'webkit' and os.getenv('WEBKIT_BIN'):
+            opts['executable_path'] = os.environ['WEBKIT_BIN']
+        browser = getattr(pw, args.engine).launch(**opts)
+        try:
+            if args.deep and args.base.startswith('http://127.0.0.1'):
+                migration(browser, args.base)
+            journey(browser, args.base, *map(int, args.size.split('x')), args.deep, args.out)
+        finally:
+            browser.close()

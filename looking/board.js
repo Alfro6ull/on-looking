@@ -7,7 +7,8 @@ let selected = -1,
   rangeStart = null,
   serial = 0;
 const boardObserver = new ResizeObserver(() => renderDesk());
-const snapshot = () => JSON.stringify(saved.board),
+const snapshot = () =>
+    JSON.stringify({ layers: saved.board, paper: work().paper, credits: work().credits }),
   getSelected = () => saved.board[selected];
 function historyStep(before = snapshot()) {
   if (past[past.length - 1] !== before) {
@@ -17,6 +18,7 @@ function historyStep(before = snapshot()) {
   future = [];
 }
 function commit(rebuild = true) {
+  touchWork(work());
   save();
   if (view === 'board') {
     if (rebuild) boardTools();
@@ -26,7 +28,7 @@ function commit(rebuild = true) {
 function travel(a, b) {
   if (!a.length) return;
   b.push(snapshot());
-  saved.board = JSON.parse(a.pop());
+  Object.assign(work(), JSON.parse(a.pop()));
   selected = saved.board.length - 1;
   loadPieces();
   commit();
@@ -67,7 +69,7 @@ function textLayout(t) {
 }
 function ph(t) {
   if (t.type === 'image') return t.w / ((ratio(t.k) * t.rect[2]) / t.rect[3]);
-  if (t.type === 'palette') return (t.w / t.colors.length) * 0.95;
+  if (t.type === 'palette') return t.w * (t.hRatio ?? 0.95 / t.colors.length);
   if (t.type === 'text') return textLayout(t).h;
   let inf = lineInfo(t);
   return (t.w * inf.h) / inf.w;
@@ -145,19 +147,24 @@ function submitNote(id) {
     commit();
   } else addPiece({ ...makeText(s), color });
 }
-function paintItem(c, t) {
+function paintItem(c, t, preview = false) {
   let w = t.w,
     h = ph(t);
   c.save();
   c.translate(t.x, t.y);
   c.rotate((t.deg * Math.PI) / 180);
   c.translate(-w / 2, -h / 2);
-  if (t.type === 'image') paint(c, t.k, t.rect, 0, 0, w, h);
+  if (t.type === 'image') paint(c, t.k, t.rect, 0, 0, w, h, preview ? previews[t.k] : getImage(t.k));
   if (t.type === 'palette') {
-    let u = w / t.colors.length;
+    const weights = t.colors.map((_, i) => t.weights?.[i] || 1),
+      sum = weights.reduce((a, b) => a + b);
+    let p = 0;
     t.colors.forEach((col, i) => {
+      const size = ((t.vertical ? h : w) * weights[i]) / sum;
       c.fillStyle = col;
-      c.fillRect(i * u, 0, u + 0.16, h);
+      if (t.vertical) c.fillRect(0, p, w, size + 0.16);
+      else c.fillRect(p, 0, size + 0.16, h);
+      p += size;
     });
   }
   if (t.type === 'outline') {
@@ -186,10 +193,10 @@ function paintItem(c, t) {
   }
   c.restore();
 }
-function paintBoard(c, selection, scale) {
-  c.fillStyle = '#fffefb';
+function paintBoard(c, selection, scale, doc = work(), preview = false) {
+  c.fillStyle = doc.paper || '#fffefb';
   c.fillRect(0, 0, BW, BH);
-  for (let t of saved.board) paintItem(c, t);
+  for (let t of doc.layers) paintItem(c, t, preview);
   if (selection && getSelected()) {
     let t = getSelected(),
       u = 1 / scale,
@@ -225,13 +232,22 @@ function renderDesk() {
 }
 function loadPieces() {
   const n = ++serial;
-  Promise.all([...new Set(saved.board.filter((t) => t.type === 'image' && t.k).map((t) => t.k))].map(ready))
+  $('#missingPiece')?.remove();
+  loadDoc(work())
     .then(() => {
       if (n === serial) renderDesk();
     })
-    .catch(loadError);
+    .catch((err) => {
+      if (n !== serial || view !== 'board') return;
+      $('.workbench').insertAdjacentHTML(
+        'beforebegin',
+        `<div id="missingPiece" role="alert">${esc(err.message)}，草稿已保留。${btn('reloadPieces', '重试', '', '', 'plain')}</div>`
+      );
+    });
 }
 function nameOf(t) {
+  if (t.label) return t.label;
+  if (t.type === 'palette' && !DB[t.k]) return '配色';
   return t.type === 'text'
     ? t.text.slice(0, 36)
     : t.type === 'palette' && t.sources?.length > 1
@@ -316,12 +332,24 @@ function dropDesk(e) {
 }
 function showBoard() {
   if (selected >= saved.board.length) selected = -1;
-  main.innerHTML = `<div class="subhead"><h1>灵感板</h1><div class="inline">${btn('go', '选图', 'plus', 'catalog', 'plain')}${btn('newText', '写字', 'note', '', 'plain')}${btn('sources', '来源', '', '', 'plain')}${btn('download', '导出 PNG', 'save', '', 'action')}</div></div>
+  main.innerHTML = `${libraryNav('board')}<div class="subhead"><h1 class="workTitle">${esc(work().title)}</h1><div class="inline">${btn('go', '选图', 'plus', 'catalog', 'plain')}${btn('newText', '写字', 'note', '', 'plain')}${btn('sources', '来源', '', '', 'plain')}${btn('download', '导出 PNG', 'save', '', 'action')}</div></div>
+ <div class="workStrip">${btn('workName', '改名', '', '', 'plain')}${btn('copyWork', '另存副本', 'copy', workId, 'plain')}<label>底色 <input id="paperHue" type="color" aria-label="画板底色" value="${work().paper}"></label>${btn('onBoardBorrow', '借用手法', '', '', 'plain')}${btn('logWork', '记下此刻', 'book', '', 'plain')}${work().study ? btn('resumeStudio', '回到试做', 'left', '', 'plain') : btn('inspire', '创作启发', 'arrow', '', 'plain')}</div>
  <div class="workbench"><div class="paper"><canvas id="desk" tabindex="0" aria-label="拼贴画板。拖动素材，或在图层列表选择一层后用方向键移动，按住 Shift 加快。"></canvas>
  <div id="empty"><h2>从两件藏品开始</h2><p class="muted">留住一小块颜色、一段线条，或一闪而过的念头。</p><div class="inline">${btn('seed', '用当前对照试排', 'plus', '', 'action')}${btn('go', '自己选图', 'right', 'catalog', 'plain')}</div></div></div>
  <aside id="tools"></aside></div>
- <p class="deskFoot muted"></p>`;
+ <p class="deskFoot muted"></p>${
+   work().recoveredDrafts
+     ? `<details><summary>查看旧版未提交的短句</summary>${Object.values(work().recoveredDrafts)
+         .map((s) => `<p class="recordText">${esc(s)}</p>`)
+         .join('')}</details>`
+     : ''
+ }`;
   let c = $('#desk');
+  $('#paperHue').onchange = (e) => {
+    historyStep();
+    work().paper = e.target.value;
+    commit();
+  };
   c.onpointerdown = grabDesk;
   c.onpointermove = moveDesk;
   c.onpointerup = dropDesk;
@@ -340,16 +368,14 @@ function boardTools() {
     disabled = (v) => (v ? 'disabled' : '');
   $('#empty').hidden = !!n;
   $('[data-act="download"]').disabled = !n;
-  $('.deskFoot').textContent =
-    (persistOK ? '自动保存在当前浏览器。' : '当前浏览器无法保存，关闭前请先导出。') +
-    '导出图像为 2400 × 1650 像素，可另存本板来源。';
+  $('.deskFoot').textContent = saveMessage();
   $('#tools').innerHTML =
     `<div class="toolrow">${ib('undo', '撤销', 'undo', '', 'icon', disabled(!past.length))}${ib('redo', '重做', 'redo', '', 'icon', disabled(!future.length))}<span></span>${ib('duplicate', '复制一层', 'copy', '', 'icon', disabled(!t))}${ib('raise', '移到最上层', 'up', '', 'icon', disabled(!t || selected === n - 1))}${ib('lower', '移到最下层', 'back', '', 'icon', disabled(!t || !selected))}${ib('remove', '移除所选层', 'remove', '', 'icon', disabled(!t))}</div>
  ${
    t
      ? `<h3>${esc(nameOf(t))}</h3><div class="adjust"><label>大小<input id="size" aria-label="大小" type="range" min="16" max="1350" value="${t.w}"></label><label>旋转<input id="angle" aria-label="旋转" type="range" min="-180" max="180" value="${t.deg}"><output id="deg">${t.deg}°</output></label></div>
  ${t.type === 'palette' ? `<div class="codes">${t.colors.map((v) => `<code>${v}</code>`).join(' ')}</div>` : ''}
- <div class="inline">${t.k ? btn('reopen', '从原图再取', 'zoom', '', 'plain') : btn('editText', '编辑文字', 'note', '', 'plain')}${btn('deselect', '取消选择', '', '', 'plain')}</div>`
+ <div class="inline">${t.type === 'image' ? btn('replacePhoto', '换图与取景', 'crop', '', 'plain') : t.type === 'palette' ? btn('paletteEdit', '编辑色卡', 'eyedrop', '', 'plain') : ''}${t.k ? btn('reopen', '从原图再取', 'zoom', '', 'plain') : t.type === 'text' ? btn('editText', '编辑文字', 'note', '', 'plain') : ''}${btn('deselect', '取消选择', '', '', 'plain')}</div>`
      : `<p class="muted">${n ? '点选一层后可以拖动、旋转或缩放。拖动右下角的圆点也能改变大小。' : '在展览中点书签保存画面，或点图框选。用取色工具收集颜色。'}</p>`
  }
  <div class="layerHead"><h3>图层 <i>${u2(n)}</i></h3>${n ? btn('clear', '清空', '', '', 'plain') : ''}</div>
@@ -417,10 +443,11 @@ function manipulate(kind) {
 }
 async function seed() {
   if (saved.board.length) return;
+  const target = workId;
   let x = active(),
     [a, b] = x.ids;
   await Promise.all(x.ids.map(ready));
-  if (saved.board.length || view !== 'board') return;
+  if (target !== workId || saved.board.length || view !== 'board') return;
   historyStep();
   let ar = box(a, custom && matchPair?.local ? matchPair[a].fr : DB[a].fr, 1.32),
     br = box(b, custom && matchPair?.local ? matchPair[b].fr : DB[b].fr, 1.02);
@@ -449,16 +476,16 @@ async function seed() {
   selected = -1;
   commit();
 }
-function boardKeys() {
-  return [...new Set(saved.board.flatMap((t) => [t.k, ...(t.sources || [])]).filter((k) => DB[k]))];
+function boardKeys(doc = work()) {
+  return [...new Set(doc.layers.flatMap((t) => [t.k, ...(t.sources || [])]).filter((k) => DB[k]))];
 }
-function sources() {
-  let list = boardKeys();
+let sourceDoc;
+function sources(doc = work()) {
+  sourceDoc = copyState(doc);
+  const list = boardKeys(doc);
   modal(
-    '本板来源',
-    list.length
-      ? `<p class="muted">裁切、拼贴、配色与轮廓均可回到原始藏品。文字和排布由你决定。</p><div class="sourceList">${list.map(sourceLine).join('')}</div>${btn('listSources', '另存来源清单', 'save', '', 'action')}`
-      : '<p>这张板上还没有来自馆藏的素材。</p>'
+    '作品来源',
+    `<h3>${esc(doc.title)}</h3><p class="muted">${doc.credits.map(esc).join(' · ')}</p><div class="sourceList">${list.map(sourceLine).join('') || '这份作品未使用馆藏素材。'}</div>${btn('listSources', '另存来源清单', 'save', '', 'action')}`
   );
 }
 function emitFile(blob, name) {
@@ -471,7 +498,7 @@ function emitFile(blob, name) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 45000);
 }
-function downloadSources(keys) {
+function downloadSources(keys, credits = [], title = '') {
   let lines = keys.map((k) => {
     let r = DB[k];
     return [
@@ -489,7 +516,11 @@ function downloadSources(keys) {
   emitFile(
     new Blob(
       [
-        '观物  /  On Looking\n\n' +
+        '观物  /  On Looking\n' +
+          title +
+          '\n' +
+          credits.join('\n') +
+          '\n\n' +
           lines.join('\n\n') +
           '\n\n图像在观物中按原比例编码，可经取景、裁切、取色、轮廓提取与拼贴。署名及许可仅对应各自来源的图像。',
       ],
@@ -498,19 +529,33 @@ function downloadSources(keys) {
     '观物-来源.txt'
   );
 }
-async function exportBoard() {
-  if (!saved.board.length) return;
-  await Promise.all([...new Set(saved.board.filter((t) => t.type === 'image').map((t) => t.k))].map(ready));
+let lastExport;
+async function exportBoard(item = work()) {
+  const doc = copyState(item);
+  if (!doc.layers.length) return;
+  try {
+    await loadDoc(doc);
+  } catch (e) {
+    return failedExport(doc, e);
+  }
   let c = document.createElement('canvas');
   c.width = BW * 2;
   c.height = BH * 2;
   let g = c.getContext('2d');
   g.scale(2, 2);
   g.imageSmoothingQuality = 'high';
-  paintBoard(g, false, 2);
+  paintBoard(g, false, 2, doc);
   c.toBlob((b) => {
-    if (b) emitFile(b, '观物-我的灵感板.png');
-    else toast('无法生成 PNG，请重试');
+    if (b) {
+      lastExport = doc;
+      emitFile(b, '观物-' + doc.title.replace(/[^\u3400-\u9fff\w .-]/g, '-') + '.png');
+      if (!popup.open && !viewer.open) {
+        const bar = $('#live');
+        clearTimeout(toastId);
+        bar.innerHTML = 'PNG 已导出　' + btn('exportCredits', '另存同版来源', 'save', '', 'plain');
+        toastId = setTimeout(() => (bar.textContent = ''), 9000);
+      }
+    } else toast('无法生成 PNG，请重试');
   }, 'image/png');
 }
 function layer(n) {
@@ -527,18 +572,25 @@ async function book(k, el) {
     toast('已从灵感板移除，可在板上撤销');
     return;
   }
+  const target = workId;
   let fr = currentFrame(el);
   await ready(k);
+  if (target !== workId || hasBook(k)) return;
   let t = photo(k, fr?._rect || box(k, DB[k].fr, 1.42));
   addPiece({ ...t, book: k });
-  toast('当前画面已收进灵感板');
+  toast('当前画面已收进「' + work().title + '」');
 }
 Object.assign(actions, {
   book,
+  reloadPieces: loadPieces,
   seed,
-  download: exportBoard,
-  sources,
-  listSources: () => downloadSources(boardKeys()),
+  download: () => exportBoard(),
+  sources: () => sources(),
+  listSources: () => downloadSources(boardKeys(sourceDoc), sourceDoc.credits, sourceDoc.title),
+  exportCredits: () => {
+    downloadSources(boardKeys(lastExport), lastExport.credits, lastExport.title);
+    $('#live').textContent = '';
+  },
   newText: () => writePiece(),
   editText: () => writePiece(true),
   submitNote,
@@ -550,6 +602,7 @@ Object.assign(actions, {
   doClear: () => {
     historyStep();
     saved.board = [];
+    work().credits = [];
     selected = -1;
     popup.close();
     commit();
@@ -560,12 +613,21 @@ Object.assign(actions, {
   redo: () => travel(future, past),
   reopen: () => {
     let t = getSelected();
-    if (t?.k) openViewer(t.k, $('#desk'), t.rect);
+    if (t?.k) {
+      if (t.samples) colorMemory[t.k] = copyState(t.samples.filter(Boolean));
+      openViewer(t.k, $('#desk'), t.rect);
+    }
   },
 });
 for (let k of ['duplicate', 'raise', 'lower', 'remove']) actions[k] = () => manipulate(k);
 document.addEventListener('keydown', (e) => {
-  if (view !== 'board' || popup.open || viewer.open || e.target.matches('input,textarea') || dragPiece)
+  if (
+    view !== 'board' ||
+    popup.open ||
+    viewer.open ||
+    e.target.matches('input,textarea,select') ||
+    dragPiece
+  )
     return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault();
