@@ -339,6 +339,8 @@
   window.MuseumPaletteFolder = Object.freeze({
     add, save, copy, copySet, open, modes, strip, contains, message, validColors, proportions, esc,
     info: key => photos.get(key),
+    combinations: () => [...(state.mix.length ? [{name:state.name || "自由拼色",colors:state.mix}] : []), ...state.saved]
+      .map(({name,colors}) => ({name, colors:colors.map(c=>({...c}))})),
     inMix: color => state.mix.some(c => same(c, color))
   });
 })();

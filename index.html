@@ -16,17 +16,23 @@
   <link rel="stylesheet" href="basket.css">
   <link rel="stylesheet" href="palette.css?v=folio">
   <link rel="stylesheet" href="inspiration.css?v=folio">
+  <link rel="stylesheet" href="atelier.css?v=loom1">
   <script defer src="data/wing-colors.js"></script>
   <script defer src="color-directory.js?v=palettes"></script>
   <script defer src="basket.js?v=two-halls"></script>
   <script defer src="palette-colors.js?v=folio"></script>
   <script defer src="inspiration.js?v=folio"></script>
   <script defer src="prints.js?v=folio"></script>
-  <script defer src="palette-folder.js?v=folio"></script>
-  <script defer src="studio.js?v=folio"></script>
-  <script defer src="palette.js?v=folio"></script>
+  <script defer src="palette-folder.js?v=loom1"></script>
+  <script defer src="studio.js?v=loom1"></script>
+  <script defer src="palette.js?v=loom1"></script>
   <script defer src="color-finder.js?v=folio"></script>
   <script defer src="museum.js?v=folio"></script>
+  <script defer src="data/motifs.js?v=loom1"></script>
+  <script defer src="motif-library.js?v=loom1"></script>
+  <script defer src="motif-patterns.js?v=loom1"></script>
+  <script defer src="motif-export.js?v=loom1"></script>
+  <script defer src="atelier.js?v=loom1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -40,6 +46,7 @@
     <nav class="switch" aria-label="浏览模式">
       <a href="#gallery" id="gallery-link"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m6 15 4-4 3 3 2-2 3 3"/><circle cx="15.5" cy="9" r=".8"/></svg>展厅</a>
       <a href="#book" id="book-link"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6c-3-2.1-6-2.2-9-1v13c3-1.2 6-.9 9 1.2 3-2.1 6-2.4 9-1.2v-13c-3-1.2-6-1.1-9 1Zm0 0v12"/></svg>百科</a>
+      <button type="button" class="loom-open" aria-label="纹样工坊" aria-haspopup="dialog"><span>纹样</span>工坊</button>
       <button type="button" class="palette-open" aria-haspopup="dialog" aria-controls="palette-folder">配色夹</button>
     </nav>
   </header>

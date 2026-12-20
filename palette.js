@@ -29,6 +29,7 @@
       <div class="paired-palettes"></div>
       <div class="try-bar">
         <button type="button" data-try aria-haspopup="dialog">${icon("M3 3h18v18H3zM3 16l6-6 4 4 3-3 5 5M16 7h.1")}作品试色</button>
+        ${studyHref ? '<button type="button" data-loom-here aria-haspopup="dialog">制纹样</button>' : ""}
         <button type="button" data-akin>找相似</button>
         <button type="button" data-share>分享配色</button>
       </div>
@@ -158,6 +159,16 @@
     const samples = data.points.map(([hex, x, y]) => ({hex, x, y, mode: "native", photoKey: photo.key, weight: 10}));
     current = {photo, panel, samples, route, reset, choices:["native","mist"]};
     draw();
+    const heading = document.querySelector(".study-heading");
+    if (heading) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.loomHere = "";
+      button.setAttribute("aria-haspopup","dialog");
+      button.textContent = "用这只蝶制纹样";
+      button.addEventListener("click", () => window.MuseumLoom.open({key:photo.key,colors:current.colors}));
+      heading.append(button);
+    }
 
     const overlay = document.createElement("span");
     overlay.className = "sample-overlay";
@@ -258,6 +269,7 @@
         syncLink(mode, samples[sample]);
         folder.copy(samples[sample].hex);
       } else if (extra !== undefined) folder.add(samples[extra]);
+      else if (button.hasAttribute("data-loom-here")) window.MuseumLoom.open({key:photo.key,colors});
       else if (button.hasAttribute("data-try")) window.MuseumStudio.open(photo.key,mode);
       else if (button.hasAttribute("data-akin")) window.MuseumFinder.similar(lib.palette(photo.key,mode));
       else if (button.hasAttribute("data-share")) {
@@ -288,5 +300,7 @@
       current = null;
     };
   }
-  window.MuseumPalette = Object.freeze({mount, preview, panel, manual, finderButton});
+  window.MuseumPalette = Object.freeze({mount, preview, panel, manual, finderButton,
+    study: () => current?.route.mode==="study" ? {key:current.photo.key,colors:current.colors} : null
+  });
 })();

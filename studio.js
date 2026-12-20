@@ -23,6 +23,7 @@
         <div class="studio-roles"></div>
         <div class="studio-actions">
           <button data-save-print class="folio-primary">另存到配色夹</button>
+          <button data-to-loom aria-haspopup="dialog">制纹样</button>
           <button data-share-print>复制分享链接</button>
         </div>
         <div class="studio-status" role="status"></div>
@@ -123,7 +124,8 @@
       const name = state.choices[state.index].title + " · " + scenes[state.scene];
       folder.save(state.colors,name,state.scene);
       render();
-    } else if (b.hasAttribute("data-share-print")) share();
+    } else if (b.hasAttribute("data-to-loom")) window.MuseumLoom.open({colors:state.colors});
+    else if (b.hasAttribute("data-share-print")) share();
   });
   modal.addEventListener("close", () => {
     state = null;
