@@ -14,21 +14,9 @@ const methods = {
     compare: '两页都保留了整幅画的中心。再让第二幅偏向一侧，会发生什么？',
     borrow: '双框构图',
     ideas: [
-      [
-        '摄影',
-        '让杯子站到前面',
-        '从门口拍一次早餐，再把手机放到桌面，让杯沿挡住半个房间。两张照片里，谁像是刚刚离开？',
-      ],
-      [
-        '绘本',
-        '翻一页，再见面',
-        '先画赶路的人，在页角留一只钻进草里的鞋。翻页后把鞋放大，让路人只剩倒影。试试在哪里翻页最有趣。',
-      ],
-      [
-        '写作',
-        '从窗台看出去',
-        '用两句话写一个人推开窗。保留那阵风，改用窗台上一封信的口吻再写一次。什么细节第一次出现了？',
-      ],
+      ['摄影', '让杯子站到前面'],
+      ['绘本', '翻一页，再见面'],
+      ['写作', '从窗台看出去'],
     ],
   },
   weight: {
@@ -44,21 +32,9 @@ const methods = {
     compare: '把三色放到一样多。蓝色从哪里开始有了重量？',
     borrow: '用色比例',
     ideas: [
-      [
-        '服装',
-        '一线蓝与一片蓝',
-        '在白衬衣袖口搭一根蓝带，再换一条同色的大围巾。退后两步，看看目光先停在衣服还是脸上。',
-      ],
-      [
-        '空间',
-        '从杯子到门',
-        '在同一张室内照片上，先给一只杯子涂蓝，再用同一种蓝涂一扇门。试着找出房间看起来最安静的用量。',
-      ],
-      [
-        '摄影',
-        '把天多留一点',
-        '站在街角，第一张只留一线天，第二张让天空铺到画面的六成。楼没有动，哪一张里的楼更高？',
-      ],
+      ['服装', '袖口的三种颜色'],
+      ['空间', '从杯子到门'],
+      ['摄影', '把天多留一点'],
     ],
   },
   rhythm: {
@@ -74,25 +50,14 @@ const methods = {
     compare: '现在三段留白等宽。回到渐宽的版本，注意最后一格出现的时机。',
     borrow: '间距',
     ideas: [
-      [
-        '诗歌',
-        '等一声浪',
-        '写四次「潮来」。在行间依次空一行、两行、四行，再把空行改成一样多。顺着纸上的空白朗读两遍。',
-      ],
-      [
-        '摄影',
-        '在同一扇窗前',
-        '固定机位拍一张，再分别等一秒、两秒、四秒各拍一张。换成相同间隔重拍，看看哪一组更像阵风。',
-      ],
-      [
-        '空间',
-        '走廊里的四盏灯',
-        '用四个发光的小点代替走廊灯，首尾固定。把两盏中间的灯向入口移，哪一段路看起来更长？',
-      ],
+      ['诗歌', '等一声浪'],
+      ['摄影', '在同一扇窗前'],
+      ['空间', '走廊里的四盏灯'],
     ],
   },
 };
-const methodsList = Object.keys(methods);
+Object.assign(methods, newStudies);
+const methodsList = Object.keys(methods).sort((a, b) => methods[a].issue - methods[b].issue);
 function methodFor(k) {
   return methodsList.find((id) => {
     const m = methods[id];
@@ -163,12 +128,25 @@ function trialTitle(s, k) {
 function band(x, y, w, h, colors, extra = {}) {
   return { type: 'palette', deg: 0, x: x + w / 2, y: y + h / 2, w, hRatio: h / w, colors, ...extra };
 }
+function frameSlots(d) {
+  if (!d || d.classic === true || (d.classic == null && d.borrowed))
+    return [
+      [64, 161, 524, 573],
+      [634, 251, 471, 400],
+    ];
+  const shift = d.frameShift || 0;
+  return [
+    [60, 172, 521 + shift, 556],
+    [619 + shift, 172, 521 - shift, 556],
+  ];
+}
 const demoVersion = 1;
 function attribution(id, borrow = false) {
   const m = methods[id];
   return `${borrow ? '借用' + m.borrow : '观物示范'} · 《${m.title}》 v${demoVersion}`;
 }
 function template(id, data = null, alternate = false) {
+  if (newStudies[id]) return studyDesign(id, data, alternate);
   const m = methods[id],
     k = data?.k || m.k,
     editing = !!data;
@@ -177,7 +155,11 @@ function template(id, data = null, alternate = false) {
       layers,
       title: m.title,
       paper: '#f2ede3',
-      credits: editing ? (data.borrowed ? [attribution(id, true)] : []) : [attribution(id)],
+      credits: editing
+        ? data.borrowed
+          ? [attribution(id, true) + (data.borrowed === 'alternate' ? ' · 对照版' : '')]
+          : []
+        : [attribution(id)],
       lesson: id,
     };
   const title = editing ? data.text : m.title;
@@ -192,16 +174,7 @@ function template(id, data = null, alternate = false) {
   };
   if (id === 'frame') {
     const rs = data?.frames || initialFrames(k),
-      classic = !editing || data.borrowed;
-    const slots = classic
-      ? [
-          [64, 161, 524, 573],
-          [634, 251, 471, 400],
-        ]
-      : [
-          [60, 172, 521, 556],
-          [619, 172, 521, 556],
-        ];
+      slots = frameSlots(data);
     slots.forEach(([x, y, w, h], i) =>
       layers.push(motif(k, alternate ? firstRect(k, 1) : rs[i], x, y, w, h))
     );
@@ -258,7 +231,7 @@ function template(id, data = null, alternate = false) {
       }
       if (!editing)
         layers.push(
-          typeLine('Blue Island', x + 52, 267, 31, ink, true),
+          typeLine('Blue Island', x + 52, 246, 31, ink, true),
           typeLine('O N    L O O K I N G', x + 51, 710, 22, ink)
         );
     });

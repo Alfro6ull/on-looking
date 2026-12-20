@@ -1,0 +1,513 @@
+/* Folio and transfer proofs */
+
+#popup:has(.folioList) {
+  width: min(1050px, 94vw);
+}
+.folioList {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+}
+.folioList button {
+  display: block;
+  text-align: left;
+}
+.folioList strong {
+  display: block;
+  font: 600 clamp(19px, 1.54vw, 25px) / 1.5 var(--serif);
+  margin: 10px 0 2px;
+}
+.folioList i {
+  font: italic 1em var(--latin);
+  margin-right: 12px;
+  color: var(--muted);
+}
+.folioList small {
+  color: var(--muted);
+  font-size: 14px;
+}
+.folioList button:hover strong,
+.passOn button:hover {
+  color: #8b4232;
+}
+.folioList .proof {
+  box-shadow: 0 1px 5px #2e21151e;
+}
+.folioList button:hover canvas {
+  outline: 1px solid;
+  outline-offset: 3px;
+}
+.studioLinks,
+.passOn,
+.studyBar,
+.ideaKey,
+#companion,
+.fromStudy,
+.carry,
+.pieceLabel {
+  display: flex;
+  gap: 6px 22px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.studioLinks {
+  justify-content: flex-end;
+  flex: none;
+}
+.studioLinks button,
+.passOn button {
+  white-space: nowrap;
+}
+.passOn,
+.studyBar,
+.ideaKey,
+.fromStudy {
+  justify-content: space-between;
+}
+.passOn {
+  margin-top: 6px;
+  border-top: 1px solid var(--hair);
+}
+.passOn button:first-child,
+.fromStudy strong,
+.studyBar output,
+.ideaKey b,
+#gapValue {
+  color: #87412e;
+  font-weight: 600;
+}
+#gapValue {
+  display: block;
+  font: 500 17px/1.6 var(--sans);
+  margin: 5px 0;
+}
+.studyBar {
+  margin-top: 8px;
+}
+.studyBar [aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
+  font-weight: 700;
+}
+.studyBar output,
+.ideaKey b,
+.fromStudy strong,
+.transferPair figcaption {
+  font-variant-numeric: tabular-nums;
+}
+#companion {
+  font-size: var(--tiny);
+  gap: 0 12px;
+}
+#companion:not(:empty) {
+  border-top: 1px solid var(--hair);
+  padding: 8px 0;
+}
+#companion img {
+  width: 44px;
+  height: 40px;
+  object-fit: cover;
+}
+#companion > span {
+  min-width: 0;
+  max-width: 60%;
+}
+.ideaKey {
+  border-bottom: 1px solid var(--hair);
+  font-size: var(--tiny);
+  color: var(--muted);
+}
+#popup:has(.transfer) {
+  width: min(790px, 94vw);
+}
+.fromStudy {
+  font-size: clamp(16px, 1.45vw, 21px);
+  line-height: 1.5;
+  gap: 5px;
+}
+.pieceLabel {
+  margin: 12px 0 18px;
+  flex-wrap: nowrap;
+  gap: 16px;
+  white-space: nowrap;
+}
+.pieceLabel select {
+  flex: 1;
+  min-width: 0;
+}
+.transferPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.transferPair figure {
+  margin: 0;
+}
+#popup .transferPair .proof {
+  margin: 0;
+  max-height: 30vh;
+  object-fit: contain;
+}
+.transferPair figcaption {
+  font-size: 15px;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+.transferPair figure + figure figcaption {
+  color: #87412e;
+}
+.carry {
+  margin: 12px 0 6px;
+  gap: 0 16px;
+}
+.carry label {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.carry input {
+  accent-color: var(--ink);
+  width: 17px;
+  height: 17px;
+}
+#popup .transfer .formrow {
+  margin-top: 14px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+}
+.transfer .formrow .plain {
+  margin-right: auto;
+}
+.toneMap {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 4px;
+}
+.toneMap label {
+  font-size: 14px;
+}
+.toneMap i,
+.carry .dot {
+  display: inline-block;
+  vertical-align: middle;
+  border: 1px solid var(--hair);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  margin-left: 6px;
+}
+.toneMap select {
+  margin-top: 6px;
+  display: block;
+  width: 100%;
+  padding: 2px;
+  font-size: 14px;
+}
+#assignTones small,
+#gazeHint {
+  color: var(--muted);
+  line-height: 1.55;
+}
+@media (max-width: 850px) {
+  .folioList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .studioLinks {
+    gap: 0 14px;
+  }
+}
+@media (max-width: 739px) {
+  .studioHead {
+    row-gap: 2px;
+  }
+  .studioLinks {
+    flex: none;
+    justify-content: flex-end;
+    gap: 0 12px;
+  }
+  .studioLinks .plain {
+    padding-block: 4px;
+    min-height: 34px;
+  }
+  #popup:has(.transfer),
+  #popup:has(.folioList) {
+    padding: 16px;
+  }
+  .transferPair {
+    gap: 9px;
+  }
+  .transferPair figcaption {
+    font-size: 13px;
+  }
+  .transfer .formrow button {
+    font-size: 14px;
+    padding: 8px 10px;
+    letter-spacing: 0;
+  }
+  #popup .transfer .formrow {
+    gap: 5px;
+  }
+  .transfer .formrow button:first-child {
+    padding: 5px;
+  }
+  .toneMap select {
+    font-size: 12px;
+  }
+  .studyBar,
+  .studyBar .inline {
+    gap: 0 12px;
+  }
+  .folioList strong {
+    margin: 6px 0 0;
+  }
+  .folioList small {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 359px) {
+  .transfer .formrow button {
+    padding: 6px;
+    font-size: 13px;
+  }
+  #popup:has(.transfer) {
+    padding: 12px;
+  }
+  .transferPair figcaption {
+    display: flex;
+    flex-direction: column;
+    font-size: 12px;
+  }
+}
+
+/* Keep the proof in place when toggling to the paired comparison. */
+.compareRead {
+  display: grid;
+}
+.compareRead .read {
+  grid-area: 1/1;
+}
+.compareRead [aria-hidden='true'] {
+  visibility: hidden;
+}
+.studioBody:not([data-mode='demo']) #demoMaterials,
+.studioBody[data-mode='demo'] :is(.trialMaterials, .impression, [data-act='saveTrial']) {
+  display: none;
+}
+.sourceHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 43px;
+  margin: 0 0 15px;
+  border-bottom: 1px solid var(--hair);
+  padding-bottom: 8px;
+  font: 500 clamp(16px, 1.4vw, 22px) var(--serif);
+}
+.sourceHead i {
+  color: var(--muted);
+  font-family: var(--latin);
+}
+.sourceGroup {
+  display: grid;
+  gap: 16px;
+}
+.fromOriginal .subject {
+  justify-content: center;
+}
+.fromOriginal .subject i {
+  position: absolute;
+  outline: 1px solid #fff;
+  box-shadow: 0 0 0 2px #221e1daa;
+}
+.fromOriginal:only-child img {
+  max-height: 50svh;
+}
+.independent {
+  display: block;
+  color: #87412e;
+  font-size: var(--tiny);
+  margin: 0 0 4px;
+}
+.sourceGroup .subject > span {
+  margin-inline: auto;
+}
+.fromOriginal:not(:only-child) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr);
+  gap: 16px;
+  align-items: end;
+  border-bottom: 1px solid var(--hair);
+  padding: 0 0 16px;
+}
+.fromOriginal:not(:only-child) img {
+  max-height: min(30vh, 20vw);
+}
+.fromOriginal:not(:only-child) .studioCaption {
+  display: block;
+}
+.fromOriginal:not(:only-child) small {
+  display: block;
+  margin-left: 0;
+}
+.fromOriginal:not(:only-child) .icon {
+  justify-content: flex-start;
+}
+.toneMap code {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+}
+@media (max-width: 739px) {
+  .studioBody:not([data-mode='try']) .create {
+    grid-row: 1;
+  }
+  .fromOriginal:not(:only-child) img {
+    max-height: 34vw;
+  }
+  .sourceHead {
+    font-size: 18px;
+    padding-bottom: 4px;
+    min-height: 34px;
+  }
+  .studioBody[data-mode='demo'] .modeSwitch {
+    margin-bottom: 5px;
+  }
+  .studioBody[data-mode='demo'] .proofTitle {
+    margin-top: 4px;
+  }
+  .toneMap select {
+    font-size: 14px;
+  }
+}
+nav [data-act='studyIndex'] {
+  gap: 0;
+  white-space: nowrap;
+}
+nav [data-act='studyIndex'] span {
+  display: inline;
+}
+@media (max-width: 980px) {
+  nav [data-act='studyIndex'] span {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  nav {
+    gap: 2.5vw;
+  }
+}
+@media (min-width: 421px) and (max-width: 760px) {
+  nav {
+    gap: 3.6vw;
+  }
+}
+@media (max-width: 380px) {
+  nav {
+    gap: 2.85vw;
+  }
+}
+@media (max-width: 365px) {
+  nav {
+    gap: 2.55vw;
+  }
+}
+@media (max-width: 739px) {
+  .studioHead .studioLinks .plain {
+    white-space: normal;
+  }
+  .studioHead {
+    gap: 0 6px;
+  }
+}
+.inspectEdition {
+  width: 100%;
+  position: relative;
+  display: block;
+  cursor: zoom-in;
+}
+.inspectEdition > svg {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  background: var(--paper);
+  padding: 6px;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #1918121f;
+  opacity: 0;
+}
+.inspectEdition:is(:hover, :focus-visible) > svg {
+  opacity: 1;
+}
+.proofTitle [data-act='alternate'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.proofTitle [data-act='alternate'] svg {
+  width: 1.35em;
+}
+#popup:has(.editionWindow) {
+  width: min(97vw, 1340px);
+  padding: 14px;
+  overflow: hidden;
+}
+#popup:has(.editionWindow) h2 {
+  font-size: 21px;
+}
+.editionWindow {
+  overflow: auto;
+  max-height: calc(87dvh - 90px);
+  overscroll-behavior: contain;
+}
+.editionWindow button {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+}
+.editionWindow button[aria-pressed='true'] {
+  width: max(1000px, 170%);
+  cursor: zoom-out;
+}
+#popup .editionWindow .proof {
+  margin: 0;
+  max-height: none;
+  width: 100%;
+}
+@media (max-height: 720px) {
+  #popup:has(.transfer) {
+    max-height: 94dvh;
+  }
+  #popup:has(.transfer) .modalTitle {
+    margin-bottom: 6px;
+  }
+  .transfer .pieceLabel {
+    margin: 6px 0 9px;
+  }
+  .transfer .carry {
+    margin: 3px 0;
+  }
+  .transfer .toneMap {
+    margin: 6px 0;
+  }
+  .transfer .toneMap code {
+    margin-top: 2px;
+  }
+  #popup .transfer .formrow {
+    position: sticky;
+    bottom: -12px;
+    padding: 7px 0 4px;
+    background: var(--paper);
+    border-top: 1px solid var(--hair);
+    margin-top: 5px;
+  }
+}

@@ -13,16 +13,24 @@
 
 ### 从一处观察开始创作
 
-在对照展点「看第三件」，可以先看图，再按需打开提示与题名。点「创作启发」进入试做。三组专题各有可编辑示范、对照版本和三条跨领域练习。
+在对照展点「看第三件」，可以先看图，再按需打开提示与题名。点「创作启发」进入试做。从主导航的「八组示范」可以直接翻看成品。每组都有可编辑示范、对照版本、图层拆解和三条随试做参数变化的跨领域练习。
 
 | 入口 | 可以改变什么 | 可以保留什么 |
 | --- | --- | --- |
 | [花间](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=lotus&method=frame&mode=demo&n=3) | 两个取景的主角和留白 | 同一幅画、独立取景框 |
 | [青屿](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=pin&method=weight&mode=demo&n=1) | 书封色块的面积 | 三种颜色和原始取色点 |
 | [潮汐](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=shell&method=rhythm&mode=demo&n=2) | 四格之间的三段留白 | 首尾位置、图宽、取景 |
+| [相望](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=bird&method=gaze&mode=demo&n=4) | 两处眼斑在框内的偏移 | 两幅封面的尺寸与间距 |
+| [游白](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=lilies&method=space&mode=demo&n=5) | 游鱼的左右位置 | 睡莲的取景和前景尺寸 |
+| [寸山](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=fuji&method=scale&mode=demo&n=6) | 富士山与自然铜的相对大小 | 左右图的中心 |
+| [入夜](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=lamp&method=light&mode=demo&n=7) | 右侧光窗的面积 | 两边的取景和左侧光窗 |
+| [回枝](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=maple&method=turn&mode=demo&n=8) | 中间叶片的转角 | 三个圆窗的位置和取景 |
 
-所有 80 件图录都可在近看里选「带去创作启发」。三种手法可以切换。取色多于三点时，书封先用最后三色。示范中的纸色和字色由编辑选定。面积和间距用于新构图，不代表藏品本身的统计分布。
+所有 80 件图录都可在近看里选「带去创作启发」。八种手法可以切换。取色多于三点时，书封先用最后三色。示范中的纸色和字色由编辑选定。面积和间距用于新构图，不代表藏品本身的统计分布。
 
+- 试试在《潮汐》的「自由试做」把间距调为 1 ∶ 3 ∶ 5。打开「找联想」，按这三个数字给诗句留空、安排快门或布置灯位。
+- 点「沿用这次间距」，对照铁线蕨的原稿和新排法。可单独决定是否带上题字、字色。选「沿用并试做」会新建独立试做，原稿保留。用色比例可将三种份数分别指给目标图中的颜色。要长期留存这次试做，可以存为作品。
+- 从作品页沿用手法会读取保存时的试做，后续改动的画板仍可编辑、复制。缺少完整参数的旧作可以重新选层。用观察快照新建时保留当时的画面和可核对的参数。
 - 「借用」先预览对自己素材的影响，确认后可以一步撤销。灵感板也可直接选择已有图层借用。双框会改变两图的裁切和排布，间距只挪动中间两格。
 - 「复制整件」把原版示范另存为独立作品，包含图像、文字、底色及来源。选中图片可以换图和重新取景，色卡可改色、换位与调份数。
 - [我的作品](https://alfro6ull.github.io/butterfly-specimen-museum/#works) 支持改名、复制、删除与恢复。[观察记录](https://alfro6ull.github.io/butterfly-specimen-museum/#records) 只保存主动收下的观察。保存的快照可以独立新建作品。重看时先看原图，再比较两次的取景。
@@ -44,7 +52,7 @@
 
 更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。
 
-在安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器环境里复验创作流程。命令使用上面的本地服务。深度测试用空白上下文构造旧版画板并检查图录全量入口。可用 `--out` 将截图和导出存到仓库外。
+在安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器环境里复验创作流程。命令使用上面的本地服务。检查包括八组示范和对照、换图撤销、快照复用以及 2400 × 1650 PNG 和来源清单。深度测试用空白上下文构造旧版画板并检查图录全量入口和跨标签编辑。可用 `--out` 将截图和导出存到仓库外。
 
 ```sh
 python3 tools/check-looking.py --base http://127.0.0.1:8000/ --deep

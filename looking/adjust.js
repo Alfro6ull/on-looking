@@ -15,7 +15,15 @@ function cropControl(label, key, min, max, value, step = 0.001) {
   return `<label class="dial">${label}<input type="range" id="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
 }
 // Express all positions in original image coordinates, never in viewport pixels.
-function chooseCrop(key, original, aspect, onAccept, replace = false, title = '调整取景') {
+function chooseCrop(
+  key,
+  original,
+  aspect,
+  onAccept,
+  replace = false,
+  title = '调整取景',
+  cropFor = (k) => firstRect(k, aspect)
+) {
   let k = key,
     rect = original.slice(),
     drag = null,
@@ -102,13 +110,13 @@ function chooseCrop(key, original, aspect, onAccept, replace = false, title = '�
     drag = null;
   };
   $('#cropReset').onclick = () => {
-    rect = k === key ? original.slice() : firstRect(k, aspect);
+    rect = k === key ? original.slice() : cropFor(k);
     change();
   };
   if (replace)
     $('#sourceKey').onchange = (e) => {
       k = e.target.value;
-      rect = firstRect(k, aspect);
+      rect = k === key ? original.slice() : cropFor(k);
       change();
     };
   submit.onclick = () => {
@@ -181,6 +189,7 @@ function replacePhoto() {
     (k, rect) =>
       editLayer(t, (l) => {
         if (l.k !== k) delete l.book;
+        delete l.gazeStart;
         Object.assign(l, { k, rect });
       }),
     true,
@@ -204,12 +213,50 @@ function paletteEdit() {
     editLayer(t, (l) => Object.assign(l, p));
   };
 }
+function arrangeStudy(id, items) {
+  const [a, b] = items,
+    v = newStudies[id].preset;
+  const span = (t) => {
+    const r = (t.deg * Math.PI) / 180,
+      c = Math.abs(Math.cos(r)),
+      s = Math.abs(Math.sin(r));
+    return [t.w * c + ph(t) * s, t.w * s + ph(t) * c];
+  };
+  if (id === 'scale') {
+    const base = (a.w + b.w) / 2;
+    a.w = base * (1 - v / 100);
+    b.w = base * (1 + v / 100);
+  }
+  if (id === 'turn') a.deg = v;
+  if (id === 'space') {
+    const w = span(a)[0];
+    a.x = w / 2 + ((BW - w) * v) / 100;
+  }
+  if (id === 'light') a.w = Math.sqrt(((((a.areaBasis || BW * BH) * v) / 100) * a.w) / ph(a));
+  if (id === 'gaze') {
+    for (const [i, t] of items.entries()) {
+      const start = t.gazeStart || t.rect;
+      const x = start[0] + ((i ? 1 : -1) * start[2] * v) / 100;
+      if (x < 0 || x + start[2] > 1) return '取景已到图边。先缩小图层的取景范围，再让两处细节相望。';
+      t.gazeStart = start.slice();
+      t.rect = [x, ...start.slice(1)];
+    }
+  }
+  for (const t of items) {
+    const [w, h] = span(t);
+    if (t.x - w / 2 < -0.1 || t.x + w / 2 > BW + 0.1 || t.y - h / 2 < -0.1 || t.y + h / 2 > BH + 0.1)
+      return '新位置超出画板。先缩小图片或向画面中央移动。';
+  }
+  return '';
+}
 function boardBorrow(initial = '') {
   const d = work(),
     images = d.layers.filter((t) => t.type === 'image');
-  const order = ['frame', 'weight', 'rhythm'];
+  const order = methodsList;
   const chosen =
-    initial || (getSelected()?.type === 'palette' ? 'weight' : images.length >= 4 ? 'rhythm' : 'frame');
+    initial ||
+    (methodsList.includes(d.lesson) ? d.lesson : null) ||
+    (getSelected()?.type === 'palette' ? 'weight' : images.length >= 4 ? 'rhythm' : 'frame');
   modal(
     '借用到「' + esc(d.title) + '」',
     `<div class="inline pickMethod">${order.map((id) => btn('chooseBorrow', methods[id].borrow, '', id, 'plain', `aria-pressed="${id === chosen}"`)).join('')}</div>
@@ -222,8 +269,9 @@ function boardBorrow(initial = '') {
   const palettes = d.layers.filter((t) => t.type === 'palette' && t.colors.length >= 3),
     isColor = chosen === 'weight',
     list = isColor ? palettes : images;
-  const n = isColor ? 1 : chosen === 'frame' ? 2 : 4;
-  const pick = list.indexOf(getSelected());
+  const n = { weight: 1, frame: 2, rhythm: 4, scale: 2, turn: 1, light: 1, space: 1, gaze: 2 }[chosen];
+  const focus = ['turn', 'light', 'space'].includes(chosen) ? 1 : 0;
+  const pick = list.indexOf(list.includes(getSelected()) ? getSelected() : list[focus]);
   if (pick > 0) list.unshift(...list.splice(pick, 1));
   let candidate = null;
   function refresh() {
@@ -263,6 +311,15 @@ function boardBorrow(initial = '') {
         indices.forEach((i, j) => (p.weights[i] = [6, 3, 1][j]));
         hint = '按所选顺序赋予 6、3、1 份。其他颜色保留份数，所有色点和文字不动。';
       }
+    } else if (newStudies[chosen]) {
+      error = arrangeStudy(chosen, items);
+      hint = {
+        scale: '以各自的中心缩放，两图宽度比调为 52 ∶ 148。',
+        turn: '仅把所选图层转到 180°，其他图层不动。',
+        space: '将选中前景移至可用宽度的 92%，保持垂直位置。',
+        light: '将所选图片面积设为卡面的 18%，单张图片按画板面积计算。',
+        gaze: '左图向右、右图向左各移入图框宽度的 19%。',
+      }[chosen];
     } else if (!spread(items, [1, 2, 4])) error = '空隙不足。先缩小图片，把首尾拉开并移入画板。';
     else hint = '按从左到右的顺序分配 1 ∶ 2 ∶ 4 的留白，总跨度、角度和尺寸不变。';
     apply.disabled = !!error;

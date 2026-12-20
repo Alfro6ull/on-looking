@@ -106,7 +106,7 @@ function editName(id) {
 function cardActions(id, removed) {
   return removed
     ? btn('restoreWork', '恢复', 'undo', id)
-    : `${btn('workName', '改名', '', id, 'plain')}${btn('copyWork', '复制', 'copy', id, 'plain')}${ib('trashWork', '删除作品', 'remove', id)}`;
+    : `${btn('workName', '改名', '', id, 'plain')}${btn('copyWork', '复制', 'copy', id, 'plain')}${reuseLink(saved.works[id])}${ib('trashWork', '删除作品', 'remove', id)}`;
 }
 function workCard(d) {
   return `<article class="workCard"><button class="cover" data-act="${d.removed ? 'restoreWork' : 'openWork'}" data-id="${d.id}">${d.layers.length ? previewCanvas(d.title, 'proof little') : '<span class="emptyWork">空白作品</span>'}<strong>${esc(d.title)}</strong></button>
@@ -357,7 +357,7 @@ Object.assign(actions, {
   restoreSnapshot: (id) => {
     const d = saved.notes[id].doc;
     popup.close();
-    makeWork(d.title + ' · 回看', d);
+    makeWork(d.title + ' · 观察快照', d);
   },
   exportNote: (id) => {
     const n = saved.notes[id];

@@ -238,20 +238,14 @@ function showPage(next = 'show', top = true) {
   $('#live').textContent = '';
   ro.disconnect();
   if (typeof boardObserver !== 'undefined') boardObserver.disconnect();
+  const section = ['works', 'records', 'revisit'].includes(view)
+    ? 'board'
+    : view === 'observe'
+      ? 'show'
+      : view;
   $$('nav button').forEach((b) => {
-    if (
-      b.dataset.id ===
-      (['works', 'records', 'revisit'].includes(view)
-        ? 'board'
-        : view === 'observe'
-          ? 'show'
-          : view === 'studio'
-            ? studioOrigin === null
-              ? 'catalog'
-              : 'show'
-            : view)
-    )
-      b.setAttribute('aria-current', 'page');
+    const active = view === 'studio' ? b.dataset.act === 'studyIndex' : b.dataset.id === section;
+    if (active) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
   main.className = 'wrap ' + view;

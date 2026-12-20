@@ -132,6 +132,7 @@ function rememberPage() {
   if (routing || history.state?.preview) return;
   const state = {
     ...privateRoute(),
+    study: view === 'studio' ? (history.state?.study ?? null) : null,
     fromShow: history.state?.fromShow,
     y: scrollY,
     manual: view === 'catalog' ? manual : [],
@@ -181,6 +182,7 @@ function storeRoute(replace = false) {
     replace ||
     location.hash !== hash ||
     history.state?.preview ||
+    history.state?.study !== state.study ||
     history.state?.work !== state.work ||
     history.state?.entry !== state.entry
   )

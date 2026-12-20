@@ -34,29 +34,46 @@ function backGroup() {
   showPage();
   if (last?.y) scrollTo(0, last.y);
 }
-function draftKey(k, origin) {
-  return '.draft.' + (origin ?? 'single') + '.' + k + (studyId ? '.' + studyId : '');
+function draftKey(k, origin, ref = studyId) {
+  return '.draft.' + (origin ?? 'single') + '.' + k + (ref ? '.' + ref : '');
 }
-function currentStudy() {
-  return copyState({ k: studioKey, id: methodId, origin: studioOrigin, draft });
+function currentStudy(kind = 'trial') {
+  const demo = kind !== 'trial',
+    alt = kind === 'alternate',
+    m = methods[methodId];
+  const k = demo ? m.k : studioKey;
+  // A copied demo never needs private text or crops from the unrelated trial.
+  const state = demo ? { ...emptyTrial(k), mode: 'demo', alt } : draft;
+  return copyState({
+    version: 2,
+    kind,
+    recipe: demo ? demoRecipe(methodId, alt) : captureRecipe(methodId, draft),
+    k,
+    id: methodId,
+    origin: studioOrigin,
+    draft: state,
+  });
 }
-function loadDraft(k, origin) {
-  const suffix = draftKey(k, origin);
+function loadDraft(k, origin, ref = studyId) {
+  const suffix = draftKey(k, origin, ref);
   let local = null;
   try {
     local = JSON.parse(localStorage.getItem(storeName + suffix));
   } catch {}
   const old = sessionGet(suffix, local);
   if (old?.k === k) return old;
-  const study = saved.works[studyId]?.study;
+  const study = saved.works[ref]?.study;
   if (study?.k === k) return copyState(study.draft);
+  return emptyTrial(k);
+}
+function emptyTrial(k) {
   return {
     k,
     mode: 'try',
     rect: firstRect(k),
     frames: initialFrames(k),
     focus: 0,
-    ink: methodFor(k) === 'rhythm' ? '#faecd9' : '#25201b',
+    ink: trialInk(methodFor(k)),
     text: '',
     steps: [1, 1, 1],
     weights: [1, 1, 1],
@@ -83,9 +100,13 @@ function setStudio(k, id, origin, data, ref = null) {
   methodId = id;
   if (origin !== null) issue = origin;
   draft = loadDraft(k, origin);
+  draft.levels ||= {};
+  draft.pictures ||= {};
   if (data) {
     if (data.rect) {
       draft.rect = data.rect.slice();
+      draft.picked = draft.rect.slice();
+      if (draft.pictures[id]) delete draft.pictures[id][0];
       draft.frames[draft.focus] = draft.rect.slice();
     }
     if (data.lens) draft.lens = data.lens;
@@ -96,10 +117,11 @@ function setStudio(k, id, origin, data, ref = null) {
       draft.weights = [1, 1, 1];
     }
   }
-  if (!draft.chosenInk) draft.ink = id === 'rhythm' ? '#faecd9' : '#25201b';
+  if (!draft.chosenInk) draft.ink = trialInk(id);
   if (draft.lastMethod !== id) {
     draft.before = null;
     draft.borrowed = false;
+    draft.alt = false;
   }
   draft.lastMethod = id;
 }
@@ -107,6 +129,7 @@ function launchStudio(k, id = methodFor(k) || 'frame', origin = null, data = nul
   const owner = view === 'studio' && k === studioKey ? studyId : null;
   setStudio(k, id, origin, data, owner);
   draft.mode = mode;
+  if (mode === 'demo') draft.alt = false;
   persistDraft();
   showPage('studio');
 }
@@ -153,17 +176,16 @@ function methodSelect() {
 function showStudio() {
   const k = studioKey,
     r = DB[k],
-    m = methods[methodId],
     d = draft;
   const group = studioOrigin === null ? null : issues[studioOrigin];
   document.title = '创作启发 · ' + r.title + ' · 观物';
   main.innerHTML = `<div class="sectionReturn">${btn('backGroup', group ? group.title : '回到图录', 'left', '', 'plain')}${methodSelect()}</div>
- <div class="studioHead"><h1>从《${r.title}》出发</h1>${btn('choosePiece', '换一件藏品', 'shuffle', '', 'plain')}</div>
- <div class="duo studioBody">
- <section class="material"><button class="subject" id="studioSubject" data-act="studioCrop" aria-label="调整原图取景框"><span><img id="original" src="${r.src}" alt="${r.title}"><span id="marks"></span></span></button>
+ <div class="studioHead"><h1>从《${r.title}》出发</h1><div class="studioLinks">${btn('choosePiece', '换一件藏品', 'shuffle', '', 'plain')}</div></div>
+ <div class="duo studioBody" data-mode="${d.mode}">
+ <section class="material"><div id="demoMaterials"></div><div class="trialMaterials"><button class="subject" id="studioSubject" data-act="studioCrop" aria-label="调整原图取景框"><span><img id="original" src="${r.src}" alt="${r.title}"><span id="marks"></span></span></button>
  <div class="studioCaption"><div><strong>${r.title}</strong><small>${r.sub}</small></div>${ib('studioZoom', '近看、框选与取色', 'zoom')}</div>
- <div class="cropMenu" id="cropMenu"></div>
- <details class="rights"><summary>${r.origin}　·　${r.license}</summary>${sourceInfo(r)}</details></section>
+ <div class="cropMenu" id="cropMenu"></div><div id="companion"></div>
+ <details class="rights"><summary>${r.origin}　·　${r.license}</summary>${sourceInfo(r)}</details></div></section>
  <section class="create"><div class="modeSwitch" aria-label="创作方式">${Object.entries(modes)
    .map(([mode, label]) =>
      btn('switchMode', label, '', mode, 'sectionLink', `aria-pressed="${d.mode === mode}"`)
@@ -175,7 +197,7 @@ function showStudio() {
  </section></div>`;
   $('#methodPicker').onchange = (e) => {
     methodId = e.target.value;
-    if (!d.chosenInk) d.ink = methodId === 'rhythm' ? '#faecd9' : '#25201b';
+    if (!d.chosenInk) d.ink = trialInk(methodId);
     d.lastMethod = methodId;
     d.before = null;
     d.borrowed = false;
@@ -187,11 +209,17 @@ function showStudio() {
   };
   $('#myLine').oninput = (e) => {
     d.text = e.target.value;
+    // Undoing a transfer should never undo subsequent typing.
+    if (d.before) delete d.before.text;
     updateTrial();
   };
   $('#ink').oninput = (e) => {
     d.ink = e.target.value;
     d.chosenInk = true;
+    if (d.before) {
+      delete d.before.ink;
+      delete d.before.chosenInk;
+    }
     updateTrial();
   };
   $('#original').onerror = () => {
@@ -212,13 +240,13 @@ function showStudio() {
 function drawMarks() {
   const k = studioKey,
     d = draft;
-  const demo = d.mode === 'demo' && methods[methodId].k === k;
-  const obj = template(methodId, demo ? null : d, demo && d.alt);
+  if (d.mode === 'demo') return;
+  const obj = template(methodId, d);
   const rects = obj.layers
-    .filter((t) => t.type === 'image')
-    .slice(0, methodId === 'frame' ? 2 : 1)
+    .filter((t) => t.type === 'image' && t.k === k)
+    .slice(0, methodId === 'frame' || methods[methodId].pair ? 2 : 1)
     .map((t) => t.rect);
-  const points = methodId === 'weight' ? (demo ? obj.layers[0].samples : d.samples) : [];
+  const points = methodId === 'weight' ? d.samples : [];
   $('#marks').innerHTML =
     rects
       .map(
@@ -232,22 +260,28 @@ function drawMarks() {
       )
       .join('');
   const tab = (i, title) => btn('chooseFrame', title, '', i, 'plain', `aria-pressed="${d.focus === i}"`);
+  if (methods[methodId].pair) return pairMenu(methodId, d, tab);
+  $('#companion').innerHTML = '';
   $('#cropMenu').innerHTML =
     `${methodId === 'frame' ? tab(0, '图框一') + tab(1, '图框二') : ''}${btn('studioCrop', '调整取景', 'crop', '', 'plain')}${btn('studioZoom', '近看取色', 'eyedrop', '', 'plain')}`;
 }
 function trialControls() {
   const d = draft;
+  if (newStudies[methodId]) return studyControls(methodId, d);
   if (methodId === 'frame')
-    return `<div class="inline">${btn('exchange', '交换两框', '', '', 'plain')}${btn('resetFrame', '重置本框', '', '', 'plain')}${btn('previewBorrow', '借用双框构图', 'arrow', '', 'plain')}</div>`;
+    return `<div class="inline">${btn('exchange', '交换两框', '', '', 'plain')}${btn('resetFrame', '重置本框', '', '', 'plain')}${btn('previewBorrow', '借用双框构图', 'arrow', '', 'plain')}</div>${cropControl('左框宽度', 'fieldLevel', -170, 170, frameSlots(d)[0][2] - 521, 1)}`;
   if (methodId === 'weight')
     return `<p class="muted colorGuide">左封用色 1 ∶ 3 ∶ 6　·　右封随份数变化</p><div id="weights"></div>${d.picks?.length > 3 ? '<p class="muted">书封取最后三色，其他色点仍在「近看取色」中。</p>' : ''}`;
   return `<div class="inline">${btn('spacing', '等距', '', 'even', 'plain', `aria-pressed="${same(d.steps, [1, 1, 1])}"`)}${btn('spacing', '1 ∶ 2 ∶ 4', '', 'uneven', 'plain', `aria-pressed="${same(d.steps, [1, 2, 4])}"`)}</div>
- <div class="gaps">${d.steps.map((v, i) => cropControl('间隔 ' + (i + 1), 'gap' + i, 1, 8, v, 1)).join('')}</div>`;
+ <output id="gapValue"></output><div class="gaps">${d.steps.map((v, i) => cropControl('间隔 ' + (i + 1), 'gap' + i, 1, 8, v, 1)).join('')}</div>`;
 }
 function updateTrial() {
   persistDraft();
   if (view !== 'studio' || draft.colors.length < 3) return;
+  if ($('#gapValue')) $('#gapValue').textContent = '间距　' + dRatio(draft.steps);
   if ($('#trial')) renderProof($('#trial'), template(methodId, draft));
+  if ($('#gazeHint'))
+    $('#gazeHint').textContent = gazeBound(draft) ? '取景已到图边，缩小取景可以留出更多空间。' : '';
   if ($('#marks')) drawMarks();
 }
 function drawStudio() {
@@ -255,15 +289,27 @@ function drawStudio() {
     d = draft,
     mode = d.mode;
   const panel = $('#playground');
+  $('.studioBody').dataset.mode = mode;
+  $('.studioHead h1').textContent = '从《' + DB[mode === 'demo' ? m.k : studioKey].title + '》出发';
+  document.title =
+    mode === 'demo' ? m.title + ' · 创作示范 · 观物' : '创作启发 · ' + DB[studioKey].title + ' · 观物';
+  $('.studioLinks [data-act=choosePiece]').innerHTML =
+    icon('shuffle') + (mode === 'demo' ? '用原版换图' : '换一件藏品');
   $$('.modeSwitch button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === mode));
   if (mode === 'try') {
-    panel.innerHTML = `<p class="tryLead">${m.lead}</p><canvas id="trial" class="proof" role="img" aria-label="我的试做"></canvas>
-  ${trialControls()}${d.before ? btn('undoBorrow', '撤销借用', 'undo', '', 'plain') : ''}`;
-    if (methodId === 'weight') paletteForm('#weights', d, updateTrial);
+    panel.innerHTML = `<p class="tryLead">${trialLead(methodId, d)}</p><canvas id="trial" class="proof" role="img" aria-label="我的试做"></canvas>
+  ${trialControls()}<div class="passOn">${btn('passMethod', '沿用这次' + m.borrow, 'arrow', '', 'plain')}${d.before ? btn('undoBorrow', d.before.transfer ? '撤销沿用' : '撤销借用', 'undo', '', 'plain') : ''}</div>`;
+    if ($('#fieldLevel')) bindStudyLevel(methodId, d);
+    if (methodId === 'weight')
+      paletteForm('#weights', d, () => {
+        if (d.borrowed && d.weights.slice().sort().join() !== '1,3,6') d.borrowed = false;
+        updateTrial();
+      });
     $$('.gaps input').forEach(
       (el, i) =>
         (el.oninput = () => {
           d.steps[i] = +el.value;
+          d.borrowed = false;
           updateTrial();
           $$('[data-act=spacing]').forEach((b) =>
             b.setAttribute('aria-pressed', same(d.steps, b.dataset.id === 'even' ? [1, 1, 1] : [1, 2, 4]))
@@ -272,15 +318,27 @@ function drawStudio() {
     );
     updateTrial();
   } else if (mode === 'demo') {
-    panel.innerHTML = `<div class="proofTitle"><h2>《${m.title}》${studioKey !== m.k ? `<small>取自${DB[m.k].title}</small>` : ''}</h2>${btn('alternate', d.alt ? '看示范原版' : m.alt, '', '', 'plain')}</div>
-  ${previewCanvas(m.title)}<p class="read">${d.alt ? m.compare : m.read}</p>
+    panel.innerHTML = `<div class="proofTitle"><h2>《${m.title}》<small>${d.alt ? '对照' : '原版'}</small></h2>${btn('alternate', d.alt ? '看示范原版' : m.alt, 'shuffle', '', 'plain')}</div>
+  <button class="inspectEdition" data-act="largeEdition" aria-label="放大《${m.title}》">${previewCanvas(m.title)}${icon('zoom')}</button><div class="compareRead"><p class="read" aria-hidden="${!!d.alt}">${m.read}</p><p class="read" aria-hidden="${!d.alt}">${m.compare}</p></div>
   <div class="doubleAction">${btn('previewBorrow', (d.alt ? '借用原版' : '借用') + m.borrow)}${btn('copyDemo', d.alt ? '复制原版' : '复制整件', 'copy', '', 'action')}</div>
-  <details class="breakdown"><summary>拆开看 · ${DB[m.k].title}与图层</summary><p>创作示范 v${demoVersion} · ${template(methodId).layers.length} 个独立图层</p>
-  <div class="demoSource"><img src="${DB[m.k].thumb}" alt="${DB[m.k].title}">${sourceLine(m.k)}</div>
-  <p>${methodId === 'weight' ? '取蓝点在横向 30%、纵向 56% 处，纸白和灰褐为设计用色。比例只用于书封。' : methodId === 'frame' ? '两幅从同一张原图分别裁出，先定位两处主角，再调节周围留下的空白。' : '把同一处局部复制为四个独立图层。固定首尾，只挪动中间两格。'}</p>${btn('seeSource', '查看示范原图', 'zoom', m.k, 'plain')}</details>`;
-    renderProof($('#playground canvas'), template(methodId, null, d.alt));
+  <details class="breakdown"><summary>拆开看 · 图层与来源</summary><p>创作示范 v${demoVersion} · ${template(methodId).layers.length} 个独立图层</p>
+  ${boardKeys(template(methodId))
+    .map(
+      (k) =>
+        `<div class="demoSource"><img src="${DB[k].thumb}" alt="${DB[k].title}"><div>${sourceLine(k)}${btn('seeSource', '近看《' + DB[k].title + '》', 'zoom', k, 'plain')}</div></div>`
+    )
+    .join('')}
+  <p>${m.breakdown || (methodId === 'weight' ? '取蓝点在横向 30%、纵向 56% 处，纸白和灰褐为设计用色。比例只用于书封。' : methodId === 'frame' ? '两幅从同一张原图分别裁出，先定位两处主角，再调节周围留下的空白。' : '把同一处局部复制为四个独立图层。固定首尾，只挪动中间两格。')}</p></details>`;
+    const edition = template(methodId, null, d.alt);
+    demoMaterials(edition);
+    renderProof($('#playground canvas'), edition);
   } else {
-    panel.innerHTML = `<div class="ideas">${m.ideas.map(([area, title, body], i) => `<article><small>${u2(i + 1)}　/　${area}</small><h2>${title}</h2><p>${body}</p></article>`).join('')}</div>`;
+    panel.innerHTML = `<div class="ideas">${ideaHeader(methodId, d)}${ideaEntries(methodId, d)
+      .map(
+        ([area, title, body], i) =>
+          `<article><small>${u2(i + 1)}　/　${area}</small><h2>${title}</h2><p>${body}</p></article>`
+      )
+      .join('')}</div>`;
   }
   drawMarks();
   persistDraft();
@@ -302,54 +360,9 @@ function switchMode(mode) {
     scrollBy(0, bar.getBoundingClientRect().top - 8 + (draft.scroll[mode] || 0));
   storeRoute(true);
 }
-function previewBorrow() {
-  const m = methods[methodId],
-    d = copyState(draft);
-  d.borrowed = true;
-  if (methodId === 'weight') d.weights = [6, 3, 1];
-  if (methodId === 'rhythm') d.steps = [1, 2, 4];
-  modal(
-    '借用' + m.borrow,
-    `<p class="muted">用《${DB[d.k].title}》预览。只更改${m.borrow}，保留自己的素材和文字。</p>
- ${previewCanvas('借用预览', 'miniProof')}<div id="assignTones"></div>
- <div class="formrow">${btn('closePopup', '取消')}<button class="action" id="useRecipe">应用到试做</button></div>
- ${saved.board.length ? btn('boardInstead', '改为借用到「' + esc(work().title) + '」', 'arrow', '', 'plain') : ''}`
-  );
-  if (methodId === 'weight') {
-    $('#assignTones').innerHTML =
-      `<p class="muted">选择一种颜色，与下一色交换份数。</p><div class="inline" id="toneOrder"></div>`;
-  }
-  const preview = () => {
-    renderProof($('.miniProof'), template(methodId, d));
-    if (methodId === 'weight') {
-      $('#toneOrder').innerHTML = d.colors
-        .map(
-          (c, i) =>
-            `<button class="plain" aria-label="与下一色换位" data-i="${i}"><span class="dot" style="background:${c}"></span>${d.weights[i]} 份 ⇄</button>`
-        )
-        .join('');
-      $$('#toneOrder button').forEach(
-        (b, i) =>
-          (b.onclick = () => {
-            const j = (i + 1) % 3;
-            [d.weights[i], d.weights[j]] = [d.weights[j], d.weights[i]];
-            preview();
-          })
-      );
-    }
-  };
-  preview();
-  $('#useRecipe').onclick = () => {
-    popup.close();
-    draft.before = { borrowed: draft.borrowed, weights: draft.weights, steps: draft.steps };
-    draft.borrowed = true;
-    draft.weights = d.weights;
-    draft.steps = d.steps;
-    switchMode('try');
-    toast('已应用到试做，可一步撤销');
-  };
-}
+
 function studioCrop() {
+  if (newStudies[methodId]) return editStudyPhoto(methodId, draft);
   const d = draft,
     t = template(methodId, d).layers.filter((t) => t.type === 'image')[methodId === 'frame' ? d.focus : 0];
   chooseCrop(
@@ -361,6 +374,7 @@ function studioCrop() {
       d.lens = null;
       d.rect = rect;
       if (methodId === 'frame') d.frames[d.focus] = rect;
+      else d.picked = rect.slice();
       switchMode('try');
     },
     false,
@@ -442,7 +456,7 @@ Object.assign(actions, {
   },
   switchMode,
   studioCrop,
-  previewBorrow,
+  previewBorrow: () => previewBorrow(),
   retryStudio: showStudio,
   chooseFrame: (id) => {
     draft.focus = +id;
@@ -458,16 +472,21 @@ Object.assign(actions, {
     updateTrial();
   },
   spacing: (id) => {
+    draft.borrowed = false;
     draft.steps = id === 'even' ? [1, 1, 1] : [1, 2, 4];
     drawStudio();
   },
   alternate: () => {
     draft.alt = !draft.alt;
     drawStudio();
+    $('[data-act=alternate]').focus({ preventScroll: true });
   },
   undoBorrow: () => {
     if (!draft.before) return;
-    Object.assign(draft, draft.before);
+    const { transfer, ...changes } = draft.before;
+    Object.assign(draft, changes);
+    $('#myLine').value = draft.text;
+    $('#ink').value = draft.ink;
     draft.before = null;
     drawStudio();
   },
@@ -478,7 +497,7 @@ Object.assign(actions, {
   },
   copyDemo: () => {
     const doc = template(methodId);
-    doc.study = currentStudy();
+    doc.study = currentStudy('demo');
     makeWork(doc.title + ' · 副本', doc);
     toast('已新建独立作品，每一层都可修改');
   },
@@ -491,6 +510,21 @@ Object.assign(actions, {
   },
   logStudio: () => {
     if (draft.colors.length < 3) return toast('请先等待图像载入');
+    if (draft.mode === 'demo') {
+      const m = methods[methodId],
+        doc = template(methodId, null, draft.alt);
+      doc.study = currentStudy(draft.alt ? 'alternate' : 'demo');
+      if (draft.alt) doc.credits = doc.credits.map((s) => s + ' · 对照版');
+      return noteDialog({
+        k: m.k,
+        title: '《' + m.title + '》 · ' + (draft.alt ? '对照' : '示范'),
+        topic: m.issue,
+        keys: issues[m.issue].ids,
+        rect: doc.layers.find((t) => t.k === m.k && t.type === 'image').rect,
+        question: m.question,
+        doc,
+      });
+    }
     const info = {
       k: studioKey,
       title: DB[studioKey].title,
@@ -498,28 +532,30 @@ Object.assign(actions, {
       rect: studioRect(),
       text: draft.text,
       question: methods[methodId].question,
-      doc: template(methodId, draft),
+      doc: { ...template(methodId, draft), study: currentStudy() },
     };
     if (studioOrigin !== null) info.keys = issues[studioOrigin].ids;
     noteDialog(info);
   },
-  choosePiece: () => {
-    modal(
-      '选择一件藏品',
-      `${piecesSelect(studioKey)}<img class="refThumb" src="${DB[studioKey].thumb}" alt=""><div class="formrow">${btn('closePopup', '取消')}${btn('usePiece', '用这件试做', '', '', 'action')}</div>`
-    );
-    $('#sourceKey').onchange = (e) => {
-      $('.refThumb').src = DB[e.target.value].thumb;
-    };
-  },
-  usePiece: () => {
-    const k = $('#sourceKey').value;
-    popup.close();
-    launchStudio(k, methodId, studioOrigin, null, draft.mode);
-  },
+  passMethod: () => transferStudy(currentStudy()),
+  choosePiece: () => transferStudy(currentStudy(draft.mode === 'demo' ? 'demo' : 'trial')),
   resumeStudio: () => {
-    const { k, id, origin } = work().study;
-    setStudio(k, id, origin, null, workId);
+    const s = verifiedStudy(work());
+    if (!s) return reuseStudy(workId);
+    const { k, id, origin } = s;
+    studioOrigin = origin;
+    if (origin !== null) issue = origin;
+    studioKey = k;
+    methodId = id;
+    studyId = 'take-' + uniqueKey();
+    draft = s.draft;
+    draft.levels ||= {};
+    draft.pictures ||= {};
+    draft.alt = s.kind === 'alternate';
+    draft.mode = s.kind === 'demo' || draft.alt ? 'demo' : 'try';
+    draft.lastMethod = id;
+    persistDraft();
     showPage('studio');
+    if (draft.mode === 'try') revealTrial();
   },
 });

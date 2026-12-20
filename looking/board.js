@@ -154,7 +154,19 @@ function paintItem(c, t, preview = false) {
   c.translate(t.x, t.y);
   c.rotate((t.deg * Math.PI) / 180);
   c.translate(-w / 2, -h / 2);
-  if (t.type === 'image') paint(c, t.k, t.rect, 0, 0, w, h, preview ? previews[t.k] : getImage(t.k));
+  if (t.type === 'image') {
+    if (t.mask === 'disc') {
+      c.beginPath();
+      c.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI);
+      c.clip();
+    }
+    paint(c, t.k, t.rect, 0, 0, w, h, preview ? previews[t.k] : getImage(t.k));
+    if (t.keyline) {
+      c.lineWidth = Math.min(w, h) * 0.009;
+      c.strokeStyle = t.keyline;
+      c.strokeRect(0, 0, w, h);
+    }
+  }
   if (t.type === 'palette') {
     const weights = t.colors.map((_, i) => t.weights?.[i] || 1),
       sum = weights.reduce((a, b) => a + b);
@@ -333,7 +345,7 @@ function dropDesk(e) {
 function showBoard() {
   if (selected >= saved.board.length) selected = -1;
   main.innerHTML = `${libraryNav('board')}<div class="subhead"><h1 class="workTitle">${esc(work().title)}</h1><div class="inline">${btn('go', '选图', 'plus', 'catalog', 'plain')}${btn('newText', '写字', 'note', '', 'plain')}${btn('sources', '来源', '', '', 'plain')}${btn('download', '导出 PNG', 'save', '', 'action')}</div></div>
- <div class="workStrip">${btn('workName', '改名', '', '', 'plain')}${btn('copyWork', '另存副本', 'copy', workId, 'plain')}<label>底色 <input id="paperHue" type="color" aria-label="画板底色" value="${work().paper}"></label>${btn('onBoardBorrow', '借用手法', '', '', 'plain')}${btn('logWork', '记下此刻', 'book', '', 'plain')}${work().study ? btn('resumeStudio', '回到试做', 'left', '', 'plain') : btn('inspire', '创作启发', 'arrow', '', 'plain')}</div>
+ <div class="workStrip">${btn('workName', '改名', '', '', 'plain')}${btn('copyWork', '另存副本', 'copy', workId, 'plain')}<label>底色 <input id="paperHue" type="color" aria-label="画板底色" value="${work().paper}"></label>${btn('onBoardBorrow', '借用示范', '', '', 'plain')}${reuseLink(work())}${btn('logWork', '记下此刻', 'book', '', 'plain')}${verifiedStudy(work()) ? btn('resumeStudio', work().study.kind === 'demo' ? '回看示范' : work().study.kind === 'alternate' ? '回看对照' : '恢复保存时的试做', 'left', '', 'plain') : btn('inspire', '创作启发', 'arrow', '', 'plain')}</div>
  <div class="workbench"><div class="paper"><canvas id="desk" tabindex="0" aria-label="拼贴画板。拖动素材，或在图层列表选择一层后用方向键移动，按住 Shift 加快。"></canvas>
  <div id="empty"><h2>从两件藏品开始</h2><p class="muted">留住一小块颜色、一段线条，或一闪而过的念头。</p><div class="inline">${btn('seed', '用当前对照试排', 'plus', '', 'action')}${btn('go', '自己选图', 'right', 'catalog', 'plain')}</div></div></div>
  <aside id="tools"></aside></div>
