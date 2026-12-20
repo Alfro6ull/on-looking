@@ -267,6 +267,10 @@
       <p class="wall-hint">点画框看配色 · 点展签看资料</p>
       <footer><p class="frame-credit" aria-label="画框纹样出处">${external(ornamentSource, "框饰出处 · 美国国家美术馆")}</p></footer>`;
     main.innerHTML = contents + '<dialog class="placard" id="specimen-placard" aria-labelledby="placard-title"></dialog>';
+    if (single && !journal) {
+      // Keep the only pair of controls next to the frame on small screens.
+      main.querySelector(".gallery-single .group").append(main.querySelector(".walk"));
+    }
     main.querySelectorAll("[data-step]").forEach(button => {
       button.addEventListener("click", () => moveWall(Number(button.dataset.step)));
     });

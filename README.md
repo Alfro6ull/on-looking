@@ -1,6 +1,37 @@
-# 蝴蝶标本馆
+# 观物 · On Looking
 
-从真实馆藏照片里找配色与纹样灵感。点画框放大照片，点展签查看标本资料、摄影署名、原始记录和图片许可。[进入展厅](https://alfro6ull.github.io/butterfly-specimen-museum/) · [看欢乐女神闪蝶的配色](https://alfro6ull.github.io/butterfly-specimen-museum/#study?id=morpho-didius-eo400046-dsp&photo=1&hall=cabinet) · [打开标本目录](https://alfro6ull.github.io/butterfly-specimen-museum/#book)
+[看对照展](https://alfro6ull.github.io/butterfly-specimen-museum/) · [逛图录](https://alfro6ull.github.io/butterfly-specimen-museum/#catalog) · [打开灵感板](https://alfro6ull.github.io/butterfly-specimen-museum/#board) · [进蝴蝶常设馆](https://alfro6ull.github.io/butterfly-specimen-museum/butterflies.html)
+
+从一个问题开始看两件藏品。北斋的浪和闪蝶的翅，哪片蓝更重？[莫奈的睡莲与明代的游鱼](https://alfro6ull.github.io/butterfly-specimen-museum/#exhibit?n=5)怎样让人看见水？[富士山和一块自然铜](https://alfro6ull.github.io/butterfly-specimen-museum/#exhibit?n=6)又如何让人误判尺度？
+
+### 看、比较和动手
+
+- 八组对照展各有两段局部观察、一项练习和一条延伸路线。在图录里可以搜名称、作者、学名、机构或材料，跨类别选两件自由对照，也可以随机漫游。
+- 点图近看，拖动或缩放，框选一小片，或取 1 至 6 个颜色。键盘聚焦画布后可用方向键移位，按回车或空格取色。用最后一色寻找三件近色藏品，点进结果可以在局部和展览取景之间切换。复制地址栏链接可带上两处色值和位置。
+- 图录包含 27 件绘画、18 件工艺、12 件动物类藏品、8 件植物标本、7 件矿物、5 件织物和 3 件摄影。色彩索引取自每张站内图像展览范围的 48 × 32 个像素，以 OKLab 距离为主，结合相邻样点计算。结果用于发现视觉联系，屏幕色值受拍摄和图像编码影响。
+- 可以把局部、色卡、联想和两件蝴蝶的翅形收进灵感板，自由摆放、旋转、复制、撤销，导出 2400 × 1650 像素的 PNG 并另存本板来源。观察与灵感板保存在当前浏览器的站点数据中。请在清除数据前导出，分享链接不包含私人内容。
+
+### 这 80 件图像的来源
+
+[逐图清单](looking/credits.csv)列出了馆藏号、档案、影像地址、许可依据与原始下载文件的 SHA-256。点击图录中的图像，展开「原题与图像来源」可以核对馆方记录。中文短题和观察文字为本站编辑。画面按比例编码为 WebP，展览会取景，近看可查看整张图。
+
+图录只收录根据馆方标记及其开放政策按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供的图像，可裁切、调色与再创作。请尊重馆名、商标、肖像等其他权利，建议保留署名和出处。
+
+- [大都会艺术博物馆](https://www.metmuseum.org/policies/image-resources)依据开放政策和作品记录的 `isPublicDomain` 核对图像。[克利夫兰艺术博物馆](https://www.clevelandart.org/open-access)核对 `share_license_status`。
+- [史密森学会](https://www.si.edu/openaccess/faq)核对具体影像的 `usage.access`。[通过 GBIF 找到的照片](https://www.gbif.org/faq?question=can-i-use-the-images-i-find-via-gbif-org)逐张核对 `media[].license`。
+- 蝴蝶常设馆延续各自的许可和再创作限制。该馆[照片来源表](credits.csv)独立维护。
+
+### 本地使用和校验
+
+根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 [本地首页](http://127.0.0.1:8000/)。取色与导出需要同源图像。也可运行 `python3 tools/pack-looking.py offline.html` 生成内嵌图像的观物单文件版。常设馆与单文件版放在同一目录时沿用本地入口，单独分发时请在仓库外生成，常设馆与外部来源链接需联网访问。
+
+更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。
+
+## 蝴蝶标本馆 · 常设馆
+
+原先分享的展厅、近观、展签、百科和纹样工坊链接会保留参数，自动进入常设馆。
+
+从真实馆藏照片里找配色与纹样灵感。点画框放大照片，点展签查看标本资料、摄影署名、原始记录和图片许可。[进入展厅](https://alfro6ull.github.io/butterfly-specimen-museum/butterflies.html) · [看欢乐女神闪蝶的配色](https://alfro6ull.github.io/butterfly-specimen-museum/#study?id=morpho-didius-eo400046-dsp&photo=1&hall=cabinet) · [打开标本目录](https://alfro6ull.github.io/butterfly-specimen-museum/#book)
 
 ## 新入藏
 
@@ -63,7 +94,7 @@
 
 自然手账为每张标本照片附上五枚从该图读取的 sRGB 色样。七种蝴蝶配有注明地区和来源的观察笔记，野外照片与历史图谱可逐图查看作者和许可。[页角植物图版出处](journal/botanical/index.html)
 
-下载仓库后可直接用浏览器打开 `index.html`。允许联网时可访问外部馆藏记录和许可原文。
+下载仓库后可直接用浏览器打开 `butterflies.html` 进入常设馆。允许联网时可访问外部馆藏记录和许可原文。
 
 ## 维护色样
 
