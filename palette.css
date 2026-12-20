@@ -421,6 +421,10 @@ body:has(.color-finder[open]) { overflow:hidden }
   .gallery-wide:has(> .group:nth-child(3)) > .main {
     grid-area:1 / 1 / 2 / 3; width:min(52%,354px); justify-self:center;
   }
+  /* Fix the outer dimensions even when WebKit uses the photo's intrinsic minimum. */
+  .gallery-wide .frame-link { container-type:inline-size }
+  .gallery-wide .frame { height:calc(100cqi / 1.31) }
+  .gallery-wide .main .frame { height:calc(100cqi / 1.43) }
   .wall > .walk { margin-bottom:72px }
   .wall > .wall-hint, .wall > footer { bottom:84px }
 }
