@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const storageKey = "butterfly-museum-palettes-v1";
-  const modes = {native: "原生色", muted: "低饱和", vintage: "浓郁复古", manual: "自由取色"};
+  const modes = {...window.MuseumInspiration.modes, manual: "自由取色"};
   const photos = new Map();
   for (const record of window.MUSEUM_DATA?.records || []) {
     record.photos.forEach((photo, index) => {
@@ -15,10 +15,12 @@
     ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const isColor = color => {
     const p = photos.get(color?.photoKey)?.photo;
-    return p && /^#[0-9A-F]{6}$/.test(color.hex) && Object.hasOwn(modes, color.mode) &&
+    return p && typeof color.hex === "string" && /^#[0-9A-F]{6}$/.test(color.hex) &&
+      typeof color.mode === "string" && Object.hasOwn(modes, color.mode) &&
       Number.isInteger(color.weight) && color.weight > 0 && color.weight <= 100 &&
-      Number.isInteger(color.x) && color.x >= 0 && color.x < p.displayWidth &&
-      Number.isInteger(color.y) && color.y >= 0 && color.y < p.displayHeight;
+      (color.added === true ? ["mist","neon","atelier"].includes(color.mode) && color.x == null && color.y == null :
+        Number.isInteger(color.x) && color.x >= 0 && color.x < p.displayWidth &&
+        Number.isInteger(color.y) && color.y >= 0 && color.y < p.displayHeight);
   };
   const validName = value => typeof value === "string" ? value.slice(0, 80) : "";
   const validColors = colors => Array.isArray(colors) && colors.length && colors.every(isColor);
@@ -59,7 +61,8 @@
   let timer;
   let undo;
   function message(text, {revert = false, manual = ""} = {}) {
-    const status = folder.open ? folderStatus : notice;
+    const status = document.querySelector(".print-studio[open] .studio-status") ||
+      (folder.open ? folderStatus : document.querySelector(".color-finder[open] .finder-status") || notice);
     clearTimeout(timer);
     status.textContent = text;
     if (revert) {
@@ -97,7 +100,7 @@
       field.value = text;
       field.className = "copy-proxy";
       field.readOnly = true;
-      (folder.open ? folder : document.body).append(field);
+      (document.querySelector(".print-studio[open]") || (folder.open ? folder : document.body)).append(field);
       field.select();
       let copied = false;
       try { copied = document.execCommand("copy"); } catch { /* offer selection */ }
@@ -105,7 +108,7 @@
       trigger?.focus({preventScroll: true});
       if (!copied) return message("请手动复制", {manual: text});
     }
-    message(text.includes("%") ? "已复制色值与比例" : text.includes(" ") ? "已复制整套 HEX 色值" : "已复制 " + text);
+    message(text.includes("#study?") ? "已复制分享链接" : text.includes("%") ? "已复制色值与比例" : text.includes(" ") ? "已复制整套 HEX 色值" : "已复制 " + text);
   }
 
   // Use largest remainders so the displayed percentages sum to 100.
@@ -121,8 +124,8 @@
   const strip = colors => `<span class="palette-strip" aria-hidden="true">${colors.map(c =>
     `<span style="background:${c.hex};flex:${c.weight}"></span>`).join("")}</span>`;
   const same = (a, b) => a.hex === b.hex && a.mode === b.mode && a.photoKey === b.photoKey;
-  function contains(colors) {
-    return state.saved.some(set => set.colors.length === colors.length &&
+  function contains(colors, scene) {
+    return state.saved.some(set => (!scene || set.scene === scene) && set.colors.length === colors.length &&
       set.colors.every((c, i) => same(c, colors[i]) && c.weight === colors[i].weight));
   }
   function sync() {
@@ -146,17 +149,19 @@
   }
   function titleFor(color) {
     const {name, view} = photos.get(color.photoKey);
-    return [name, view, modes[color.mode]].filter(Boolean).join(" · ");
+    const title = color.mode === "manual" ? modes.manual : window.MuseumInspiration.palette(color.photoKey, color.mode).title;
+    return [name, view, title].filter(Boolean).join(" · ");
   }
   function uniqueName(name) {
     let candidate = name;
     for (let i = 2; state.saved.some(set => set.name === candidate); i++) candidate = name + " · " + i;
     return candidate;
   }
-  function save(colors, name) {
-    if (contains(colors)) return open();
-    state.saved.unshift({name: uniqueName(name || titleFor(colors[0])), colors: colors.map(c => ({...c}))});
-    if (folder.open) state.name = state.saved[0].name.slice(0, 36);
+  function save(colors, name, scene) {
+    if (contains(colors, scene)) return scene ? message("已保存这个版本") : open();
+    if (!validColors(colors)) return message("色样不完整，请重新选择");
+    state.saved.unshift({scene, name: uniqueName(name || titleFor(colors[0])), colors: colors.map(c => ({...c}))});
+    if (folder.open && !scene) state.name = state.saved[0].name.slice(0, 36);
     persist();
     if (folder.open) draw();
     message(persistent ? "已保存到配色夹" : warning);
@@ -164,7 +169,8 @@
   function source(color, label, pinpoint = true) {
     const {id, index} = photos.get(color.photoKey);
     const params = new URLSearchParams({id, photo: index + 1, hall: document.body.dataset.hall, palette: color.mode});
-    if (pinpoint || color.mode === "manual") params.set("point", color.x + "," + color.y);
+    if (color.added) params.set("added", "1");
+    else if (pinpoint || color.mode === "manual") params.set("point", color.x + "," + color.y);
     return `<a data-source href="#study?${esc(params)}" title="${esc(titleFor(color))}">${esc(label)}</a>`;
   }
   function draw() {
@@ -175,7 +181,7 @@
     const rows = mix.map((color, i) => {
       const {photoKey, weight, hex, mode} = color;
       const {name, view} = photos.get(photoKey);
-      const origin = [view, modes[mode]].filter(Boolean).join(" · ");
+      const origin = [view, modes[mode], color.added ? "创作加色" : ""].filter(Boolean).join(" · ");
       return `<li class="mix-row" data-index="${i}">
         <button type="button" data-hex="${hex}" aria-label="复制 ${hex}"><i style="background:${hex}"></i><code>${hex}</code></button>
         <div class="mix-source">${source(color, name)}<small>${esc(origin)}</small></div>
@@ -186,15 +192,15 @@
           <button type="button" data-action="remove" aria-label="移除 ${hex}">×</button></div>
       </li>`;
     }).join("");
-    const entries = saved.map(({name, colors}, i) => {
+    const entries = saved.map(({name, colors, scene}, i) => {
       const photo = photos.get(colors[0].photoKey).photo;
-      const single = colors.every(c => c.photoKey === photo.key);
+      const single = colors.every(c => c.photoKey === photo.key && c.mode === colors[0].mode);
       return `<li class="saved-set" data-index="${i}">${single ? `<img alt="" src="${esc(photo.wallSrc || photo.src)}">` : ""}
-        <div class="saved-title">${single ? source(colors[0], name, colors.length === 1) : esc(name)}${strip(colors)}</div>
-        <div class="saved-actions"><button type="button" data-action="load">载入拼色</button>
+        <div class="saved-title">${scene ? '<button type="button" data-action="try">' + esc(name) + '</button>' : single ? source(colors[0], name, colors.length === 1) : esc(name)}${strip(colors)}</div>
+        <div class="saved-actions"><button type="button" data-action="try">试色</button><button type="button" data-action="load">载入拼色</button>
         <button type="button" data-action="copy">复制</button><button type="button" data-action="delete">移除</button></div></li>`;
     }).join("");
-    content.innerHTML = `<div class="mix-title"><h3>自由拼色</h3>${mix.length ? '<button type="button" data-clear>清空</button>' : ""}</div>
+    content.innerHTML = `<div class="mix-title"><h3>自由拼色</h3>${mix.length ? '<div><button type="button" data-action="try">作品试色</button>　<button type="button" data-clear>清空</button></div>' : ""}</div>
       ${mix.length ? `<div class="mix-bar">${strip(mix)}</div><ul class="mix-list">${rows}</ul>
         <form class="mix-save"><label>组合名称<input maxlength="36" name="title" placeholder="我的配色" value="${esc(state.name)}"></label>
         <button class="save-combination">保存组合</button><button type="button" data-copy-mix>复制配色</button>
@@ -251,6 +257,7 @@
       const set = state.saved.find(set => set.name === state.name.trim());
       if (set) {
         undo = JSON.parse(JSON.stringify(state));
+        delete set.scene;
         set.colors = state.mix.map(c => ({...c}));
         persist();
         draw();
@@ -283,6 +290,10 @@
     if (hex) return copy(hex);
     if (button.hasAttribute("data-copy-mix")) return copySet(mix);
     if (action === "copy") return copySet(saved[i].colors);
+    if (action === "try") {
+      const item = button.closest(".saved-set") ? saved[i] : {colors:mix, name:state.name || "自由拼色"};
+      return window.MuseumStudio.custom(item);
+    }
     const before = JSON.stringify(state);
     let focus = "";
     let info;
@@ -326,7 +337,8 @@
   });
   sync();
   window.MuseumPaletteFolder = Object.freeze({
-    add, save, copy, copySet, open, modes, strip, contains,
+    add, save, copy, copySet, open, modes, strip, contains, message, validColors, proportions, esc,
+    info: key => photos.get(key),
     inMix: color => state.mix.some(c => same(c, color))
   });
 })();

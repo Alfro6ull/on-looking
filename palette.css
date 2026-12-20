@@ -82,12 +82,8 @@ body[data-hall="cabinet"] .study .frame {
 .palette-panel button, .palette-folder button {
   background:none; padding:0; border:0; color:inherit; font:inherit;
 }
-.palette-panel button:hover, .palette-folder button:enabled:hover { color:var(--gold) }
+.palette-panel button:hover, .palette-folder button:enabled:not(.save-combination):hover { color:var(--gold) }
 .palette-panel svg { width:1.1em; height:1.1em; flex:none }
-.palette-modes { display:flex; align-items:stretch; gap:clamp(16px,3vw,54px); border-bottom:1px solid var(--rule); margin-top:7px }
-.palette-modes button { padding:.57em .44em; position:relative; letter-spacing:.07em }
-.palette-modes [aria-pressed=true] { font-weight:700; color:var(--gold) }
-.palette-modes [aria-pressed=true]::after { content:""; position:absolute; height:3px; inset:auto 0 -1px; background:currentColor }
 .palette-origin { font: .83em/1.4 var(--ui); color:var(--soft); margin:1.1em 0 .82em; letter-spacing:.05em }
 .palette-scheme .palette-strip { height:clamp(52px,4.8vw,79px); margin-bottom:.78em; outline:1px solid var(--hair) }
 .palette-strip button:focus-visible, .palette-strip button:hover, .palette-strip button[aria-pressed=true] { outline:2px solid white; outline-offset:-4px }
@@ -121,7 +117,6 @@ body[data-hall="cabinet"] .study .frame {
 .journal-wall .palette-panel { --row:42px; font-size:15px }
 .journal-wall .palette-panel .palette-strip { height:38px }
 .journal-wall .palette-origin { margin:.75em 0 }
-.journal-wall .palette-modes { gap:6% }
 .journal-wall .all-samples summary { font-size:15px; padding-block:10px }
 .journal-wall .palette-more { font-size:14px }
 .journal-wall .palette-actions { margin-top:.6em }
@@ -170,7 +165,8 @@ body:has(.palette-folder[open]) { overflow:hidden }
 .mix-save { display:flex; align-items:center; gap:14px; margin-top:22px }
 .mix-save label, .mix-save input { flex:1; min-width:0 }
 .mix-save button { padding:7px 17px }
-.mix-save .save-combination, .mix-save .save-combination:hover { background:#492b17; color:#fff6e1 }
+.mix-save .save-combination { background:#492b17; color:#fff6e1 }
+.mix-save .save-combination:hover { background:#5e3a22; color:#fff6e1 }
 .folder-sheet .saved-heading { border-top:1px solid #9e7642; padding-top:14px; margin-top:28px; margin-bottom:10px }
 .saved-set { display:flex; align-items:center; gap:21px; border-top:1px solid #c5ae90; border-bottom:0; padding:15px 0 }
 .saved-set img { width:76px; height:64px; object-fit:contain; mix-blend-mode:multiply }
@@ -348,51 +344,12 @@ body:has(.palette-folder[open]) { overflow:hidden }
 .find-colors i:last-child { background:#6876ad }
 [data-hall=journal] .journal-palette-heading .find-colors { font-size:12px; margin-left:auto; gap:5px }
 .journal-palette-heading .find-colors + a { margin-left:9px }
-body:has(.color-finder[open]) { overflow:hidden }
-.color-finder {
-  width:min(960px,95vw); max-width:none; max-height:89svh; margin:auto; padding:0;
-  background:#f8f2e6; color:#413224; border:1px solid #967046; border-radius:9px;
-  box-shadow:0 0 0 2px #fff4d5,0 12px 64px #19071670; overscroll-behavior:contain;
-}
-.color-finder::backdrop { background:#210e1f99; backdrop-filter:blur(4px) }
-.finder-sheet { --edge:clamp(15px,3vw,36px); padding:0 var(--edge) 32px }
-.finder-sheet header { position:sticky; top:0; background:#f8f2e6; z-index:1; padding-top:20px; border-bottom:1px solid #bfa985 }
-.finder-title { display:flex; align-items:center; gap:12px; margin-bottom:15px }
-.finder-title h2 { font:600 clamp(22px,2.4vw,33px) var(--serif); margin:0 auto 0 0 }
-.finder-title button { background:none; border:0; padding:0; min-height:38px; font:14px var(--ui); text-decoration:underline; text-underline-offset:4px }
-.finder-title [data-close] { font-size:28px; text-decoration:none; width:36px }
-.finder-sheet [role=status] { font:14px/1.6 var(--ui); margin:14px 0 12px; color:#635036 }
-.finder-sheet .color-directory-options button { min-height:35px }
-.finder-sheet ul {
-  display:grid; grid-template-columns:repeat(auto-fill,minmax(173px,1fr)); list-style:none;
-  margin:0; padding:0; gap:8px clamp(18px,3vw,34px);
-}
-.finder-sheet li { min-width:0; padding:17px 0 12px; border-bottom:1px solid #ccbb9b88; display:flex; flex-direction:column; justify-content:space-between }
-.finder-sheet a { font:600 17px/1.4 var(--serif); text-decoration:none; text-align:center; overflow-wrap:anywhere }
-.finder-sheet a:hover { text-decoration:underline; text-underline-offset:4px }
-.finder-sheet img { display:block; width:100%; height:119px; object-fit:contain; mix-blend-mode:multiply; margin-bottom:9px }
-.finder-samples { margin-top:12px; display:flex; border-radius:2px }
-.finder-samples button { flex:1; padding:0; border:none; min-height:41px; font:20px var(--ui) }
-.finder-samples button:hover { outline:1px solid currentColor; outline-offset:-3px }
-.finder-samples button:disabled { opacity:1 }
-.color-finder :focus-visible { outline:2px solid #795938; outline-offset:3px }
 @media(max-width:700px) {
   .roomhead .find-colors { order:1; margin:0 0 0 auto; font-size:13px }
-  .finder-sheet header { padding-top:10px }
-  .finder-title { gap:6px; margin-bottom:8px }
-  .finder-title button:not([data-close]) { font-size:13px }
-  .finder-sheet ul { grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 14px }
-  .finder-sheet img { height:95px }
-  .finder-sheet .color-directory-options { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px }
-  .finder-sheet .color-directory-options button { justify-content:center; padding:0 3px; min-height:34px; font-size:13px }
-  .finder-sheet a { font-size:15px }
-  .finder-sheet [role=status] { margin:10px 0; font-size:13px }
 }
 @media(max-width:370px) {
   .roomhead .find-colors > span, [data-hall=journal] .journal-palette-heading .find-colors > span { display:none }
   .journal-palette-heading .find-colors + a { margin-left:0 }
-  .finder-sheet .color-directory-options { gap:4px }
-  .finder-sheet .color-directory-options i { width:10px; height:10px }
 }
 
 @media(min-width:1100px) {
@@ -408,7 +365,6 @@ body:has(.color-finder[open]) { overflow:hidden }
   .study .mat { padding:3.2% }
   .study .mount { padding:1%; background:white }
   .study .palette-panel h2 { font-size:clamp(30px,2.46vw,39px) }
-  .study .palette-modes { margin-top:13px }
   .study .palette-actions { margin-top:1.3em }
   .study .palette-row i { width:1.89em }
 }

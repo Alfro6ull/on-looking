@@ -423,7 +423,8 @@
 
     main.className = "study";
     main.innerHTML = `<div class="study-view">
-      <div class="study-toolbar"><a class="return" href="${escape(galleryFragment())}">← ${hall === "journal" ? "返回自然手账" : "返回展墙"}</a></div>
+      <div class="study-toolbar"><a class="return" href="${escape(galleryFragment())}">← ${hall === "journal" ? "返回自然手账" : "返回展墙"}</a>
+        ${window.MuseumFinder.returning ? '<button type="button" data-return-finder>← 返回配色结果</button>' : ""}</div>
       ${frame}
       <div class="photo-tools">${views(record, photoIndex)}
       ${available ? '<p class="sample-hint" id="sample-hint">点照片自由取色<span>，或聚焦照片后用方向键移动，按 Enter 或空格取色。</span></p>' : ""}

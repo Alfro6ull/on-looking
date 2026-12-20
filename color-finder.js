@@ -1,105 +1,370 @@
-// Compare the reviewed wing-color categories without leaving the current room.
+// Discover individual palettes; grouping is strictly a presentation step.
 (() => {
   "use strict";
-  const directory = window.MuseumColorDirectory;
+  const lib = window.MuseumInspiration;
   const folder = window.MuseumPaletteFolder;
-  const records = new Map((window.MUSEUM_DATA?.records || []).map(r => [r.id, r]));
-  const order = (window.MUSEUM_DATA?.galleryOrder || []).map(id => records.get(id));
-  const dialog = document.createElement("dialog");
-  dialog.className = "color-finder";
-  dialog.setAttribute("aria-labelledby", "finder-title");
-  const groups = [["all", "全部"], ...directory.groups];
-  dialog.innerHTML = `<div class="finder-sheet">
-    <header>
-      <div class="finder-title"><h2 id="finder-title">按翅色找配色</h2>
-        <button type="button" data-folder>查看配色夹</button>
-        <button type="button" data-close aria-label="关闭翅色筛选" autofocus>×</button>
-      </div>
-      <div class="color-directory-options" role="group" aria-label="按翅色筛选">${groups.map(([id, label, color]) =>
-        `<button type="button" data-wing="${id}">${color ? `<i style="--color-chip:${color}"></i>` : ""}${label}</button>`).join("")}
-      </div>
-      <p role="status"></p>
-    </header>
-    <ul></ul>
-  </div>`;
-  const results = dialog.querySelector("ul");
-  const status = dialog.querySelector("[role=status]");
-  let choice = "all";
-  let matches = [];
-  function updateButton(button, color) {
-    const included = folder.inMix(color);
-    button.textContent = included ? "✓" : "+";
-    button.disabled = included;
-    button.title = color.hex + (included ? " 已在自由拼色中" : " 加入自由拼色");
-    button.setAttribute("aria-label", button.title);
-  }
-  function render() {
-    const selected = new Set(choice === "all" ? [] : [choice]);
-    dialog.querySelectorAll("[data-wing]").forEach(button => {
-      button.setAttribute("aria-pressed", button.dataset.wing === choice);
-    });
-    matches = [];
-    results.replaceChildren();
-    const list = document.createDocumentFragment();
-    for (const record of order) {
-      const match = directory.matchingPhoto(record, selected);
-      if (!match) continue;
-      const {photo, index} = match;
-      const colors = window.MuseumColors.scheme(photo.key, "native");
-      const item = document.createElement("li");
-      const link = document.createElement("a");
-      const picture = document.createElement("img");
-      const title = document.createElement("span");
-      title.textContent = record.name || record.latin || record.id;
-      link.href = "#study?" + new URLSearchParams({id: record.id, photo: index + 1, hall: document.body.dataset.hall});
-      picture.loading = "lazy";
-      picture.alt = "";
-      picture.src = photo.wallSrc || photo.src;
-      link.append(picture, title);
-      const strip = document.createElement("div");
-      strip.className = "finder-samples";
-      for (const color of colors) {
-        const swatch = document.createElement("button");
-        swatch.type = "button";
-        swatch.style.backgroundColor = color.hex;
-        swatch.style.color = window.MuseumColors.ink(color.hex);
-        swatch.dataset.swatch = matches.push(color) - 1;
-        updateButton(swatch, color);
-        strip.append(swatch);
+  const {esc} = folder;
+  const groups = {place:"自然意境", mood:"情绪与气质", style:"艺术与设计风格", tone:"色彩特征", hue:"配色用色"};
+  const filters = Object.fromEntries(Object.keys(groups).map(key => [key,new Set()]));
+  const wingGroups = window.MuseumColorDirectory.groups;
+  const records = new Map(window.MUSEUM_DATA.records.map(r => [r.id,r]));
+  const archive = document.createElement("dialog");
+  archive.className = "color-finder";
+  archive.setAttribute("aria-labelledby","finder-title");
+  const q = selector => archive.querySelector(selector);
+  const pageSize = 12;
+  let catalog, results, cards, limit, special, lastOpened;
+  const trail = [];
+  let wing = "all", source = "all";
+  const chosen = new Map();
+  const editorial = [
+    ["d62d344f324b01b84069","mist"],["a9bb2a9e164aaf512b7f","native"],
+    ["7844e2f300f32d223e97","atelier"],["f80096c23c11349a50dd","neon"],
+    ["ba4ad9e5d0ac7fb71ae8","native"],["17fc205824ddf1e6118a","atelier"]
+  ];
+  function index() {
+    const rows = [];
+    for (const [i,id] of window.MUSEUM_DATA.galleryOrder.entries()) {
+      const record = records.get(id);
+      for (const photo of record.photos) {
+        if (!photo.hasImage || !window.FIELD_SWATCHES[photo.key]) continue;
+        const priority = editorial.findIndex(([k])=>k === photo.key);
+        const featured = priority >= 0 ? editorial[priority][1] : ["native","mist","atelier","neon","wing","vintage"][i%6];
+        for (const mode of Object.keys(lib.modes)) {
+          const p = lib.describe(lib.palette(photo.key,mode));
+          rows.push({p,record,photo,wings:window.VERIFIED_WING_COLORS[photo.key] || [],
+            rank:(priority >= 0 ? priority : i+10) * 2 + (mode === featured ? 0 : 1)});
+        }
       }
-      item.append(link, strip);
-      list.append(item);
     }
-    results.append(list);
-    status.textContent = `${results.childElementCount} 件标本 · 点图看整套，点 ＋ 拼色`;
-    dialog.scrollTop = 0;
+    return rows.sort((a,b) => a.rank-b.rank);
   }
-  document.addEventListener("click", event => {
-    if (!event.target.closest(".find-colors")) return;
-    document.body.append(dialog);
+  const button = (data,value,label) => `<button type="button" data-${data}="${value}" aria-pressed="false">${label}</button>`;
+  archive.innerHTML = `<section class="finder-sheet">
+    <header class="folio-bar">
+      <h2 id="finder-title">配色图鉴</h2>
+      <button data-random class="folio-primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3c5 0 6 14 12 14h3m-4-4 4 4-4 4M3 19h3c2 0 3-2 4-4m4-7c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg>随机一套</button>
+      <button data-folder>配色夹</button>
+      <button class="folio-close" data-close aria-label="关闭配色图鉴" autofocus>×</button>
+    </header>
+    <div class="finder-body">
+      <aside class="finder-filters">
+        <div class="finder-tabs">
+          ${button("tab","moods","按灵感找")}${button("tab","wings","按翅色找")}
+        </div>
+        <div class="by-mood">
+          <p>同类任选，跨类同时满足</p>
+          ${Object.entries(groups).map(([g,label])=>`<fieldset><legend>${label}</legend><div>
+            ${lib.groups[g].map((tag,i)=>button("filter",g+"-"+i,tag)).join("")}</div></fieldset>`).join("")}
+        </div>
+        <div class="by-wing" hidden>
+          <p>只看照片里真实的翅色，包含小面积斑纹。</p>
+          <fieldset><legend>标本翅色</legend><div>
+            ${button("wing","all","全部")}${wingGroups.map(([id,label,color]) => button("wing",id,`<i style="background:${color}"></i>${label}`)).join("")}
+          </div></fieldset>
+        </div>
+        <div class="filter-foot"><button data-clear>清空筛选</button><button data-done class="folio-primary">查看结果</button></div>
+      </aside>
+      <main class="finder-content">
+        <div class="finder-tools"><button data-toggle>筛选</button>
+          <div class="source-switch" role="group" aria-label="配色来源">${button("source","all","全部")}${button("source","real","实拍原色")}${button("source","art","艺术衍生")}</div>
+          <button data-clear>清空</button>
+        </div>
+        <div class="selection-line"></div>
+        <div class="finder-summary" role="status"></div>
+        <div class="finder-scroll"><div class="empty-guide"></div><ul class="folio-list"></ul>
+          <button data-more>查看更多</button>
+        </div>
+      </main>
+    </div>
+    <div class="finder-status" role="status"></div>
+  </section>`;
+  let tab = "moods";
+  const list = q(".folio-list");
+  const scroll = q(".finder-scroll");
+  function setFilterOpen(open) {
+    archive.classList.toggle("show-filters", open);
+    q("[data-toggle]").setAttribute("aria-expanded",open);
+    if (open) q("[data-tab][aria-pressed=true]").focus();
+    else if (q("[data-toggle]").offsetWidth) q("[data-toggle]").focus();
+  }
+  function reset() {
+    for (const values of Object.values(filters)) values.clear();
+    source = wing = "all";
+    trail.length = 0;
+    special = null;
+    chosen.clear();
+  }
+  function selectFilters() {
+    q(".by-wing").hidden = tab !== "wings";
+    q(".by-mood").hidden = tab !== "moods";
+    const tags = [];
+    for (const b of archive.querySelectorAll(".by-mood [data-filter]")) {
+      const [g,i] = b.dataset.filter.split("-");
+      const active = filters[g].has(lib.groups[g][i]);
+      b.setAttribute("aria-pressed",active);
+      if (active) tags.push(`<button data-filter="${g}-${i}" aria-label="移除${lib.groups[g][i]}">${lib.groups[g][i]} ×</button>`);
+    }
+    if (wing !== "all") tags.push(`<button data-wing="all">翅色 · ${wingGroups.find(v=>v[0]===wing)[1]} ×</button>`);
+    for (const [attr,value] of Object.entries({tab,source,wing})) {
+      archive.querySelectorAll(".finder-filters [data-"+attr+"], .source-switch [data-"+attr+"]").forEach(b => b.setAttribute("aria-pressed",b.dataset[attr]===value));
+    }
+    q(".selection-line").innerHTML = tags.join("");
+    q(".selection-line").hidden = !tags.length;
+    q("[data-toggle]").textContent = tags.length ? "筛选 "+tags.length : "筛选";
+    archive.querySelectorAll("[data-clear]").forEach(b => b.disabled = !tags.length && source==="all" && !special);
+  }
+  function matchesFor(p) {
+    return Object.keys(filters).map(key =>
+      p.tags[key].find(tag => filters[key].has(tag))).filter(Boolean);
+  }
+  function cardTags(p,title,missing) {
+    if (missing?.length) return "未满足 · "+missing.join("、");
+    const matches = matchesFor(p);
+    const tags = new Set(matches);
+    for (const tag of [p.tags.place[0],p.tags.style[0],p.tags.mood[0]]) {
+      if (tags.size >= 2) break;
+      if (tag !== title) tags.add(tag);
+    }
+    return [...tags].map(tag => matches.includes(tag) ? `<b>${esc(tag)}</b>` : `<span>${esc(tag)}</span>`).join("");
+  }
+  function card(row,i) {
+    const {entries} = row;
+    const entry = entries.find(e=>e.p.id===chosen.get(row.record.id)) || entries[0];
+    row.active = entry;
+    const {p,record,photo,missing} = entry;
+    const info = folder.info(photo.key);
+    const hue = p.colors;
+    const name = info.name + (info.view ? " · "+info.view : "");
+    const params = new URLSearchParams({id:record.id,photo:info.index+1,hall:document.body.dataset.hall,palette:p.mode});
+    const title = p.title;
+    const badge = (p.original ? "实拍" : "衍生") + "·" + lib.modes[p.mode];
+    const more = entries.map((entry,k) => {
+      const other = folder.info(entry.photo.key);
+      return `<option value="${k}" ${p===entry.p ? "selected" : ""}>${other.view ? esc(other.view)+" · " : ""}${esc(entry.p.title)} · ${lib.modes[entry.p.mode]}</option>`;
+    });
+    return `<li data-rank="${i}">
+      <a class="folio-open" href="#study?${params}" aria-label="查看${esc(name)} ${esc(p.title)}配色">
+        <div class="folio-plate">
+          <img alt="" loading="lazy" src="${esc(photo.wallSrc || photo.src)}">
+          ${window.MuseumPrints.print(hue,["garden","textile","cover"][i%3])}
+        </div>
+        <div class="folio-name"><strong>${esc(title)}</strong><span>${esc(badge)}</span></div>
+        <small>${esc(name)}</small>
+      </a>
+      <div class="finder-samples">${hue.map((c,j)=>`<button data-swatch="${j}" style="background:${c.hex};color:${window.MuseumColors.ink(c.hex) }"></button>`).join("")}</div>
+      <div class="folio-meta">${cardTags(p,title,missing)}</div>
+      <div class="folio-tools">
+        ${entries.length>1 ? `<label>${entries.length} 套⌄<select aria-label="切换${esc(info.name)}的配色">${more.join("")}</select></label>` : ""}
+        <button data-like>找相似</button><button data-preview>试色 ↗</button>
+      </div>
+    </li>`;
+  }
+  function syncSwatches() {
+    list.querySelectorAll("[data-swatch]").forEach(b => {
+      const color = cards[b.closest("li").dataset.rank].active.p.colors[b.dataset.swatch];
+      b.disabled = folder.inMix(color);
+      b.textContent = b.disabled ? "✓" : "+";
+      b.title = color.hex + (b.disabled ? " 已在自由拼色" : " 加入自由拼色");
+      b.setAttribute("aria-label", b.title);
+    });
+  }
+  function drawCards() {
+    list.innerHTML = cards.slice(0,limit).map(card).join("");
+    q("[data-more]").hidden = limit >= cards.length;
+    syncSwatches();
+  }
+  // Keep the opening selection, then spread out close matches on the first page.
+  // Similarity searches have their own strict nearest-first ordering.
+  function varyFirstPage(rows) {
+    if (rows.length < 3) return;
+    const closest = new Map();
+    const names = new Set();
+    for (let i = 1; i < Math.min(rows.length,pageSize); i++) {
+      const last = rows[i-1].entries[0].p;
+      names.add(last.title);
+      let best = i, score = -1;
+      for (let j = i; j < rows.length; j++) {
+        const p = rows[j].entries[0].p;
+        const distance = Math.min(closest.get(p) ?? Infinity, lib.distance(p,last));
+        closest.set(p,distance);
+        const value = distance * (names.has(p.title) ? .5 : 1);
+        if (value > score) {best = j; score = value;}
+      }
+      rows.splice(i,0,rows.splice(best,1)[0]);
+    }
+  }
+  function render(keepPosition = false) {
+    const top = scroll.scrollTop;
+    selectFilters();
+    results = [];
+    const near = [];
+    let fewest = Infinity;
+    for (const row of catalog) {
+      const {p,wings} = row;
+      if (source !== "all" && (source==="real") !== p.original) continue;
+      const missing = lib.missing(p,filters).map(k=>groups[k]);
+      if (wing !== "all" && !wings.includes(wing)) missing.push("翅色");
+      if (!missing.length) results.push(row);
+      else {
+        fewest = Math.min(fewest,missing.length);
+        near.push({...row,missing});
+      }
+    }
+    let pool = results;
+    let notice = "";
+    if (!results.length) {
+      pool = near.filter(e => e.missing.length===fewest);
+      const relax = new Set(pool.flatMap(e=>e.missing));
+      const links = [...relax].map(label => `<button data-relax="${label}">移除${label}</button>`).join("");
+      notice = `<strong>没有完全符合的配色</strong><p>试试减少${fewest}类条件。以下相近方案标出了差异。</p>${links}`;
+    }
+    q(".empty-guide").innerHTML = notice;
+    q(".empty-guide").hidden = !!results.length;
+    q("[data-random]").disabled = !results.length;
+    if (special?.similar) {
+      const ref = special.similar;
+      pool = pool.filter(e=>e.p.id !== ref.id).map(e=>({...e,delta:lib.distance(e.p,ref)})).sort((a,b)=>a.delta-b.delta);
+    } else if (special?.random) pool = [special.random];
+    const collections = new Map();
+    for (const entry of pool) {
+      const {record} = entry;
+      if (!collections.has(record.id)) collections.set(record.id,{record,entries:[]});
+      collections.get(record.id).entries.push(entry);
+    }
+    cards = [...collections.values()];
+    if (!special && (source !== "all" || wing !== "all" || Object.values(filters).some(set => set.size))) {
+      varyFirstPage(cards);
+    }
+    const action = special?.similar ? '<span class="similar-title">'+folder.strip(special.similar.colors)+'与「'+esc(special.similar.title)+'」相似</span>' : special?.random ? "随机发现" : "";
+    q(".finder-summary").innerHTML = special ?
+      `<button data-back>← 返回</button> ${action} · ${cards.length} 件` :
+      `<span>${results.length ? cards.length+" 件标本 · "+results.length+" 套" : "0 套完全匹配"}</span><span>点图看配色 · ＋ 拼色</span>`;
+    if (!pool.length && special) q(".finder-summary").append("，请减少筛选条件");
+    q("[data-done]").textContent = results.length ? "查看 "+results.length+" 套" : "看相近结果";
+    if (!keepPosition) limit = pageSize;
+    drawCards();
+    scroll.scrollTop = keepPosition ? top : 0;
+  }
+  function storePosition() {
+    return {top:scroll.scrollTop,limit,chosen:new Map(chosen)};
+  }
+  function explore(next) {
+    if (!(next.random && special?.random)) {
+      trail.push({...storePosition(),special});
+      if (trail.length > 30) trail.shift();
+    }
+    lastOpened = null;
+    special = next;
+    chosen.clear();
     render();
-    dialog.showModal();
+  }
+  function show() {
+    if (!catalog) catalog = index();
+    if (!archive.isConnected) document.body.append(archive);
+    if (archive.open) return;
+    if (!results) render();
+    else if (archive.dataset.hall !== document.body.dataset.hall) drawCards();
+    else syncSwatches();
+    archive.dataset.hall = document.body.dataset.hall;
+    archive.showModal();
+    if (lastOpened) {
+      scroll.scrollTop = lastOpened.top;
+      list.querySelector('[data-rank="'+lastOpened.index+'"] .folio-open')?.focus({preventScroll:true});
+      lastOpened = null;
+    }
+  }
+  function similar(p) {
+    show();
+    explore({similar:p});
+  }
+  document.addEventListener("click", e => {
+    if (e.target.closest(".find-colors, [data-return-finder]")) show();
   });
-  dialog.addEventListener("click", event => {
-    if (event.target === dialog || event.target.closest("a, [data-close]")) {
-      dialog.close();
+  document.addEventListener("palettechange",()=>{if(archive.open)syncSwatches()});
+  archive.addEventListener("change",e=>{
+    const el = e.target, li = el.closest("li");
+    if (!li) return;
+    const i = Number(li.dataset.rank), row = cards[i];
+    chosen.set(row.record.id,row.entries[Number(el.value)].p.id);
+    li.outerHTML = card(row,i);
+    syncSwatches();
+    list.querySelector('[data-rank="'+i+'"] select').focus({preventScroll:true});
+  });
+  archive.addEventListener("click",e=>{
+    if (e.target === archive || e.target.closest("[data-close]")) return archive.close();
+    const link = e.target.closest(".folio-open");
+    if (link) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      lastOpened = {...storePosition(),index:link.closest("li").dataset.rank};
+      archive.close();
+      if (link.hash !== location.hash) {
+        history.replaceState({...history.state,fromPaletteFinder:true},"");
+      }
       return;
     }
-    const button = event.target.closest("button");
-    if (!button) return;
-    if (button.hasAttribute("data-folder")) {
-      dialog.close();
-      folder.open();
-    } else if (button.dataset.wing) {
-      choice = button.dataset.wing;
-      render();
-    } else if (button.hasAttribute("data-swatch")) {
-      const color = matches[button.dataset.swatch];
-      folder.add(color, true);
-      updateButton(button, color);
-      status.textContent = `${color.hex} 已加入自由拼色`;
+    const b = e.target.closest("button");
+    if (!b) return;
+    const d = b.dataset;
+    if ("folder" in d) return folder.open();
+    if ("tab" in d) {tab=d.tab;selectFilters();return;}
+    if ("toggle" in d || "done" in d) return setFilterOpen("toggle" in d);
+    if ("more" in d) {
+      const next = limit;
+      limit += pageSize;
+      drawCards();
+      list.children[next]?.querySelector("a").focus();
+      return;
     }
+    if ("back" in d) {
+      const previous = trail.pop();
+      special = previous?.special || null;
+      chosen.clear();
+      previous?.chosen.forEach((value,key)=>chosen.set(key,value));
+      limit = previous?.limit || pageSize;
+      render(true);
+      scroll.scrollTop = previous?.top || 0;
+      return;
+    }
+    if ("random" in d) {
+      const pool = results.length>1 ? results.filter(row=>row!==special?.random) : results;
+      setFilterOpen(false);
+      return explore({random:pool[Math.floor(Math.random()*pool.length)]});
+    }
+    if (b.closest("li")) {
+      const {p} = cards[b.closest("li").dataset.rank].active;
+      if ("preview" in d) return window.MuseumStudio.open(p.key,p.mode);
+      if ("like" in d) return explore({similar:p});
+      if ("swatch" in d) {
+        const color = p.colors[d.swatch];
+        folder.add(color,true);
+        folder.message(color.hex+" 已加入自由拼色");
+      }
+      return;
+    }
+    if ("filter" in d) {
+      const [key,i] = d.filter.split("-");
+      const set = filters[key], tag = lib.groups[key][i];
+      if (!set.delete(tag)) set.add(tag);
+    } else if ("relax" in d) {
+      const group = Object.keys(groups).find(k=>groups[k]===d.relax);
+      if (group) filters[group].clear(); else wing = "all";
+    } else if ("clear" in d) reset();
+    else if ("source" in d) source = d.source;
+    else if ("wing" in d) wing = d.wing;
+    else return;
+    trail.length = 0;
+    special = lastOpened = null;
+    chosen.clear();
+    render();
   });
-  dialog.addEventListener("close", () => { if (!dialog.open) dialog.remove(); });
-  window.addEventListener("hashchange", () => { if (dialog.open) dialog.close(); });
+  archive.addEventListener("cancel",e=>{
+    if (archive.classList.contains("show-filters")) {e.preventDefault();setFilterOpen(false);}
+  });
+  archive.addEventListener("close",()=>{archive.classList.remove("show-filters");});
+  window.addEventListener("popstate",e=>{
+    if (e.state?.fromPaletteFinder && lastOpened) setTimeout(show,0);
+    else if (archive.open) archive.close();
+  });
+  window.MuseumFinder = Object.freeze({similar, show, matchesFor, get returning(){return !!lastOpened;}});
 })();

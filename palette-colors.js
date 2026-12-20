@@ -1,5 +1,5 @@
 // Native swatches stay byte-for-byte identical to the sampled sRGB colors.
-// Only the two inspiration treatments pass through OKLCH.
+// Keep the original treatments stable for saved palettes and legacy links.
 (() => {
   "use strict";
   const linear = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4;
@@ -69,5 +69,5 @@
     const [r, g, b] = hex.slice(1).match(/../g).map(pair => linear(parseInt(pair, 16) / 255));
     return .2126 * r + .7152 * g + .0722 * b > .18 ? "#100D0A" : "#FFFFFF";
   }
-  window.MuseumColors = Object.freeze({scheme, ink});
+  window.MuseumColors = Object.freeze({scheme, ink, oklch, srgb});
 })();
