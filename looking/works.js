@@ -138,7 +138,7 @@ function returnInvitation() {
   if (custom || sessionGet('.deferRevisit')) return '';
   const old = allNotes().find((n) => DB[n.k] && Date.now() - n.time >= 7 * 86400000);
   if (!old) return '';
-  return `<div id="returnInvite" class="inline"><p>还记得上次在哪里停下来吗？</p>${btn(isPairNote(old) ? 'visitPair' : 'revisit', isPairNote(old) ? '再看这组' : '再看一次', 'arrow', old.id, 'plain')}${btn('later', '下次再说', '', '', 'plain')}</div>`;
+  return `<div id="returnInvite" class="inline"><p>还记得上次在哪里停下来吗？</p>${old.trail ? btn('fromObservation', '换一件再找找', 'arrow', old.id, 'plain') : btn(isPairNote(old) ? 'visitPair' : 'revisit', isPairNote(old) ? '再看这组' : '再看一次', 'arrow', old.id, 'plain')}${btn('later', '下次再说', '', '', 'plain')}</div>`;
 }
 function saveObservation(info) {
   const id = uniqueKey(),
@@ -169,7 +169,7 @@ function recordPreview(n) {
 function noteCard(n) {
   return `<article class="entry"><button class="cover" data-act="seeNote" data-id="${n.id}">${previewCanvas(n.title)}</button><div><small>${when(n.time)}${n.doc ? ' · 含当时画面' : ''}</small>
  <h2>${esc(n.title)}</h2>${n.question ? `<span class="muted">${esc(n.question)}</span>` : ''}<p>${esc(n.text || '')}</p>
- <div class="inline">${isPairNote(n) ? btn('visitPair', '再看这组', 'fit', n.id, 'action') : DB[n.k] ? btn('revisit', '重新看', 'fit', n.id, 'action') : ''}${btn('seeNote', '看记录', '', n.id)}${btn('editObservation', '改写', 'note', n.id, 'plain')}${ib('removeNote', '删除观察', 'remove', n.id)}</div></div></article>`;
+ <div class="inline">${n.trail ? btn('fromObservation', '换一件再找找', 'arrow', n.id, 'action') : isPairNote(n) ? btn('visitPair', '再看这组', 'fit', n.id, 'action') : DB[n.k] ? btn('revisit', '重新看', 'fit', n.id, 'action') : ''}${btn('seeNote', '看记录', '', n.id)}${btn('editObservation', '改写', 'note', n.id, 'plain')}${ib('removeNote', '删除观察', 'remove', n.id)}</div></div></article>`;
 }
 function renderShelfPage() {
   artObserver.disconnect();
@@ -195,8 +195,8 @@ function renderShelfPage() {
 function noteDialog(info, done) {
   modal(
     '保存观察',
-    `<p class="muted">${esc(info.title)} · ${info.doc ? '保留一份当时的画面' : '留下此时看到的画面'}</p><textarea id="entryText" rows="3" maxlength="400" placeholder="想留下一句话吗？可以不写" aria-label="观察短句">${esc(info.text || '')}</textarea>
- ${info.doc && info.k ? '<label class="noteChoice"><input id="includeProof" type="checkbox" checked> 同时保存作品快照</label>' : ''}
+    `<p class="muted">${esc(info.title)} · ${info.doc ? '保留一份当时的画面' : '留下此时看到的画面'}</p><textarea id="entryText" rows="3" maxlength="400" placeholder="我注意到……（可以不写）" aria-label="观察短句">${esc(info.text || '')}</textarea>
+ ${info.doc && info.k && !info.trail ? '<label class="noteChoice"><input id="includeProof" type="checkbox" checked> 同时保存作品快照</label>' : ''}
  <div class="formrow">${btn('closePopup', '取消')}<button class="action" id="saveEntry">保存观察</button></div>`
   );
   $('#saveEntry').onclick = () => {
@@ -205,7 +205,7 @@ function noteDialog(info, done) {
     const n = saveObservation({ ...info, text });
     popup.close();
     if (done) done(n);
-    toast('已收进「我的手帐 · 观察笔记」');
+    toast(persistOK ? '已收进「我的手帐 · 观察笔记」' : '当前只能临时保存');
   };
 }
 function seeNote(id) {
@@ -218,7 +218,7 @@ function seeNote(id) {
  <p class="recordText">${esc(n.text)}</p><div class="inline">
  ${n.doc ? btn('restoreSnapshot', '用快照新建', 'copy', id) : ''}${n.work && saved.works[n.work] && !saved.works[n.work].removed ? btn('returnWork', '打开原作', 'arrow', n.work) : ''}
  ${d ? btn('exportNote', '导出画面', 'save', id, 'plain') : ''}${btn('noteData', '另存记录', 'save', id, 'plain')}
- ${n.keys?.length === 2 ? btn('visitPair', '再看这组', '', id, 'plain') : DB[n.k] ? btn('noteSource', '读藏品百科', 'right', n.k, 'plain') : ''}</div>`
+ ${n.trail ? btn('resumeDetail', n.trail.practice ? '继续练习' : '回看这次探索', 'left', id, 'plain') + btn('fromObservation', '换一件再找找', 'arrow', id, 'plain') : n.keys?.length === 2 ? btn('visitPair', '再看这组', '', id, 'plain') : DB[n.k] ? btn('noteSource', '读藏品百科', 'right', n.k, 'plain') : ''}</div>`
   );
   if (d) renderProof($('#popup canvas'), d);
 }
@@ -325,7 +325,10 @@ Object.assign(actions, {
   logWork: () => {
     if (!saved.board.length) return toast('先在画板上放一些内容');
     const t = getSelected()?.k ? getSelected() : saved.board.find((t) => t.k);
+    const layer =
+      getSelected()?.type === 'exercise' ? getSelected() : saved.board.find((t) => t.type === 'exercise');
     noteDialog({
+      ...(layer ? { trail: safeExploration({ ...layer, practice: true }) } : {}),
       k: t?.k,
       title: work().title,
       rect: t?.rect || full,

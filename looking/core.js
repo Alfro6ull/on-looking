@@ -193,13 +193,14 @@ function showPage(next = 'show', top = true) {
   $('#live').textContent = '';
   ro.disconnect();
   if (typeof boardObserver !== 'undefined') boardObserver.disconnect();
-  const section = ['board', 'studio', 'create'].includes(view)
-    ? 'create'
-    : ['works', 'records', 'favorites', 'revisit'].includes(view)
-      ? 'favorites'
-      : ['catalog', 'entry'].includes(view)
-        ? 'catalog'
-        : 'discover';
+  const section =
+    ['board', 'studio', 'create'].includes(view) || (view === 'explore' && exploration.practice)
+      ? 'create'
+      : ['works', 'records', 'favorites', 'revisit'].includes(view)
+        ? 'favorites'
+        : ['catalog', 'entry'].includes(view)
+          ? 'catalog'
+          : 'discover';
   for (const el of $$('header nav button')) {
     if (el.dataset.id === section) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
@@ -209,6 +210,7 @@ function showPage(next = 'show', top = true) {
     (view === 'catalog' ? '藏品百科' : view === 'board' ? '拼贴画板' : active().title) +
     ' · 观物 On Looking';
   if (view === 'discover') showOne();
+  else if (view === 'explore') showExploration();
   else if (view === 'entry') readEntry();
   else if (view === 'favorites') showFavorites();
   else if (view === 'create') showCreate();

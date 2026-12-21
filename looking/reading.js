@@ -210,9 +210,19 @@ function favorite(k, small = false) {
     `title="${on ? '取消收藏' : '收藏'}" aria-pressed="${on}" aria-label="${on ? '取消收藏' : '收藏'}${DB[k].title}"`
   );
 }
-function exhibitionBar(pair = false) {
-  return `<div class="visitBar"><div class="modesExplore">${btn('solo', '看一件', '', '', 'editionTab', `aria-pressed="${!pair}"`)}${btn('duet', '对照看', '', '', 'editionTab', `aria-pressed="${pair}"`)}</div>
- <div class="cycle"><i>${u2(issue + 1)} / ${u2(issues.length)}</i>${ib(pair ? 'prev' : 'soloPrev', pair ? '上一组' : '上一件', 'left', '', 'round') + ib(pair ? 'next' : 'soloNext', pair ? '下一组' : '下一件', 'right', '', 'round')}</div></div>`;
+function exhibitionBar(pair = false, start = '') {
+  const modes = [
+    ['solo', '看一件'],
+    ['duet', '对照看'],
+    ['depart', '自由探索'],
+  ];
+  const activeTab = start ? 2 : pair ? 1 : 0;
+  const number = start ? departureIds.indexOf(start) : issue;
+  const total = start ? departureIds.length : issues.length;
+  const prev = pair ? 'prev' : start ? 'stepDeparture' : 'soloPrev';
+  const next = pair ? 'next' : start ? 'stepDeparture' : 'soloNext';
+  return `<div class="visitBar"><div class="modesExplore">${modes.map(([act, label], i) => btn(act, label, '', i === 2 ? start || 'shell' : '', 'editionTab', `aria-pressed="${activeTab === i}"`)).join('')}</div>
+ <div class="cycle"><i>${u2(number + 1)} / ${u2(total)}</i>${ib(prev, pair ? '上一组' : '上一件', 'left', start ? '-1' : '', 'round') + ib(next, pair ? '下一组' : '下一件', 'right', start ? '1' : '', 'round')}</div></div>`;
 }
 function customBar() {
   return `<div class="visitBar"><div>${btn('go', '返回百科', 'left', 'catalog', 'plain')}</div><div class="inline">${matchPair ? btn('moreContext', matchPair.local ? '看展览取景' : '看取色局部', 'fit', '', 'plain') : ''}${btn('duet', '回到主题展', 'right', '', 'plain')}</div></div>`;
@@ -230,6 +240,7 @@ function showOne() {
   const [k, h, t, invite] = featured[issue],
     d = DB[k],
     other = DB[issues[issue].ids[1]];
+  markSeen(k);
   document.title = h + ' · 观物';
   main.innerHTML =
     exhibitionBar() +
@@ -238,11 +249,17 @@ function showOne() {
  <figcaption>${btn('read', d.title, '', k, 'objectName')}<span>${d.sub}</span>${btn('zoom', '放大', 'zoom', k, 'plain')}</figcaption></figure>
  <section><h1>${h}</h1><p>${t}</p>
  <div class="shortActions">${btn('read', '读藏品百科', 'right', k, 'action') + favorite(k)}</div>
- <button class="sideLook" data-act="duet"><img alt="" src="${other.thumb}"><div><small>对照看　·　${other.title}</small><strong>${invite}</strong></div>${icon('right')}</button></section></div>${returnInvitation()}`;
+ <button class="sideLook" data-act="duet"><img alt="" src="${other.thumb}"><div><small>对照看　·　${other.title}</small><strong>${invite}</strong></div>${icon('right')}</button></section></div>${returnInvitation()}${departureStrip()}`;
 }
 function singleStep(n) {
   issue = (issue + n + issues.length) % issues.length;
   showPage('discover');
+}
+function favoriteMemo(k) {
+  const note = allNotes().find((n) => n.pin === k && n.text);
+  return note
+    ? btn('seeNote', esc(note.text), '', note.id, 'memoLine')
+    : btn('writeEntry', '记一笔', 'note', k, 'plain');
 }
 function entryCard(k, mode = 'catalog') {
   const d = DB[k];
@@ -250,7 +267,7 @@ function entryCard(k, mode = 'catalog') {
  <button class="cardThumb" data-act="${mode === 'picker' ? 'placeEntry' : 'read'}" data-id="${k}" aria-label="${mode === 'picker' ? '放入拼贴' : '阅读'}${d.title}"><img loading="lazy" alt="${d.title}" src="${d.thumb}"></button>
  <div class="cardFoot"><div>${btn(mode === 'picker' ? 'placeEntry' : 'read', d.title, '', k, 'objectName')}<small>${d.sub}</small></div>
  ${mode === 'picker' ? '' : favorite(k, true)}</div>
- ${mode === 'catalog' ? btn('pick', '对照', 'plus', k, 'plain') : ''}</article>`;
+ ${mode === 'catalog' ? btn('pick', '对照', 'plus', k, 'plain') : mode === 'favorites' ? favoriteMemo(k) : ''}</article>`;
 }
 function specialistResults(more) {
   return `<div class="specialRecords">${more.map(([id, name, latin, num, fam, museum]) => `<a target="_blank" rel="noopener" href="${museumHref}?id=${encodeURIComponent(id)}"><strong>${esc(name)}</strong><i>${esc(latin)}</i><span>${esc(fam)} · ${esc(museum)} · ${esc(num)} ↗</span></a>`).join('')}</div>`;
@@ -315,6 +332,7 @@ function readEntry() {
   ];
   const [u, v, label, reason] = related(k),
     other = k === u ? v : u;
+  markSeen(k);
   document.title = d.title + ' · 藏品百科 · 观物';
   main.innerHTML = `<div class="entryNav"><div>${btn('go', '藏品百科', 'left', 'catalog', 'plain')}<span>/</span>${btn('entryCategory', d.cat, '', d.cat, 'plain')}</div><div>${btn('stepRead', '上一篇', 'left', '-1', 'plain') + btn('stepRead', '下一篇', 'right', '1', 'plain')}</div></div>
  <div class="reader"><figure><button class="whole" data-act="zoom" data-id="${k}" aria-label="放大《${d.title}》与取色"><img src="${d.src}" alt="${d.title}"></button><figcaption>${btn('zoom', '放大与取色', 'zoom', k, 'plain')}${btn('createFrom', '用它创作', 'arrow', k, 'plain')}</figcaption></figure>
@@ -326,7 +344,7 @@ function readEntry() {
    .join('')}</dl>
  <details class="recordSource"><summary>原题、来源与图像许可 · CC0</summary><p>${esc(d.sourceTitle)}</p><p>${esc(d.credit)}</p><div class="inline">${link(d.url, '馆方记录 ↗') + link(d.original, '原始图像 ↗') + link(d.proof, '影像标识 ↗') + link(d.policy, '开放说明 ↗') + link(d.licenseURL, d.license + ' ↗')}</div></details>
  <section class="closeRead"><h2>看哪里</h2><p>${visitNote(k)}</p></section>
- <div class="shortActions">${favorite(k)}${btn('writeEntry', '记一笔', 'note', k, 'plain')}${d.hall ? `<a href="${museumHref}?id=${d.hall}" target="_blank" rel="noopener">标本档案 ↗</a><a href="butterflies.html#gallery?id=${d.hall}" target="_blank" rel="noopener">看标本展厅 ↗</a>` : ''}</div></article></div>
+ <div class="shortActions">${favorite(k)}${btn('writeEntry', '记一笔', 'note', k, 'plain')}${d.hall ? `<a href="${museumHref}?id=${d.hall}" target="_blank" rel="noopener">标本档案 ↗</a><a href="butterflies.html#gallery?id=${d.hall}" target="_blank" rel="noopener">看标本展厅 ↗</a>` : ''}</div>${entryDeparture(k)}</article></div>
  <section class="cross"><button data-act="read" data-id="${other}"><img src="${DB[other].thumb}" alt="${DB[other].title}"></button><div><small>关联藏品　/　${DB[other].title}</small><h2>${label}</h2><p>${reason}</p></div><div class="crossActions">${btn('entryDuet', '并排看', 'right', other, 'action line') + btn('read', '读它的百科', '', other, 'plain')}</div></section>`;
 }
 const basketKey = 'butterfly-museum-specimen-basket-v1';
@@ -379,7 +397,7 @@ function showCreate() {
      const m = methods[id];
      return `<button data-act="openStudy" data-id="${id}">${previewCanvas(m.title)}<span><strong>${m.title}</strong>　${m.name} ${icon('right')}</span></button>`;
    })
-   .join('')}</div>`;
+   .join('')}</div>${studioExercises()}`;
   $$('.studioIndex canvas').forEach((c, i) => renderProof(c, template(methodsList[i]), true));
 }
 Object.assign(actions, {
@@ -426,7 +444,24 @@ Object.assign(actions, {
       actions.duet();
     } else compareTwo(readingKey, k);
   },
-  writeEntry: (k) => noteDialog({ k, title: DB[k].title, question: visitNote(k), rect: full }),
+  writeEntry: (k) =>
+    noteDialog(
+      {
+        k,
+        title: DB[k].title,
+        question: visitNote(k),
+        rect: full,
+        ...(saved.favorites[k] ? { pin: k } : {}),
+      },
+      () => {
+        if (view === 'favorites') showFavorites();
+      }
+    ),
+  pinReason: (k) => {
+    $('#live').textContent = '';
+    if (view === 'explore' && exploration.detail) recordDetail(k);
+    else actions.writeEntry(k);
+  },
   createFrom: (k) => launchStudio(k, methodFor(k) || 'frame', null),
   pinItem: (k, el) => {
     const on = !saved.favorites[k];
@@ -434,7 +469,13 @@ Object.assign(actions, {
     save();
     if (view === 'favorites') showFavorites();
     else paintFavorite(el, k);
-    toast(!persistOK ? '当前只能临时保存' : on ? '已收藏到「我的手帐」' : '已取消收藏');
+    if (!persistOK || !on) return toast(!persistOK ? '当前只能临时保存' : '已取消收藏');
+    clearTimeout(toastId);
+    const live = $('#live');
+    live.innerHTML = '已收藏到手帐　' + btn('pinReason', '写下原因', 'note', k, 'plain');
+    toastId = setTimeout(() => {
+      live.textContent = '';
+    }, 5000);
   },
   blankDesk: () => {
     if (!work().layers.length && workId === 'first') showPage('board');

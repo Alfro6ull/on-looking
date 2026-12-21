@@ -2,7 +2,7 @@
 
 从一件藏品出发，在自然标本、绘画和工艺之间寻找创作灵感。
 
-[先看一件](https://alfro6ull.github.io/on-looking/) · [对照看](https://alfro6ull.github.io/on-looking/#exhibit?n=1) · [藏品百科](https://alfro6ull.github.io/on-looking/#catalog) · [创作室](https://alfro6ull.github.io/on-looking/#create) · [我的手帐](https://alfro6ull.github.io/on-looking/#favorites)
+[先看一件](https://alfro6ull.github.io/on-looking/) · [对照看](https://alfro6ull.github.io/on-looking/#exhibit?n=1) · [自由探索](https://alfro6ull.github.io/on-looking/#explore?piece=shell) · [藏品百科](https://alfro6ull.github.io/on-looking/#catalog) · [创作室](https://alfro6ull.github.io/on-looking/#create) · [我的手帐](https://alfro6ull.github.io/on-looking/#favorites)
 
 先在北斋的[《神奈川冲浪里》](https://alfro6ull.github.io/on-looking/#entry?piece=wave)找一找富士山。沿白浪往下看，几条船之间藏着一个白色三角。再切到「对照看」，比较白浪和深色翅脉怎样衬出两种蓝。
 
@@ -13,6 +13,15 @@
 - 按名称、作者、学名、材料或馆藏号查找，选两件并排看，或试试随机对照。从「动物」可以查蝴蝶标本档案。两件蝴蝶藏品可以直接在百科阅读，另有 375 份档案可通过搜索找到，沿用各自的许可和使用范围。
 - 点「放大与取色」，可以拖动、缩放、框选或取 1 至 6 个颜色。键盘聚焦画布后用方向键移动光标，回车或空格取色。可以从最后一色找三件近色藏品，分享链接包含两处色值与位置。
 - 色彩索引取自每张站内图像展览范围的 48 × 32 个像素。排序以 OKLab 距离为主，结合相邻样点，降低连到画面边缘的平坦区域及大块纯色的权重。它不能精确分割主体。屏幕色值受拍摄和图像编码影响。
+
+### 自由探索
+
+从[鹦鹉螺](https://alfro6ull.github.io/on-looking/#explore?piece=shell)、[彩窗](https://alfro6ull.github.io/on-looking/#explore?piece=glass)、[自然铜](https://alfro6ull.github.io/on-looking/#explore?piece=copper)、[云下风景](https://alfro6ull.github.io/on-looking/#explore?piece=cloud)、[草莓小偷](https://alfro6ull.github.io/on-looking/#explore?piece=thief)或[铁线蕨](https://alfro6ull.github.io/on-looking/#explore?piece=fern)出发。每件有三处可点的细节。对照、问题与取景由编辑逐组选择。
+
+- 螺壳里，选弧线会遇见梵高画的云，选间隔会看见彩窗边框的黄格，选白光会碰到一只月亮罐。切换局部和全貌，点图放大取色。需要时可以展开提示。
+- 试试[把方格排得越来越疏](https://alfro6ull.github.io/on-looking/#explore?piece=shell&detail=rhythm&mode=try&level=86)。六种小练习分别改变转角、间距、亮面宽度、天际线高度、对称图形的距离或轮廓起伏。对照调整前后，下载当前练习图 SVG，或展开「换个地方试试」带走一道题。练习图是根据观察主题绘制的示意图。
+- 「带着原图去拼贴」会新建一份独立作品，保留练习图形和两张照片的取景。选中练习图层仍能调整参数，照片可分别换图、移动或重新取景。
+- 收藏后可以点「写下原因」。在自由探索中点「记一笔」，可直接保存或写一句观察。再从笔记点「换一件再找找」，先自己找，再按需展开上次的短句。每个问题有一组候选藏品。浏览器本地只用藏品编号记录最近看过的顺序，优先展示尚未看过的候选，选完后从较早看过的开始。分享探索链接不会带出笔记内容。
 
 ### 从一处观察开始创作
 
@@ -62,7 +71,7 @@
 在安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器环境里复验创作流程。命令使用上面的本地服务。用 `--reading-only` 单独验证展览、百科、取景、拼贴和手帐。完整检查还包括八组示范和对照、换图撤销、快照复用以及 2400 × 1650 PNG 和来源清单。深度测试用空白上下文构造旧版画板并检查百科全量入口和跨标签编辑。可用 `--out` 将截图和导出存到仓库外。
 
 ```sh
-python3 tools/check-looking.py --base http://127.0.0.1:8000/ --deep
+python3 tools/check-explore.py --base http://127.0.0.1:8000/\npython3 tools/check-looking.py --base http://127.0.0.1:8000/ --deep
 python3 tools/check-looking.py --base http://127.0.0.1:8000/ --engine webkit --size 320x680
 ```
 

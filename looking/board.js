@@ -68,6 +68,7 @@ function textLayout(t) {
   return { rows, size, h: rows.length * 1.42 * size };
 }
 function ph(t) {
+  if (t.type === 'exercise') return (t.w * 800) / 1080;
   if (t.type === 'image') return t.w / ((ratio(t.k) * t.rect[2]) / t.rect[3]);
   if (t.type === 'palette') return t.w * (t.hRatio ?? 0.95 / t.colors.length);
   if (t.type === 'text') return textLayout(t).h;
@@ -173,6 +174,10 @@ function paintItem(c, t, preview = false) {
   c.translate(t.x, t.y);
   c.rotate((t.deg * Math.PI) / 180);
   c.translate(-w / 2, -h / 2);
+  if (t.type === 'exercise') {
+    c.scale(w / 1080, h / 800);
+    renderExperiment(t.detail, t.level, c);
+  }
   if (t.type === 'image') {
     if (t.mask === 'disc') {
       c.beginPath();
@@ -405,6 +410,7 @@ function boardTools() {
  ${
    t
      ? `<h3>${esc(nameOf(t))}</h3><div class="adjust"><label>大小<input id="size" aria-label="大小" type="range" min="16" max="1350" value="${t.w}"></label><label>旋转<input id="angle" aria-label="旋转" type="range" min="-180" max="180" value="${t.deg}"><output id="deg">${t.deg}°</output></label></div>
+ ${t.type === 'exercise' ? illustratedExercise(t) : ''}
  ${t.type === 'palette' ? `<div class="codes">${t.colors.map((v) => `<code>${v}</code>`).join(' ')}</div>` : ''}
  <div class="inline">${t.type === 'image' ? btn('replacePhoto', '换图与取景', 'crop', '', 'plain') : t.type === 'palette' ? btn('paletteEdit', '编辑色卡', 'eyedrop', '', 'plain') : ''}${t.k ? btn('reopen', '从原图再取', 'zoom', '', 'plain') : t.type === 'text' ? btn('editText', '编辑文字', 'note', '', 'plain') : ''}${btn('deselect', '取消选择', '', '', 'plain')}</div>`
      : `<p class="muted">${n ? '点选一层后可以拖动、旋转或缩放。拖动右下角的圆点也能改变大小。' : '在展览中点书签保存画面，或点图框选。用取色工具收集颜色。'}</p>`
@@ -427,11 +433,14 @@ function boardTools() {
     for (let [id, key] of [
       ['size', 'w'],
       ['angle', 'deg'],
+      ...(t.type === 'exercise' ? [['layerLevel', 'level']] : []),
     ]) {
       const input = $('#' + id);
       input.oninput = () => {
         if (!rangeStart) rangeStart = snapshot();
         t[key] = +input.value;
+        if (key === 'level')
+          $('#tools .exerciseLevel output').textContent = t.level + experiments[t.detail].unit;
         $('#deg').textContent = t.deg + '°';
         renderDesk();
       };

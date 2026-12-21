@@ -196,6 +196,7 @@ function active() {
 }
 function showPair() {
   const x = active();
+  markSeen(...x.ids);
   main.innerHTML = `${custom ? customBar() : exhibitionBar(true)}
  <div class="readingPair">${x.ids.map((k) => itemImage(k)).join('')}</div>
  <div class="followPrompt"><div><h1>${x.title}</h1><p>${x.question}</p></div>

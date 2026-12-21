@@ -178,6 +178,7 @@ function rememberPage() {
     ...privateRoute(),
     study: view === 'studio' ? (history.state?.study ?? null) : null,
     fromShow: history.state?.fromShow,
+    previousNote: history.state?.previousNote,
     y: scrollY,
     manual: view === 'catalog' ? manual : [],
     notes: view === 'show' && $('#notes')?.hidden === false,
@@ -221,6 +222,7 @@ function storeRoute(replace = false) {
     if (query) args.set('q', query);
   }
   if (view === 'discover') args.set('n', issue + 1);
+  if (view === 'explore') storeExploration(args);
   if (view === 'entry') args.set('piece', readingKey);
   if (view === 'observe') args.set('n', issue + 1);
   if (view === 'studio') {
@@ -242,6 +244,7 @@ function storeRoute(replace = false) {
     location.hash !== hash ||
     history.state?.preview ||
     history.state?.study !== state.study ||
+    history.state?.previousNote !== state.previousNote ||
     history.state?.work !== state.work ||
     history.state?.entry !== state.entry
   )
@@ -287,6 +290,7 @@ function restoreRoute() {
     custom = [a, b];
     matchPair = readMatch(p, custom);
   }
+  if (name === 'explore') restoreExploration(p, state);
   if (name === 'entry') readingKey = ids.includes(p.get('piece')) ? p.get('piece') : 'wave';
   if (name === 'exhibit' || name === 'discover' || name === 'observe' || !name)
     issue = cut((parseInt(p.get('n'), 10) || 1) - 1, 0, issues.length - 1);
@@ -303,6 +307,7 @@ function restoreRoute() {
       ? 'discover'
       : [
             'discover',
+            'explore',
             'entry',
             'favorites',
             'create',
@@ -335,6 +340,7 @@ function privateRoute() {
     study: view === 'studio' ? studyId : null,
     work: view === 'board' ? workId : null,
     entry: view === 'revisit' ? revisitId : null,
+    previousNote: view === 'explore' ? earlierId : null,
   };
 }
 startLibrary()
