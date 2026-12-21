@@ -5,9 +5,9 @@
 <meta name="color-scheme" content="light"><meta name="referrer" content="no-referrer">
 <title>观物 · On Looking</title>
 <meta name="description" content="把自然标本、绘画、摄影和工艺放在一起看。一件件读藏品百科，把喜欢的两件并排看，收藏、记笔记，也可以取色做拼贴。">
-<link rel="icon" href="looking/mark.svg" type="image/svg+xml">
+<link rel="icon" href="looking/guan.svg" type="image/svg+xml">
 <script>
-  // Before the museum became a permanent gallery, shared links used the root URL.
+  // Keep old butterfly detail links working through the main site.
   function openPermanentGallery() {
     if (/^#(?:gallery|plaque|study|book|loom)(?:[?]|$)/.test(location.hash)) {
       location.replace('butterflies.html' + location.search + location.hash);
@@ -16,10 +16,10 @@
   openPermanentGallery();
   addEventListener('hashchange', openPermanentGallery);
 </script>
-<link rel="stylesheet" href="looking/style.css?v=reading1">
-<link rel="stylesheet" href="looking/atelier.css?v=reading1">
-<link rel="stylesheet" href="looking/folio.css?v=reading1">
-<link rel="stylesheet" href="looking/reading.css?v=reading1">
+<link rel="stylesheet" href="looking/style.css?v=guan1">
+<link rel="stylesheet" href="looking/atelier.css?v=guan1">
+<link rel="stylesheet" href="looking/folio.css?v=guan1">
+<link rel="stylesheet" href="looking/reading.css?v=guan1">
 </head>
 <body>
 <header class="wrap">
@@ -30,7 +30,6 @@
     <button data-act="visit" data-id="create">创作室</button>
     <button data-act="visit" data-id="favorites">我的手帐</button>
   </nav>
-  <a class="wingDoor" href="butterflies.html" target="_blank" rel="noopener">蝴蝶常设馆 <span>↗</span></a>
 </header>
 <div id="saveNotice" class="wrap" role="alert" hidden>浏览器未能保存，请在关闭前导出。<button data-act="retrySave">重试保存</button>　<button data-act="backup">导出手帐 JSON</button></div>
 <main class="wrap" id="main" tabindex="-1"></main>
@@ -39,20 +38,20 @@
 <div id="live" role="status" aria-live="polite"></div>
 <noscript>请在开启 JavaScript 的浏览器中浏览藏品百科。</noscript>
 <script src="looking/catalog.js"></script>
-<script src="looking/core.js?v=reading1"></script>
-<script src="looking/library.js?v=reading1"></script>
-<script src="looking/compare.js?v=reading1"></script>
-<script src="looking/viewer.js?v=reading1"></script>
-<script src="looking/board.js?v=reading1"></script>
+<script src="looking/core.js?v=guan1"></script>
+<script src="looking/library.js?v=guan1"></script>
+<script src="looking/compare.js?v=guan1"></script>
+<script src="looking/viewer.js?v=guan1"></script>
+<script src="looking/board.js?v=guan1"></script>
 <script src="looking/colors.js"></script>
-<script src="looking/studies.js?v=reading1"></script>
-<script src="looking/editions.js?v=reading1"></script>
-<script src="looking/works.js?v=reading1"></script>
-<script src="looking/adjust.js?v=reading1"></script>
-<script src="looking/studio.js?v=reading1"></script>
-<script src="looking/folio.js?v=reading1"></script>
-<script src="looking/transfer.js?v=reading1"></script>
-<script src="looking/special.js?v=reading1"></script>
-<script src="looking/reading.js?v=reading1"></script>
-<script src="looking/start.js?v=reading1"></script>
+<script src="looking/studies.js?v=guan1"></script>
+<script src="looking/editions.js?v=guan1"></script>
+<script src="looking/works.js?v=guan1"></script>
+<script src="looking/adjust.js?v=guan1"></script>
+<script src="looking/studio.js?v=guan1"></script>
+<script src="looking/folio.js?v=guan1"></script>
+<script src="looking/transfer.js?v=guan1"></script>
+<script src="looking/special.js?v=guan1"></script>
+<script src="looking/reading.js?v=guan1"></script>
+<script src="looking/start.js?v=guan1"></script>
 </body></html>

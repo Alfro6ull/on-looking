@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-MUSEUM = 'https://alfro6ull.github.io/butterfly-specimen-museum/butterflies.html'
+MUSEUM = 'https://alfro6ull.github.io/on-looking/butterflies.html'
 
 
 def inline(path, mime):
@@ -34,11 +34,10 @@ def build(path):
     html = (ROOT / 'index.html').read_text(encoding='utf-8')
     html = re.sub(r'<link rel="stylesheet" href="(looking/[\w-]+\.css)(?:\?v=[\w-]+)?">',
                   lambda m: '<style>' + (ROOT / m[1]).read_text(encoding='utf-8') + '</style>', html)
-    html = html.replace('looking/mark.svg', inline('looking/mark.svg', 'image/svg+xml'))
+    html = html.replace('looking/guan.svg', inline('looking/guan.svg', 'image/svg+xml'))
     html = re.sub(r'<script src="(looking/[\w-]+\.js)(?:\?v=[\w-]+)?"></script>', embed_script, html)
     if not (path.resolve().parent / 'butterflies.html').is_file():
         html = html.replace('butterflies.html', MUSEUM)
-        html = html.replace('常设馆 · 蝴蝶标本馆', '联网访问蝴蝶常设馆')
     path.write_text(html, encoding='utf-8')
     print('Offline exhibition:', path)
 

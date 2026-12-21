@@ -271,7 +271,7 @@ function drawCatalog() {
     ? keys.map((k) => entryCard(k)).join('')
     : `<div class="emptySearch"><h2>没有找到这件藏品</h2>${btn('resetCatalog', '查看全部', 'left', '', 'plain')}</div>`;
   $('#extra').innerHTML = more.length
-    ? '<h2>蝴蝶常设馆的相关档案</h2><p class="muted">点击打开馆内百科，需要联网。</p>' +
+    ? '<h2>相关蝴蝶标本</h2><p class="muted">点开标本可查阅采集记录、原图和使用许可。</p>' +
       specialistResults(more)
     : '';
   shelf();
@@ -280,7 +280,7 @@ function showCatalog() {
   document.title = '藏品百科 · 观物';
   main.innerHTML = `<div class="catalogHead"><h1>藏品百科</h1><label class="search">${icon('zoom')}<input id="query" type="search" placeholder="名称、作者、学名或馆藏号" value="${esc(query)}" aria-label="搜索藏品百科"></label></div>
  <div class="catRow"><div class="catList">${categories.map((c) => btn('filter', c, '', c, 'catButton', `aria-pressed="${filter === c}"`)).join('')}</div><div id="total" aria-live="polite"></div></div>
- <div class="catalogTips"><span>点图读百科，也可以选两件对照。 ${btn('shuffle', '随机对照', 'shuffle', '', 'plain')}</span><a href="${museumHref}" target="_blank" rel="noopener">蝴蝶标本目录 ↗</a></div>
+ <div class="catalogTips"><span>点图读百科，也可以选两件对照。 ${btn('shuffle', '随机对照', 'shuffle', '', 'plain')}</span>${filter === '动物' ? link(museumHref, '蝴蝶标本档案 ↗') : ''}</div>
  <div class="entryGrid" id="grid"></div><div id="extra"></div><div class="inline">${btn('rights', '图像来源与许可', 'arrow', '', 'plain')}</div><div id="shelf" hidden></div>`;
   $('#query').oninput = (e) => {
     query = e.target.value;
@@ -326,7 +326,7 @@ function readEntry() {
    .join('')}</dl>
  <details class="recordSource"><summary>原题、来源与图像许可 · CC0</summary><p>${esc(d.sourceTitle)}</p><p>${esc(d.credit)}</p><div class="inline">${link(d.url, '馆方记录 ↗') + link(d.original, '原始图像 ↗') + link(d.proof, '影像标识 ↗') + link(d.policy, '开放说明 ↗') + link(d.licenseURL, d.license + ' ↗')}</div></details>
  <section class="closeRead"><h2>看哪里</h2><p>${visitNote(k)}</p></section>
- <div class="shortActions">${favorite(k)}${btn('writeEntry', '记一笔', 'note', k, 'plain')}${d.hall ? `<a href="${museumHref}?id=${d.hall}" target="_blank" rel="noopener">标本档案 ↗</a>` : ''}</div></article></div>
+ <div class="shortActions">${favorite(k)}${btn('writeEntry', '记一笔', 'note', k, 'plain')}${d.hall ? `<a href="${museumHref}?id=${d.hall}" target="_blank" rel="noopener">标本档案 ↗</a><a href="butterflies.html#gallery?id=${d.hall}" target="_blank" rel="noopener">看标本展厅 ↗</a>` : ''}</div></article></div>
  <section class="cross"><button data-act="read" data-id="${other}"><img src="${DB[other].thumb}" alt="${DB[other].title}"></button><div><small>关联藏品　/　${DB[other].title}</small><h2>${label}</h2><p>${reason}</p></div><div class="crossActions">${btn('entryDuet', '并排看', 'right', other, 'action line') + btn('read', '读它的百科', '', other, 'plain')}</div></section>`;
 }
 const basketKey = 'butterfly-museum-specimen-basket-v1';
@@ -337,10 +337,10 @@ function basketSize() {
 function notebookInfo() {
   const count = basketSize();
   return `<div class="personalHint"><span>仅存于本机浏览器。JSON 可归档，暂不能导入。</span>
- <a href="${museumHref}?basket=1" target="_blank" rel="noopener">蝴蝶常设馆收藏篮<span id="basketSize">${count ? ' · ' + count : ''}</span> ↗</a></div>`;
+ ${count ? `<a href="${museumHref}?basket=1" target="_blank" rel="noopener">管理标本收藏<span id="basketSize"> · ${count}</span> ↗</a>` : ''}</div>`;
 }
 addEventListener('storage', (event) => {
-  if (!saved || !$('#basketSize') || (event.key !== basketKey && event.key !== null)) return;
+  if (!saved || !$('.personalHint') || (event.key !== basketKey && event.key !== null)) return;
   if (view === 'favorites') showFavorites();
   else if (view === 'records' || view === 'works') renderShelfPage();
 });
@@ -353,7 +353,7 @@ function galleryFavorites() {
   }
   const rows = list.map((r) => entries.get(r?.id)).filter(Boolean);
   return rows.length
-    ? `<section class="basketLinks"><h2>蝴蝶常设馆的收藏</h2>${specialistResults(rows)}</section>`
+    ? `<section class="basketLinks"><h2>收藏的蝴蝶标本</h2>${specialistResults(rows)}</section>`
     : '';
 }
 function showFavorites() {

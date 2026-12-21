@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>观</title>
+  <rect width="32" height="32" rx="4" fill="#1e303c"/>
+  <g fill="none" stroke="#faf9f6" stroke-width="2.45" stroke-linecap="square" stroke-linejoin="round">
+    <path d="M4 7.5H12.5C11.7 14 9.2 21 4 25M5 12L12.4 22"/>
+    <path d="M16 19V5H27V19M21.5 10V14C21.5 20 19.4 24 13.5 27.2M23 18V25C23 26.5 23.7 26.8 25 26.8H27C28.1 26.8 28.5 26 28.8 23.6"/>
+  </g>
+</svg>

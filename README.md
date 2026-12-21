@@ -1,14 +1,16 @@
 # 观物 · On Looking
 
-[先看一件](https://alfro6ull.github.io/butterfly-specimen-museum/) · [对照看](https://alfro6ull.github.io/butterfly-specimen-museum/#exhibit?n=1) · [藏品百科](https://alfro6ull.github.io/butterfly-specimen-museum/#catalog) · [创作室](https://alfro6ull.github.io/butterfly-specimen-museum/#create) · [我的手帐](https://alfro6ull.github.io/butterfly-specimen-museum/#favorites) · [蝴蝶常设馆](https://alfro6ull.github.io/butterfly-specimen-museum/butterflies.html)
+从一件藏品出发，在自然标本、绘画和工艺之间寻找创作灵感。
 
-先在北斋的[《神奈川冲浪里》](https://alfro6ull.github.io/butterfly-specimen-museum/#entry?piece=wave)找一找富士山。沿白浪往下看，几条船之间藏着一个白色三角。再切到「对照看」，比较白浪和深色翅脉怎样衬出两种蓝。
+[先看一件](https://alfro6ull.github.io/on-looking/) · [对照看](https://alfro6ull.github.io/on-looking/#exhibit?n=1) · [藏品百科](https://alfro6ull.github.io/on-looking/#catalog) · [创作室](https://alfro6ull.github.io/on-looking/#create) · [我的手帐](https://alfro6ull.github.io/on-looking/#favorites)
+
+先在北斋的[《神奈川冲浪里》](https://alfro6ull.github.io/on-looking/#entry?piece=wave)找一找富士山。沿白浪往下看，几条船之间藏着一个白色三角。再切到「对照看」，比较白浪和深色翅脉怎样衬出两种蓝。
 
 ### 逛展和查资料
 
-- 八个主题都能在单件和双图之间切换。同一组可以看两处局部、再看第三件，或者留下自己的观察。也可以从[莫奈的睡莲与明代的游鱼](https://alfro6ull.github.io/butterfly-specimen-museum/#exhibit?n=5)开始。
-- 藏品百科收录 27 件绘画、18 件工艺、12 件动物类藏品、8 件植物标本、7 件矿物、5 件织物和 3 件摄影。点开[铁线蕨](https://alfro6ull.github.io/butterfly-specimen-museum/#entry?piece=fern)或[自然铜](https://alfro6ull.github.io/butterfly-specimen-museum/#entry?piece=copper)，可以读简介、核对来源与图像许可、看关联藏品。每件都有可分享的网址。
-- 按名称、作者、学名、材料或馆藏号查找，选两件并排看，或试试随机对照。搜索也可以找到蝴蝶常设馆的标本档案。两件共用藏品在站内直接显示，另外 375 份结果链接到常设馆，沿用各自的许可和使用范围。
+- 八个主题都能在单件和双图之间切换。同一组可以看两处局部、再看第三件，或者留下自己的观察。也可以从[莫奈的睡莲与明代的游鱼](https://alfro6ull.github.io/on-looking/#exhibit?n=5)开始。
+- 藏品百科收录 27 件绘画、18 件工艺、12 件动物类藏品、8 件植物标本、7 件矿物、5 件织物和 3 件摄影。点开[铁线蕨](https://alfro6ull.github.io/on-looking/#entry?piece=fern)或[自然铜](https://alfro6ull.github.io/on-looking/#entry?piece=copper)，可以读简介、核对来源与图像许可、看关联藏品。每件都有可分享的网址。
+- 按名称、作者、学名、材料或馆藏号查找，选两件并排看，或试试随机对照。从「动物」可以查蝴蝶标本档案。两件蝴蝶藏品可以直接在百科阅读，另有 375 份档案可通过搜索找到，沿用各自的许可和使用范围。
 - 点「放大与取色」，可以拖动、缩放、框选或取 1 至 6 个颜色。键盘聚焦画布后用方向键移动光标，回车或空格取色。可以从最后一色找三件近色藏品，分享链接包含两处色值与位置。
 - 色彩索引取自每张站内图像展览范围的 48 × 32 个像素。排序以 OKLab 距离为主，结合相邻样点，降低连到画面边缘的平坦区域及大块纯色的权重。它不能精确分割主体。屏幕色值受拍摄和图像编码影响。
 
@@ -18,14 +20,14 @@
 
 | 入口 | 可以改变什么 | 可以保留什么 |
 | --- | --- | --- |
-| [花间](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=lotus&method=frame&mode=demo&n=3) | 两个取景的主角和留白 | 同一幅画、独立取景框 |
-| [青屿](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=pin&method=weight&mode=demo&n=1) | 书封色块的面积 | 三种颜色和原始取色点 |
-| [潮汐](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=shell&method=rhythm&mode=demo&n=2) | 四格之间的三段留白 | 首尾位置、图宽、取景 |
-| [相望](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=bird&method=gaze&mode=demo&n=4) | 两处眼斑在框内的偏移 | 两幅封面的尺寸与间距 |
-| [游白](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=lilies&method=space&mode=demo&n=5) | 游鱼的左右位置 | 睡莲的取景和前景尺寸 |
-| [寸山](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=fuji&method=scale&mode=demo&n=6) | 富士山与自然铜的相对大小 | 左右图的中心 |
-| [入夜](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=lamp&method=light&mode=demo&n=7) | 右侧光窗的面积 | 两边的取景和左侧光窗 |
-| [回枝](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=maple&method=turn&mode=demo&n=8) | 中间叶片的转角 | 三个圆窗的位置和取景 |
+| [花间](https://alfro6ull.github.io/on-looking/#studio?piece=lotus&method=frame&mode=demo&n=3) | 两个取景的主角和留白 | 同一幅画、独立取景框 |
+| [青屿](https://alfro6ull.github.io/on-looking/#studio?piece=pin&method=weight&mode=demo&n=1) | 书封色块的面积 | 三种颜色和原始取色点 |
+| [潮汐](https://alfro6ull.github.io/on-looking/#studio?piece=shell&method=rhythm&mode=demo&n=2) | 四格之间的三段留白 | 首尾位置、图宽、取景 |
+| [相望](https://alfro6ull.github.io/on-looking/#studio?piece=bird&method=gaze&mode=demo&n=4) | 两处眼斑在框内的偏移 | 两幅封面的尺寸与间距 |
+| [游白](https://alfro6ull.github.io/on-looking/#studio?piece=lilies&method=space&mode=demo&n=5) | 游鱼的左右位置 | 睡莲的取景和前景尺寸 |
+| [寸山](https://alfro6ull.github.io/on-looking/#studio?piece=fuji&method=scale&mode=demo&n=6) | 富士山与自然铜的相对大小 | 左右图的中心 |
+| [入夜](https://alfro6ull.github.io/on-looking/#studio?piece=lamp&method=light&mode=demo&n=7) | 右侧光窗的面积 | 两边的取景和左侧光窗 |
+| [回枝](https://alfro6ull.github.io/on-looking/#studio?piece=maple&method=turn&mode=demo&n=8) | 中间叶片的转角 | 三个圆窗的位置和取景 |
 
 80 件藏品都能从百科点「用它创作」。八种手法可以切换。取色多于三点时，书封先用最后三色。示范中的纸色和字色由编辑选定。面积和间距用于新构图，不代表藏品本身的统计分布。
 
@@ -36,9 +38,9 @@
 - 「复制整件」把原版示范另存为独立作品，包含图像、文字、底色及来源。选中图片可以换图和重新取景，色卡可改色、换位与调份数。
 ### 我的手帐
 
-- 从主导航进入时，手帐会打开最近保存内容的一栏。收藏、笔记和作品各自独立。常设馆收藏篮单独保存，可以从手帐查看和打开。
+- 从主导航进入时，手帐会打开最近保存内容的一栏。收藏、笔记和作品各自独立。旧版标本收藏会在手帐中显示，可直接打开原收藏篮。
 - 用两张图拼贴时，已有作品会先询问是新建还是追加。可将图片、色卡、文字和蝶翼轮廓自由摆放、旋转、复制、撤销，导出 2400 × 1650 像素的 PNG 和本稿来源。
-- [我的作品](https://alfro6ull.github.io/butterfly-specimen-museum/#works) 支持改名、复制、删除与恢复。[观察笔记](https://alfro6ull.github.io/butterfly-specimen-museum/#records) 保存主动记下的观察。双图笔记保留两张图的取景，可以从「再看这组」回到对照。保存的快照可以独立新建作品。重看时先看原图，再比较两次的取景。
+- [我的作品](https://alfro6ull.github.io/on-looking/#works) 支持改名、复制、删除与恢复。[观察笔记](https://alfro6ull.github.io/on-looking/#records) 保存主动记下的观察。双图笔记保留两张图的取景，可以从「再看这组」回到对照。保存的快照可以独立新建作品。重看时先看原图，再比较两次的取景。
 - 作品保存在本浏览器中。新版首次打开会读取已有单画板并保留旧数据。旧版标签页继续编辑时会保留恢复稿。不同设备、浏览器、网站与本地文件之间不会自动同步。建议另存 PNG 和来源。本机 JSON 备份包含本地作品与观察等私人内容，仅供归档，当前未提供导入界面。
 
 ### 这 80 件图像的来源
@@ -49,13 +51,13 @@
 
 - [大都会艺术博物馆](https://www.metmuseum.org/policies/image-resources)依据开放政策和作品记录的 `isPublicDomain` 核对图像。[克利夫兰艺术博物馆](https://www.clevelandart.org/open-access)核对 `share_license_status`。
 - [史密森学会](https://www.si.edu/openaccess/faq)核对具体影像的 `usage.access`。[通过 GBIF 找到的照片](https://www.gbif.org/faq?question=can-i-use-the-images-i-find-via-gbif-org)逐张核对 `media[].license`。
-- 蝴蝶常设馆延续各自的许可和再创作限制。该馆[照片来源表](credits.csv)独立维护。
+- 蝴蝶标本专题延续各自的许可和再创作限制。[标本照片来源表](credits.csv)独立维护。
 
 ### 本地使用和校验
 
-根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 [本地首页](http://127.0.0.1:8000/)。取色与导出需要同源图像。也可运行 `python3 tools/pack-looking.py offline.html` 生成内嵌图像的观物单文件版。常设馆与单文件版放在同一目录时沿用本地入口，单独分发时请在仓库外生成，常设馆与外部来源链接需联网访问。
+根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 [本地首页](http://127.0.0.1:8000/)。取色与导出需要同源图像。也可运行 `python3 tools/pack-looking.py offline.html` 生成内嵌图像的观物单文件版。蝴蝶标本专题与单文件版放在同一目录时沿用本地入口，单独分发时请在仓库外生成，蝴蝶标本专题与外部来源链接需联网访问。
 
-更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。更新常设馆数据后用 `python3 tools/index-special.py` 重建跨馆文字索引，加 `--check` 可校验。
+更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。更新蝴蝶标本专题数据后用 `python3 tools/index-special.py` 重建跨馆文字索引，加 `--check` 可校验。
 
 在安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器环境里复验创作流程。命令使用上面的本地服务。用 `--reading-only` 单独验证展览、百科、取景、拼贴和手帐。完整检查还包括八组示范和对照、换图撤销、快照复用以及 2400 × 1650 PNG 和来源清单。深度测试用空白上下文构造旧版画板并检查百科全量入口和跨标签编辑。可用 `--out` 将截图和导出存到仓库外。
 
@@ -64,15 +66,15 @@ python3 tools/check-looking.py --base http://127.0.0.1:8000/ --deep
 python3 tools/check-looking.py --base http://127.0.0.1:8000/ --engine webkit --size 320x680
 ```
 
-## 蝴蝶标本馆 · 常设馆
+## 动物专题 · 蝴蝶标本
 
-原先分享的展厅、近观、展签、百科和纹样工坊链接会保留参数，自动进入常设馆。
+从藏品百科的「动物」进入标本档案，也可以从闪蝶和眼蛱蝶的条目进入展厅。主页支持展厅、近观、展签、标本档案与纹样工坊原有的链接参数。
 
-从真实馆藏照片里找配色与纹样灵感。点画框放大照片，点展签查看标本资料、摄影署名、原始记录和图片许可。[进入展厅](https://alfro6ull.github.io/butterfly-specimen-museum/butterflies.html) · [看欢乐女神闪蝶的配色](https://alfro6ull.github.io/butterfly-specimen-museum/#study?id=morpho-didius-eo400046-dsp&photo=1&hall=cabinet) · [打开标本目录](https://alfro6ull.github.io/butterfly-specimen-museum/#book)
+从真实馆藏照片里找配色与纹样灵感。点画框放大照片，点展签查看标本资料、摄影署名、原始记录和图片许可。[进入展厅](https://alfro6ull.github.io/on-looking/butterflies.html) · [看欢乐女神闪蝶的配色](https://alfro6ull.github.io/on-looking/#study?id=morpho-didius-eo400046-dsp&photo=1&hall=cabinet) · [打开标本目录](https://alfro6ull.github.io/on-looking/#book)
 
 ## 新入藏
 
-[从枯叶蝶这面展墙开始](https://alfro6ull.github.io/butterfly-specimen-museum/#gallery?id=kallima-inachus-ypm-ent-412777&hall=cabinet) · [在手账里看 88 蝶](https://alfro6ull.github.io/butterfly-specimen-museum/#gallery?id=diaethria-anna-ypm-ent-818599&hall=journal) · [近观透明蝶](https://alfro6ull.github.io/butterfly-specimen-museum/#study?id=greta-oto-ypm-ent-815301&photo=1&hall=cabinet)
+[从枯叶蝶这面展墙开始](https://alfro6ull.github.io/on-looking/#gallery?id=kallima-inachus-ypm-ent-412777&hall=cabinet) · [在手账里看 88 蝶](https://alfro6ull.github.io/on-looking/#gallery?id=diaethria-anna-ypm-ent-818599&hall=journal) · [近观透明蝶](https://alfro6ull.github.io/on-looking/#study?id=greta-oto-ypm-ent-815301&photo=1&hall=cabinet)
 
 2026 年 12 月 20 日新增 70 件标本，来自耶鲁大学皮博迪博物馆和 Naturalis 生物多样性中心。105 张馆方照片均逐图核对为 CC0。35 件各有两张照片，可在手账或近观中切换。25 张双面合图按一张计算，展墙和配色取其中一面，近观可查看完整照片并在两面自由取色。
 
@@ -80,7 +82,7 @@ python3 tools/check-looking.py --base http://127.0.0.1:8000/ --engine webkit --s
 
 ## 从一只蝴蝶开始
 
-打开[绿鸟翼凤蝶的「薄雾」](https://alfro6ull.github.io/butterfly-specimen-museum/#study?id=ornithoptera-priamus-nhmuk013603364&photo=1&hall=cabinet&palette=mist)，试着把实拍的「夜林」和艺术衍生的「薄雾」放到同一张书封上。前者让近黑色铺底，后者换成浅绿，还添了一点橘红。
+打开[绿鸟翼凤蝶的「薄雾」](https://alfro6ull.github.io/on-looking/#study?id=ornithoptera-priamus-nhmuk013603364&photo=1&hall=cabinet&palette=mist)，试着把实拍的「夜林」和艺术衍生的「薄雾」放到同一张书封上。前者让近黑色铺底，后者换成浅绿，还添了一点橘红。
 
 1. 在复古展厅或自然手账点「找配色」。自然意境、情绪与气质、艺术与设计风格、色彩特征可任意组合。试试「雨后苔林＋清冷＋新艺术运动＋低饱和」。同类选项满足一项即可，跨类条件须在同一张照片的同一套方案上同时满足。找不到时会列出相近方案，并标明差异。
 2. 「配色用色」看成品中的颜色，包含创作加色。「按翅色找」看照片里的真实翅色，一小块斑纹也可能命中。两种筛选可以叠加。结果按标本整理，点卡片上的套数切换方案或照片，点图打开对应配色。也可以在结果里随机抽一套，或按颜色、明暗与建议用量找相似方案。
@@ -91,7 +93,7 @@ python3 tools/check-looking.py --base http://127.0.0.1:8000/ --engine webkit --s
 
 ## 纹样工坊
 
-[自由组合](https://alfro6ull.github.io/butterfly-specimen-museum/#loom) · [试试等高线](https://alfro6ull.github.io/butterfly-specimen-museum/#loom?style=field)
+[自由组合](https://alfro6ull.github.io/on-looking/#loom) · [试试等高线](https://alfro6ull.github.io/on-looking/#loom?style=field)
 
 在标本详情点「用这只蝶制纹样」，会用当前照片的颜色、轮廓和斑纹生成蝶影。也可以从「作品试色」带入前三色，在工坊保留原来的形与纹。打开工坊后，试试把纤粉蝶的夜光配色、欢乐女神闪蝶背面的形和腹面七个眼斑放在一起。
 
@@ -127,11 +129,11 @@ python3 tools/check-looking.py --base http://127.0.0.1:8000/ --engine webkit --s
 
 国立台湾博物馆的枯叶蝶与大白斑蝶仍为百科外链记录，保留原有使用限制。展厅中的同种标本来自耶鲁大学和 Naturalis，馆藏号与图像许可各自独立。复古画框的卷叶纹改编自 Martin Schongauer 的《Leaf Ornament》，约 1480–1490 年，美国国家美术馆 Rosenwald Collection 藏，馆藏号 1943.3.92。[框饰原作](https://www.nga.gov/artworks/3304-leaf-ornament) · [馆方图像政策](https://www.nga.gov/terms-and-notices)
 
-首次打开时进入[复古展厅](https://alfro6ull.github.io/butterfly-specimen-museum/#gallery?hall=cabinet)。电脑上每面展墙最多陈列三件标本，手机上可逐件翻看。切换到[自然手账](https://alfro6ull.github.io/butterfly-specimen-museum/#gallery?hall=journal)后，可继续查看同一件标本。浏览器会记住上次选择的样式。
+首次打开时进入[复古展厅](https://alfro6ull.github.io/on-looking/#gallery?hall=cabinet)。电脑上每面展墙最多陈列三件标本，手机上可逐件翻看。切换到[自然手账](https://alfro6ull.github.io/on-looking/#gallery?hall=journal)后，可继续查看同一件标本。浏览器会记住上次选择的样式。
 
 自然手账为每张标本照片附上五枚从该图读取的 sRGB 色样。七种蝴蝶配有注明地区和来源的观察笔记，野外照片与历史图谱可逐图查看作者和许可。[页角植物图版出处](journal/botanical/index.html)
 
-下载仓库后可直接用浏览器打开 `butterflies.html` 进入常设馆。允许联网时可访问外部馆藏记录和许可原文。
+下载仓库后可直接用浏览器打开 `butterflies.html` 进入蝴蝶标本专题。允许联网时可访问外部馆藏记录和许可原文。
 
 ## 维护色样
 

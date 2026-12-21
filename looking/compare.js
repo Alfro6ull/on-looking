@@ -346,7 +346,7 @@ function shelf() {
 function showRights() {
   modal(
     '图像来源与许可',
-    `<p class="muted">本册的 ${ids.length} 张图像均按 CC0 开放，逐张核对影像标记或馆方开放政策。蝴蝶常设馆另有许可标注。可在这里裁切、取色与拼贴。题名有中文简译，图像按原比例缩放，展页会取景，色值来自本站图像。点击藏品百科中的图像可以查看全图、馆藏编号和核验依据。</p><div class="sourceList">${ids.map((k) => sourceLine(k)).join('')}</div><div class="formrow">${link(DB.wave.licenseURL, 'CC0 1.0 说明')}${btn('allSources', '下载来源清单', 'save')}</div>`
+    `<p class="muted">本册的 ${ids.length} 张图像均按 CC0 开放，逐张核对影像标记或馆方开放政策。更多蝴蝶档案的图像许可请逐件查看。可在这里裁切、取色与拼贴。题名有中文简译，图像按原比例缩放，展页会取景，色值来自本站图像。点击藏品百科中的图像可以查看全图、馆藏编号和核验依据。</p><div class="sourceList">${ids.map((k) => sourceLine(k)).join('')}</div><div class="formrow">${link(DB.wave.licenseURL, 'CC0 1.0 说明')}${btn('allSources', '下载来源清单', 'save')}</div>`
   );
 }
 function sourceLine(k) {

@@ -59,7 +59,7 @@ async function openViewer(k, el, r = null, restoring = false) {
  <p id="hint" class="muted"></p>
  <div id="colorArea" hidden></div><div id="bridge" hidden></div>
  <div class="addTools"><div class="muted destination">收进「${esc(work().title)}」</div>${btn('keepView', '把这部分放进拼贴', 'plus', '', 'action', 'id="take"')}${d.outline ? btn('keepOutline', '收下蝶翼轮廓', '', '', 'action line') : ''}${btn('inspireLens', '用它创作', 'arrow', '', 'action line')}${btn('toDesk', '打开拼贴画板', 'right', '', 'plain')}</div>
- <div class="info">${d.hall ? link('butterflies.html#study?id=' + d.hall + '&photo=1&hall=cabinet', '去常设馆看这件标本 ↗') : ''}<h3>${d.material}</h3>${d.year ? `<p>${d.year}</p>` : ''}${sourceInfo(d)}</div>
+ <div class="info">${d.hall ? link('butterflies.html#study?id=' + d.hall + '&photo=1&hall=cabinet', '查看蝶翼细节与配色 ↗') : ''}<h3>${d.material}</h3>${d.year ? `<p>${d.year}</p>` : ''}${sourceInfo(d)}</div>
  </aside></div><div role="status" class="viewerToast"></div>`;
   viewer.showModal();
   viewer.scrollTop = 0;

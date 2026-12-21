@@ -109,6 +109,10 @@ def reading(browser, url, width, height, deep, out):
 
     p.goto(url)
     p.wait_for_selector('.oneLook')
+    assert p.locator('header nav button').all_text_contents()==['逛展','藏品百科','创作室','我的手帐']
+    assert not p.locator('header a').count()
+    icon = p.locator('link[rel=icon]').get_attribute('href')
+    assert 'guan.svg' in icon or icon.startswith('data:image/svg+xml')
     assert js("""ids.length===80 && ids.every(k=>shorts[k] && visitNote(k) &&
             allLinks.filter(([a,b])=>a===k||b===k).length===1)""")
     assert js("new Set(ids.map(k=>DB[k].cat)).size===7")
@@ -133,11 +137,19 @@ def reading(browser, url, width, height, deep, out):
     click('home')
     click('visit','catalog')
     assert p.locator('#grid article').count()==80
+    assert p.locator('.catalogTips a').count()==0
+    click('filter','动物')
+    assert p.locator('.catalogTips a').get_attribute('href').endswith('butterflies.html#book')
+    click('read','morpho')
+    assert p.locator('.reader a[href*="#gallery?id="]').count()==1
+    click('visit','catalog')
     click('filter','植物')
+    assert p.locator('.catalogTips a').count()==0
     click('read','fern')
     assert p.locator('h1').inner_text()=='铁线蕨'
     click('pinItem')
     click('visit','favorites')
+    assert p.locator('.personalHint a').count()==0
     assert js("view==='favorites' && favoriteKeys().join()==='fern' && !listedWorks().length")
     click('read','fern')
     click('writeEntry')
