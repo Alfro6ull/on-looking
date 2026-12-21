@@ -30,9 +30,9 @@ function chooseCrop(
     seq = 0;
   modal(
     title,
-    `${replace ? piecesSelect(k) : ''}<div class="cropStage"><canvas id="cropView" aria-label="点击或拖动取景框，也可用下方滑块调节"></canvas></div>
+    `${replace ? piecesSelect(k) : ''}<div class="cropStage"><canvas id="cropView" aria-label="点击或拖动取景框，也可用下方滑块调节"></canvas><figure class="cropPreview"><canvas id="cropResult" aria-label="取景预览"></canvas><figcaption>取景预览</figcaption></figure></div>
  <p class="muted" id="cropMessage" role="status">拖动取景框，也可以轻点想看的地方。</p>
- ${cropControl('放大', 'zoomCrop', 1, 16, 1, 0.01)}${cropControl('左右', 'panX', 0, 1, 0.5)}${cropControl('上下', 'panY', 0, 1, 0.5)}
+ ${cropControl('放大倍数', 'zoomCrop', 1, 16, 1, 0.01)}${cropControl('左右', 'panX', 0, 1, 0.5)}${cropControl('上下', 'panY', 0, 1, 0.5)}
  <div class="formrow"><button class="plain" id="cropReset">重置</button>${btn('closePopup', '取消')}<button id="confirmCrop" class="action">确认取景</button></div>`
   );
   const c = $('#cropView'),
@@ -52,6 +52,10 @@ function chooseCrop(
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = (2 * W) / (c.clientWidth || 400);
     ctx.strokeRect(x * W, y * H, w * W, h * H);
+    const preview = $('#cropResult');
+    preview.width = Math.round(560 * Math.min(1, aspect));
+    preview.height = Math.round(560 * Math.min(1, 1 / aspect));
+    paint(preview.getContext('2d'), k, rect, 0, 0, preview.width, preview.height);
     $('#zoomCrop').value = area()[2] / w;
     $('#panX').value = x + w / 2;
     $('#panY').value = y + h / 2;
@@ -65,11 +69,13 @@ function chooseCrop(
       if (token === seq) {
         text.textContent = '《' + DB[k].title + '》载入失败，请点重置重试';
         c.hidden = true;
+        $('#cropResult').hidden = true;
       }
       return;
     }
     if (!c.isConnected || token !== seq) return;
     c.hidden = false;
+    $('#cropResult').hidden = false;
     submit.disabled = false;
     text.textContent = '拖动或轻点画面移动取景框。';
     c.width = 1200;
@@ -283,7 +289,7 @@ function boardBorrow(initial = '') {
     if (!list.length)
       error = isColor
         ? '先在近看里收下至少三色的色卡，再来试试。'
-        : '先放一张图片，或去创作启发里用同一处取景做四格。';
+        : '先放一张图片，或去创作室里用同一处取景做四格。';
     else if (new Set(a).size !== n) error = '请为每个位置选择不同的图层。';
     else if (chosen === 'frame') {
       const slots = template('frame').layers.slice(0, 2);

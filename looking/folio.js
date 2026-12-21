@@ -53,18 +53,7 @@ function largeEdition() {
     el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
   };
 }
-function studyIndex() {
-  modal(
-    '八组创作示范',
-    `<div class="folioList">${methodsList
-      .map((id) => {
-        const m = methods[id];
-        return `<button data-act="openStudy" data-id="${id}">${previewCanvas(m.title, 'proof')}<strong><i>${u2(m.issue + 1)}</i>${m.title}</strong><small>${m.name}</small></button>`;
-      })
-      .join('')}</div>`
-  );
-  $$('.folioList canvas').forEach((c, i) => renderProof(c, template(methodsList[i]), true));
-}
+
 function pairMenu(id, d, tab) {
   const m = methods[id],
     [a, b] = studyAssets(id, d);
@@ -205,9 +194,7 @@ function ideaEntries(id, d) {
 }
 Object.assign(actions, {
   largeEdition,
-  studyIndex,
   openStudy: (id) => {
-    popup.close();
     const m = methods[id];
     launchStudio(m.k, id, m.issue, null, 'demo');
   },

@@ -1,5 +1,6 @@
 """Isolated Playwright checks for the exhibition, atelier, library and v1 migration."""
 import argparse
+import json
 import os
 from pathlib import Path
 import struct
@@ -27,7 +28,7 @@ def migration(browser, url):
     ctx = browser.new_context()
     tab = ctx.new_page()
     tab.goto(url)
-    tab.wait_for_selector('.pair')
+    tab.wait_for_selector('.oneLook')
     tab.evaluate("""async ([key,old])=>{
       const db=await openDB(key);
       await new Promise((resolve,reject)=>{
@@ -81,6 +82,205 @@ def migration(browser, url):
     print('PASS migration, stale edits, late v1 writer and denied storage', flush=True)
 
 
+def reading(browser, url, width, height, deep, out):
+    """Real clicks through both entrances, the encyclopedia and a new notebook."""
+    ctx = browser.new_context(viewport={'width':width, 'height':height},
+                              reduced_motion='reduce', accept_downloads=True)
+    if url.startswith('file:'):
+        ctx.route('http**', lambda route: route.abort())
+    p = ctx.new_page()
+    p.set_default_timeout(30000 if url.startswith('https:') else 12000)
+    errors = []
+    p.on('pageerror', lambda e: errors.append(str(e)))
+    p.on('response', lambda r: errors.append([r.status, r.url[:120]]) if r.status >= 400 else None)
+    js = p.evaluate
+
+    def click(action, key=None):
+        loc = '[data-act="' + action + '"]'
+        if key is not None:
+            loc += '[data-id="' + str(key) + '"]'
+        p.locator(loc).first.click()
+
+    def snap(topic):
+        assert js('document.documentElement.scrollWidth<=innerWidth+1'), topic
+        assert not errors, errors
+        if out:
+            p.screenshot(path=out / f'{width}-{topic}.png')
+
+    p.goto(url)
+    p.wait_for_selector('.oneLook')
+    assert js("""ids.length===80 && ids.every(k=>shorts[k] && visitNote(k) &&
+            allLinks.filter(([a,b])=>a===k||b===k).length===1)""")
+    assert js("new Set(ids.map(k=>DB[k].cat)).size===7")
+    if deep:
+        js('''()=>{for(const k of ids){
+            readingKey=k;
+            readEntry();
+            if(!document.querySelector('.entryIntro')||document.querySelector('.reader h1').textContent!==DB[k].title
+               ||document.documentElement.scrollWidth>innerWidth+1)throw Error('Broken entry '+k)
+        } showOne()}''')
+    assert js("featured.every(([k],i)=>issues[i].ids[0]===k)")
+    for i in range(8):
+        click('duet')
+        p.wait_for_function("document.querySelectorAll('.readingPair .loaded').length===2")
+        assert js('issue') == i
+        assert p.locator('.readingPair .frame').first.get_attribute('data-id') == js('featured[issue][0]')
+        snap('pair'+str(i))
+        click('solo')
+        assert js('issue') == i
+        snap('single'+str(i))
+        click('soloNext')
+    click('home')
+    click('visit','catalog')
+    assert p.locator('#grid article').count()==80
+    click('filter','植物')
+    click('read','fern')
+    assert p.locator('h1').inner_text()=='铁线蕨'
+    click('pinItem')
+    click('visit','favorites')
+    assert js("view==='favorites' && favoriteKeys().join()==='fern' && !listedWorks().length")
+    click('read','fern')
+    click('writeEntry')
+    p.locator('#entryText').fill('PRIVATE-note')
+    p.locator('#saveEntry').click()
+    p.reload()
+    p.wait_for_selector('.reader')
+    click('visit','favorites')
+    assert js("view==='records' && allNotes()[0].text==='PRIVATE-note'")
+    assert 'PRIVATE' not in p.url
+    snap('notebook')
+    click('revisit')
+    p.locator('.subject img').click()
+    p.wait_for_selector('#confirmCrop:enabled')
+    assert js("document.querySelector('#cropResult').width===560")
+    snap('reframe')
+    p.locator('#confirmCrop').click()
+    p.wait_for_selector('#past .proof[data-ready]')
+    click('visit','catalog')
+    p.locator('#query').fill('柑橘凤蝶')
+    link=p.locator('.specialRecords a').first.get_attribute('href')
+    assert 'butterflies.html#book?id=' in link
+    if deep and not url.startswith('file:'):
+        gallery = ctx.new_page()
+        gallery.goto(p.locator('.specialRecords a').first.evaluate('a=>a.href'))
+        gallery.locator('.basket-add').first.click()
+        click('visit','favorites')
+        p.wait_for_function('document.querySelector("#basketSize").textContent.includes("1")')
+        click('go','favorites')
+        assert '柑橘凤蝶' in p.locator('.basketLinks').inner_text()
+        with ctx.expect_page() as opened:
+            p.locator('.personalHint a').click()
+        basket=opened.value
+        basket.wait_for_selector('#specimen-basket-dialog[open] .basket-specimen')
+        assert basket.locator('.basket-specimen').count()==1
+        basket.close()
+        gallery.close()
+        click('visit','catalog')
+    p.locator('#query').fill('蝴蝶')
+    assert p.locator('.specialRecords a').count() == 375
+    p.locator('#query').fill('富士山')
+    click('pick','wave')
+    click('pick','fuji')
+    click('assemble')
+    p.wait_for_function("document.querySelectorAll('.readingPair .loaded').length===2")
+    click('notes')
+    p.wait_for_selector('#notes .frame.loaded')
+    shortcuts=p.locator('.exercise .plain')
+    assert shortcuts.nth(0).bounding_box()['y']+shortcuts.nth(0).bounding_box()['height']<=shortcuts.nth(1).bounding_box()['y']
+    shortcuts.nth(1).scroll_into_view_if_needed()
+    snap('exercise')
+    p.locator('#thought').fill('云与浪')
+    click('logPair')
+    p.locator('#saveEntry').click()
+    click('visit','favorites')
+    assert js("view==='records' && allNotes()[0].pairRects.every(r=>r.length===4)")
+    assert js("docImages(recordPreview(allNotes()[0])).join()==='wave,fuji'")
+    click('seeNote')
+    p.wait_for_selector('#popup canvas[data-ready]')
+    snap('two-images')
+    with p.expect_download() as exported:
+        click('exportNote')
+    data = Path(exported.value.path()).read_bytes()
+    assert struct.unpack('>II', data[16:24]) == (2400,1650)
+    click('visitPair')
+    assert js("custom.join()==='wave,fuji'")
+    click('pairBoard')
+    p.wait_for_selector('#desk')
+    old = js('work()')
+    assert js("boardKeys().join()==='wave,fuji'")
+    click('home')
+    click('duet')
+    click('notes')
+    p.wait_for_selector('#notes .frame.loaded')
+    click('pairBoard','detail')
+    snap('choose-work')
+    p.locator('#newPair').click()
+    p.wait_for_selector('#desk')
+    assert js('workId')!=old['id'] and js('id=>saved.works[id]',old['id'])==old
+    assert js("boardKeys().join()==='wave,morpho'")
+    click('newText')
+    p.locator('#letter').fill('蓝有几层？')
+    click('submitNote')
+    assert js("saved.board.slice(0,2).every(t=>t.y+ph(t)/2<saved.board[2].y-ph(saved.board[2])/2)")
+    snap('caption')
+    click('visit','favorites')
+    assert js("view==='works' && listedWorks().length===2")
+    click('home')
+    click('duet')
+    click('pairBoard')
+    p.locator('#appendPair').click()
+    p.wait_for_selector('#desk')
+    assert js("saved.board.length===5")
+    click('undo')
+    assert js("saved.board.length===3")
+    click('home')
+    click('duet')
+    click('notes')
+    click('inspire')
+    p.wait_for_selector('#trial[data-ready]')
+    assert js("studioKey===issues[0].trail[1]")
+    if deep:
+        other=ctx.new_page()
+        other.goto(url+'#favorites')
+        other.wait_for_selector('#main.favorites')
+        click('home')
+        click('pinItem','wave')
+        other.wait_for_function("favoriteKeys().join()==='wave,fern'")
+        other.locator('[data-act="pinItem"][data-id="fern"]').click()
+        p.wait_for_function("favoriteKeys().join()==='wave'")
+        other.close()
+        click('visit','favorites')
+        with p.expect_download() as archive:
+            p.locator('.notebook [data-act="backup"]').click()
+        stored=json.loads(Path(archive.value.path()).read_text())
+        assert stored['favorites']['wave'] and not stored['favorites']['fern']
+        assert len(stored['notes'])==2, len(stored['notes'])
+        assert stored['works'][old['id']]==old, (old,stored['works'][old['id']])
+        click('visit','catalog')
+        click('read','shell')
+        click('zoom','shell')
+        click('mode','pickColor')
+        js("lens.picks=[{hex:'#FFFFFF',x:.61,y:.43}];colorList()")
+        click('findHue')
+        p.wait_for_selector('.hueResult')
+        snap('white')
+        assert js("""Array.from(document.querySelectorAll('.hueResult canvas')).every(c=>{
+            const t=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+            let n=0;
+            for(let i=0;i<t.length;i+=4)if(Math.min(t[i],t[i+1],t[i+2])<242)n++;
+            return n>c.width*c.height*.15})""")
+        click('match',0)
+        click('notes')
+        assert js("active().ids.every((k,i)=>same(active().clues[i][0],matchPair[k].fr))")
+        assert p.locator('.readingPair .selectedHex').count()==2
+        p.wait_for_function("document.querySelectorAll('#notes .frame.loaded').length===2")
+        snap('whitePair')
+    assert not errors, errors
+    ctx.close()
+    print('PASS eight themes, reading, notes, pairing, and safe collage destinations',width,flush=True)
+
+
+
 def journey(browser, url, width, height, deep, out):
     ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=width < 760,
                               reduced_motion='reduce', accept_downloads=True)
@@ -90,7 +290,10 @@ def journey(browser, url, width, height, deep, out):
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.on('response', lambda r: errors.append(r.status) if r.status >= 400 else None)
     if url.startswith('file:'):
-        ctx.set_offline(True)
+        if browser.browser_type.name == 'webkit':
+            ctx.route('http**', lambda route: route.abort())
+        else:
+            ctx.set_offline(True)
     js = p.evaluate
 
     def click(action, key=None):
@@ -113,7 +316,7 @@ def journey(browser, url, width, height, deep, out):
         p.wait_for_selector('#playground canvas[data-ready]')
 
     p.goto(url + '#exhibit?n=3')
-    p.wait_for_selector('.pair .loaded')
+    p.wait_for_selector('.readingPair .loaded')
     snap('pair')
     assert js('ids.length') == 80
     assert js('new Set(issues.flatMap(x=>[...x.ids,x.trail[1]])).size') == 24
@@ -158,7 +361,7 @@ def journey(browser, url, width, height, deep, out):
     demo()
     click('copyDemo')
     one = js('work()')
-    assert js("listedWorks().length===1 && document.getElementById('badge').textContent==='1'")
+    assert js("listedWorks().length===1 && listedWorks()[0].id===workId")
     assert js("same(work().layers.map(({uid,...l})=>l),template('frame').layers)")
     click('resumeStudio')
     click('copyDemo')
@@ -175,7 +378,7 @@ def journey(browser, url, width, height, deep, out):
     click('redo')
     click('logWork')
     p.locator('#saveEntry').click()
-    assert p.locator('.workNav [data-id=records]').inner_text().endswith('2')
+    assert js('allNotes().length') == 2
     click('go', 'works')
     snap('works')
     click('trashWork', two['id'])
@@ -199,9 +402,8 @@ def journey(browser, url, width, height, deep, out):
     click('openWork', one['id'])
     assert js('saved.board') == one['layers']
     print('PASS frames, mode changes, reuse, replacement, archive and revisit', width, flush=True)
-    click('go','show')
-    click('studyIndex')
-    p.wait_for_function("document.querySelectorAll('.folioList canvas[data-ready]').length===8")
+    click('visit', 'create')
+    p.wait_for_function("document.querySelectorAll('.studioIndex canvas[data-ready]').length===8")
     snap('folio')
     click('openStudy','scale')
     p.wait_for_selector('#playground canvas[data-ready]')
@@ -291,8 +493,8 @@ def journey(browser, url, width, height, deep, out):
             click('alternate')
         click('logStudio')
         p.locator('#saveEntry').click()
-        click('go','board')
-        click('go','records')
+        click('visit', 'favorites')
+        click('go', 'records')
         click('seeNote',js('allNotes()[0].id'))
         click('restoreSnapshot')
         assert js('verifiedStudy(work()).kind')==kind
@@ -304,7 +506,7 @@ def journey(browser, url, width, height, deep, out):
         click('resumeStudio')
         p.wait_for_selector('#playground canvas[data-ready]')
         assert js('draft.alt')==(kind=='alternate')
-    click('studyIndex')
+    click('visit', 'create')
     click('openStudy','rhythm')
     p.wait_for_selector('#playground canvas[data-ready]')
     assert not js('draft.alt')
@@ -390,7 +592,8 @@ def journey(browser, url, width, height, deep, out):
     click('resumeStudio')
     trial()
     gap(0,6)
-    click('go','board')
+    click('visit', 'create')
+    click('go', 'board')
     click('reuseStudy')
     p.wait_for_selector('#useTransfer:enabled')
     assert '1 ∶ 3 ∶ 5' in p.locator('.fromStudy').inner_text()
@@ -417,7 +620,8 @@ def journey(browser, url, width, height, deep, out):
     assert js("same(draft.weights,[1,1,1])")
     for key in ['moon', 'cup', 'ginkgo']:
         p.goto(url + '#catalog')
-        p.wait_for_selector('.catalogGrid')
+        p.wait_for_selector('.entryGrid')
+        click('read', key)
         click('zoom', key)
         click('inspireLens')
         trial()
@@ -494,6 +698,7 @@ if __name__ == '__main__':
     parser.add_argument('--base', default='http://127.0.0.1:8756/')
     parser.add_argument('--engine', choices=['chromium', 'webkit'], default='chromium')
     parser.add_argument('--size', default='1440x950')
+    parser.add_argument('--reading-only', action='store_true')
     parser.add_argument('--deep', action='store_true')
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
@@ -505,6 +710,9 @@ if __name__ == '__main__':
             opts['executable_path'] = os.environ['WEBKIT_BIN']
         browser = getattr(pw, args.engine).launch(**opts)
         try:
+            reading(browser, args.base, *map(int, args.size.split('x')), args.deep, args.out)
+            if args.reading_only:
+                raise SystemExit(0)
             if args.deep and args.base.startswith('http://127.0.0.1'):
                 migration(browser, args.base)
             journey(browser, args.base, *map(int, args.size.split('x')), args.deep, args.out)

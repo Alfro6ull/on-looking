@@ -58,7 +58,7 @@ async function openViewer(k, el, r = null, restoring = false) {
    .join('')}</div>
  <p id="hint" class="muted"></p>
  <div id="colorArea" hidden></div><div id="bridge" hidden></div>
- <div class="addTools"><div class="muted destination">收进「${esc(work().title)}」</div>${btn('keepView', '收下当前画面', 'plus', '', 'action', 'id="take"')}${d.outline ? btn('keepOutline', '收下蝶翼轮廓', '', '', 'action line') : ''}${btn('inspireLens', '带去创作启发', 'arrow', '', 'action line')}${btn('toDesk', '去灵感板', 'right', '', 'plain')}</div>
+ <div class="addTools"><div class="muted destination">收进「${esc(work().title)}」</div>${btn('keepView', '把这部分放进拼贴', 'plus', '', 'action', 'id="take"')}${d.outline ? btn('keepOutline', '收下蝶翼轮廓', '', '', 'action line') : ''}${btn('inspireLens', '用它创作', 'arrow', '', 'action line')}${btn('toDesk', '打开拼贴画板', 'right', '', 'plain')}</div>
  <div class="info">${d.hall ? link('butterflies.html#study?id=' + d.hall + '&photo=1&hall=cabinet', '去常设馆看这件标本 ↗') : ''}<h3>${d.material}</h3>${d.year ? `<p>${d.year}</p>` : ''}${sourceInfo(d)}</div>
  </aside></div><div role="status" class="viewerToast"></div>`;
   viewer.showModal();
@@ -175,7 +175,7 @@ function lensMode(mode) {
   let l = lens;
   l.mode = mode;
   l.drag = null;
-  if (history.state?.preview)
+  if (history.state?.preview && history.state.preview.mode !== mode)
     history.replaceState({ ...history.state, preview: { ...history.state.preview, mode } }, '');
   $$('.tools button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === mode)));
   l.canvas.style.cursor = mode === 'move' ? 'grab' : 'crosshair';
@@ -195,7 +195,7 @@ function lensMode(mode) {
   $('#bridge').hidden = mode !== 'pickColor';
   if (mode === 'pickColor') colorList();
   $('#take').innerHTML =
-    icon('plus') + { move: '收下当前画面', crop: '收下选区', pickColor: '收下色卡' }[mode];
+    icon('plus') + { move: '把这部分放进拼贴', crop: '收下选区', pickColor: '收下色卡' }[mode];
   $('#take').disabled = mode === 'pickColor' && !l.picks.length;
   drawViewer();
 }
@@ -301,7 +301,7 @@ function sample(k, x, y) {
 }
 function colorList() {
   const state = history.state;
-  if (state?.preview && state.preview.k === lens.k)
+  if (state?.preview && state.preview.k === lens.k && !same(state.preview.picks || [], lens.picks))
     history.replaceState({ ...state, preview: { ...state.preview, picks: lens.picks } }, '');
   $('#colorArea').innerHTML = lens.picks
     .map(
@@ -420,7 +420,7 @@ Object.assign(actions, {
   keepView,
   keepOutline: () => {
     addPiece({ type: 'outline', k: lens.k, w: 320 });
-    toast('蝶翼轮廓已收进灵感板');
+    toast('蝶翼轮廓已收进拼贴画板');
   },
   toDesk: () => {
     viewer.close();

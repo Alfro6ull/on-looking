@@ -58,15 +58,22 @@ async function renderProof(c, doc, small = false) {
   paintBoard(ctx, false, scale, doc, small);
   c.dataset.ready = 'yes';
 }
+// Only the main navigation follows the most recent save. Direct links and
+// the three notebook tabs always open the exact destination requested.
+function recentShelf() {
+  const pin = saved.favorites[favoriteKeys()[0]] || 0;
+  const note = allNotes()[0]?.time || 0,
+    art = listedWorks()[0]?.updated || 0;
+  if (note && note >= Math.max(pin, art)) return 'records';
+  return art > pin ? 'works' : 'favorites';
+}
 function libraryNav(tab) {
-  const n = Object.values(saved.notes).filter((v) => !v.removed).length;
-  return `<div class="workNav">${[
-    ['board', '灵感板'],
-    ['works', '我的作品 ' + listedWorks().length],
-    ['records', '观察记录 ' + n],
-  ]
-    .map(([v, t]) => btn('go', t, '', v, 'sectionLink', tab === v ? 'aria-current="page"' : ''))
-    .join('')}${btn('workNew', '新建', 'plus', '', 'plain')}</div>`;
+  const rows = [
+    ['favorites', '收藏', favoriteKeys().length + basketSize()],
+    ['records', '观察笔记', allNotes().length],
+    ['works', '我的作品', listedWorks().length],
+  ];
+  return `<div class="notebook"><h1>我的手帐</h1><div class="inline">${btn('backup', '导出 JSON', 'save', '', 'plain')}</div></div><div class="workNav">${rows.map(([k, n, total]) => btn('go', n + (total ? `<span class="itemCount">${total}</span>` : ''), '', k, 'sectionLink', k === tab ? 'aria-current="page"' : '')).join('')}</div>`;
 }
 function openWork(id) {
   const previous = workId;
@@ -84,7 +91,7 @@ function makeWork(title, source) {
       return { ...t, uid: newLayerId() };
     });
     d.credits = copyState(source.credits);
-    d.lesson = source.lesson;
+    if (source.lesson) d.lesson = source.lesson;
     if (source.study) d.study = copyState(source.study);
   }
   saved.works[d.id] = d;
@@ -131,7 +138,7 @@ function returnInvitation() {
   if (custom || sessionGet('.deferRevisit')) return '';
   const old = allNotes().find((n) => DB[n.k] && Date.now() - n.time >= 7 * 86400000);
   if (!old) return '';
-  return `<div id="returnInvite" class="inline"><p>还记得上次在哪里停下来吗？</p>${btn('revisit', '再看一次', 'arrow', old.id, 'plain')}${btn('later', '下次再说', '', '', 'plain')}</div>`;
+  return `<div id="returnInvite" class="inline"><p>还记得上次在哪里停下来吗？</p>${btn(isPairNote(old) ? 'visitPair' : 'revisit', isPairNote(old) ? '再看这组' : '再看一次', 'arrow', old.id, 'plain')}${btn('later', '下次再说', '', '', 'plain')}</div>`;
 }
 function saveObservation(info) {
   const id = uniqueKey(),
@@ -140,8 +147,18 @@ function saveObservation(info) {
   save();
   return n;
 }
+function isPairNote(n) {
+  return (
+    n.keys?.length === 2 &&
+    !n.doc &&
+    n.topic == null &&
+    n.k === n.keys[0] &&
+    n.keys.every((k) => ids.includes(k))
+  );
+}
 function recordPreview(n) {
   if (n.doc) return n.doc;
+  if (isPairNote(n)) return pairedSheet(n.keys, n.pairRects || [n.rect], true);
   const k = n.k;
   if (!DB[k]) return null;
   const t = photo(k, n.rect || full);
@@ -152,24 +169,23 @@ function recordPreview(n) {
 function noteCard(n) {
   return `<article class="entry"><button class="cover" data-act="seeNote" data-id="${n.id}">${previewCanvas(n.title)}</button><div><small>${when(n.time)}${n.doc ? ' · 含当时画面' : ''}</small>
  <h2>${esc(n.title)}</h2>${n.question ? `<span class="muted">${esc(n.question)}</span>` : ''}<p>${esc(n.text || '')}</p>
- <div class="inline">${DB[n.k] ? btn('revisit', '重新看', 'fit', n.id, 'action') : ''}${btn('seeNote', '看记录', '', n.id)}${btn('editObservation', '改写', 'note', n.id, 'plain')}${ib('removeNote', '删除观察', 'remove', n.id)}</div></div></article>`;
+ <div class="inline">${isPairNote(n) ? btn('visitPair', '再看这组', 'fit', n.id, 'action') : DB[n.k] ? btn('revisit', '重新看', 'fit', n.id, 'action') : ''}${btn('seeNote', '看记录', '', n.id)}${btn('editObservation', '改写', 'note', n.id, 'plain')}${ib('removeNote', '删除观察', 'remove', n.id)}</div></div></article>`;
 }
 function renderShelfPage() {
   artObserver.disconnect();
   const docs = view === 'works',
-    title = docs ? '我的作品' : '观察记录',
+    title = docs ? '我的作品' : '观察笔记',
     trash = Object.values(saved.works).filter((v) => v.removed),
     list = allNotes();
   document.title = title + ' · 观物';
   main.innerHTML =
     libraryNav(view) +
-    `<div class="subhead"><h1>${title}</h1>${docs ? btn('backup', '本机备份', 'save', '', 'plain') : btn('go', '去看对照展', 'right', 'show', 'plain')}</div>
- <p class="storageHint muted">${docs ? '作品和观察只存在当前浏览器。清除网站数据或换设备可能无法找回。' : '只有主动收下的观察才会出现在这里。可以随时重新看，也可以只读当时的短句。'}</p>` +
+    notebookInfo() +
     (docs
-      ? `<div class="worksGrid">${listedWorks().map(workCard).join('') || `<div class="blank"><h2>在灵感板试一次拼贴</h2>${btn('go', '去灵感板', 'arrow', 'board', 'action')}</div>`}</div>${trash.length ? `<details class="bin"><summary>最近删除（${trash.length}）</summary><div class="worksGrid">${trash.map(workCard).join('')}</div></details>` : ''}`
+      ? `<div class="worksGrid">${listedWorks().map(workCard).join('') || `<div class="blank"><h2>从一张图开始拼贴</h2>${btn('go', '去创作室', 'arrow', 'create', 'action')}</div>`}</div>${trash.length ? `<details class="bin"><summary>最近删除（${trash.length}）</summary><div class="worksGrid">${trash.map(workCard).join('')}</div></details>` : ''}`
       : list.length
         ? list.map(noteCard).join('')
-        : `<div class="blank"><h2>留下一处让你停下的细节</h2><p>去看两件藏品，试着截取一张局部，或写下一句观察。</p>${btn('continueLook', '先看一件', 'right', '', 'action')}</div>`);
+        : `<div class="blank"><h2>留下一处让你停下的细节</h2><p>在藏品百科里点「记一笔」，写下你的发现。</p>${btn('go', '逛藏品百科', 'right', 'catalog', 'action')}</div>`);
   $$('.little').forEach((c) => artObserver.observe(c));
   $$('.entry canvas').forEach((c, i) => {
     const d = recordPreview(list[i]);
@@ -178,10 +194,10 @@ function renderShelfPage() {
 }
 function noteDialog(info, done) {
   modal(
-    '收下观察',
+    '保存观察',
     `<p class="muted">${esc(info.title)} · ${info.doc ? '保留一份当时的画面' : '留下此时看到的画面'}</p><textarea id="entryText" rows="3" maxlength="400" placeholder="想留下一句话吗？可以不写" aria-label="观察短句">${esc(info.text || '')}</textarea>
  ${info.doc && info.k ? '<label class="noteChoice"><input id="includeProof" type="checkbox" checked> 同时保存作品快照</label>' : ''}
- <div class="formrow">${btn('closePopup', '取消')}<button class="action" id="saveEntry">收下观察</button></div>`
+ <div class="formrow">${btn('closePopup', '取消')}<button class="action" id="saveEntry">保存观察</button></div>`
   );
   $('#saveEntry').onclick = () => {
     const text = $('#entryText').value.trim();
@@ -189,7 +205,7 @@ function noteDialog(info, done) {
     const n = saveObservation({ ...info, text });
     popup.close();
     if (done) done(n);
-    toast('已收进「灵感板 · 观察记录」');
+    toast('已收进「我的手帐 · 观察笔记」');
   };
 }
 function seeNote(id) {
@@ -197,12 +213,12 @@ function seeNote(id) {
   if (!n || n.removed) return;
   const d = recordPreview(n);
   modal(
-    '观察记录',
+    '观察笔记',
     `<h3>${esc(n.title)}</h3><small>${when(n.time)}</small>${d ? previewCanvas(n.title) : ''}
  <p class="recordText">${esc(n.text)}</p><div class="inline">
  ${n.doc ? btn('restoreSnapshot', '用快照新建', 'copy', id) : ''}${n.work && saved.works[n.work] && !saved.works[n.work].removed ? btn('returnWork', '打开原作', 'arrow', n.work) : ''}
  ${d ? btn('exportNote', '导出画面', 'save', id, 'plain') : ''}${btn('noteData', '另存记录', 'save', id, 'plain')}
- ${n.keys?.length === 2 ? btn('visitPair', '再看这组', '', id, 'plain') : ''}</div>`
+ ${n.keys?.length === 2 ? btn('visitPair', '再看这组', '', id, 'plain') : DB[n.k] ? btn('noteSource', '读藏品百科', 'right', n.k, 'plain') : ''}</div>`
   );
   if (d) renderProof($('#popup canvas'), d);
 }
@@ -228,7 +244,7 @@ function revealPast() {
   panel.innerHTML = `<div class="twice">${lookingAgain ? '<section><h3>今天</h3>' + previewCanvas('新取景') + '</section>' : ''}<section><h3>上次 · ${when(n.time)}</h3>${previewCanvas('原取景')}</section></div>
  <p class="recordText">${esc(n.text)}</p><div class="inline">${btn('logAgain', '另记一次', 'note', '', 'action')}${btn('seeNote', '查看旧记录', '', n.id)}</div>`;
   const arr = $$('canvas', panel);
-  renderProof(arr.at(-1), recordPreview({ ...n, doc: null }));
+  renderProof(arr.at(-1), recordPreview(n));
   if (lookingAgain) renderProof(arr[0], recordPreview({ k: n.k, rect: lookingAgain }));
   panel.scrollIntoView({ block: 'nearest' });
 }
@@ -289,7 +305,7 @@ Object.assign(actions, {
         }
       });
   },
-  backup: () => jsonFile(saved, '观物-本机作品和观察'),
+  backup: () => jsonFile(saved, '观物-本机手帐'),
   retryExport: () => {
     popup.close();
     return exportBoard(lastExport);
@@ -300,7 +316,10 @@ Object.assign(actions, {
       title: active().title,
       keys: active().ids,
       question: active().question,
-      rect: $('.pair .frame')._rect || full,
+      rect: $('.readingPair .frame')._rect || full,
+      pairRects: currentPairRects(),
+      freePair: !!custom,
+      match: (custom && matchPair) || null,
       text: $('#thought').value,
     }),
   logWork: () => {
@@ -315,9 +334,14 @@ Object.assign(actions, {
     });
   },
   seeNote,
-  visitPair: (id) => {
+  noteSource: (k) => {
     popup.close();
-    const { keys } = saved.notes[id];
+    actions.read(k);
+  },
+  visitPair: (id) => {
+    if (popup.open) popup.close();
+    const { keys, freePair, match } = saved.notes[id];
+    if (freePair) return compareTwo(keys[0], keys[1], match ? copyState(match) : null);
     const i = issues.findIndex((x) => same(x.ids, keys));
     if (i >= 0) {
       issue = i;
@@ -364,14 +388,24 @@ Object.assign(actions, {
     popup.close();
     return exportBoard({ title: n.title, credits: [], ...recordPreview(n) });
   },
-  noteData: (id) => jsonFile(saved.notes[id], '观物-观察记录'),
+  noteData: (id) => jsonFile(saved.notes[id], '观物-观察笔记'),
   revisit: (id) => {
     revisitId = id;
     showPage('revisit');
   },
-  againCrop: () => {
+  againCrop: (_, el, event) => {
     const n = saved.notes[revisitId];
-    chooseCrop(n.k, lookingAgain || firstRect(n.k), 1, (_, r) => {
+    let start = lookingAgain || firstRect(n.k);
+    const img = el.querySelector('img');
+    if (img && event.detail) {
+      const b = img.getBoundingClientRect(),
+        w = Math.min(b.width, b.height * ratio(n.k)),
+        h = w / ratio(n.k);
+      const x = (event.clientX - b.left - (b.width - w) / 2) / w,
+        y = (event.clientY - b.top - (b.height - h) / 2) / h;
+      if (x >= 0 && x <= 1 && y >= 0 && y <= 1) start = box(n.k, [x, y, Math.min(0.32, start[2])], 1);
+    }
+    chooseCrop(n.k, start, 1, (_, r) => {
       lookingAgain = r;
       revealPast();
     });

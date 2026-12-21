@@ -1,8 +1,8 @@
 const issues = [
   {
-    title: '蓝有多重？',
+    title: '蓝色放在哪里，显得更亮？',
     ids: ['wave', 'morpho'],
-    question: '如果把两片蓝放在天平上，哪一边会沉下去？',
+    question: '看一眼白浪旁边的蓝，再看暗色翅脉旁边的蓝。',
     clues: [
       [
         [0.342, 0.33, 0.41],
@@ -15,13 +15,13 @@ const issues = [
         '从左下那根深线出发，往右上走。相邻的两片蓝，一片发亮，一片略暗。如果只留下最亮的一小块，你还会觉得它轻吗？',
       ],
     ],
-    task: '各截一块蓝，尽量让它们一样大。在灵感板上给其中一块添一道从浪尖取来的白。再看一次，你改主意了吗？',
+    task: '各截一块蓝，尽量让它们一样大。在拼贴画板上给其中一块添一道从浪尖取来的白。再看一次，你改主意了吗？',
     trail: ['morpho', 'pin', '再看一件清代头饰，蓝色被金线围住后会怎样？'],
   },
   {
-    title: '风往哪里走？',
+    title: '旋涡从哪里开始？',
     ids: ['wheat', 'shell'],
-    question: '沿着云和螺壳各走一圈，哪条线会把你带回来？',
+    question: '先顺着云走一圈，再从螺壳最小的格子往外看。',
     clues: [
       [
         [0.379, 0.29, 0.41],
@@ -38,9 +38,9 @@ const issues = [
     trail: ['wheat', 'fern', '把螺壳换成铁线蕨，在叶片的疏密里找风。'],
   },
   {
-    title: '白鹭藏在哪？',
+    title: '同样的白鹭，怎么藏进衣服里？',
     ids: ['heron', 'silk'],
-    question: '同样是白鹭和芦苇，为什么一只先被看见，另一只要慢慢找？',
+    question: '留意鸟背周围的芦苇和衣摆上大片的黑。',
     clues: [
       [
         [0.439, 0.478, 0.55],
@@ -57,9 +57,9 @@ const issues = [
     trail: ['heron', 'lotus', '换成苏州木版画，找一只比荷花小得多的鸟。'],
   },
   {
-    title: '谁在看谁？',
+    title: '谁的身上还有一双眼睛？',
     ids: ['bird', 'eye'],
-    question: '孔雀只露出一只眼睛。你在这两幅图里数到了几只？',
+    question: '在两张图里各找一个深色的圆心。',
     clues: [
       [
         [0.241, 0.248, 0.421],
@@ -76,9 +76,9 @@ const issues = [
     trail: ['bird', 'ink', '林良用水墨画孔雀，拿走蓝绿之后还剩什么？'],
   },
   {
-    title: '水面在哪儿？',
+    title: '水面在哪里？',
     ids: ['lilies', 'pond'],
-    question: '只凭几片浮叶和几尾游鱼，你能看出水有多深吗？',
+    question: '一边找浮叶的倒影，一边跟着鱼尾走。',
     clues: [
       [
         [0.307, 0.535, 0.314],
@@ -95,9 +95,9 @@ const issues = [
     trail: ['lilies', 'egrets', '再到荷梗和白鹭之间找一片水。'],
   },
   {
-    title: '山有多小？',
+    title: '哪一边更像一座山？',
     ids: ['fuji', 'copper'],
-    question: '如果只看轮廓，你会把哪一边想成一座远山？',
+    question: '先只看上缘，等看完轮廓再辨认材质。',
     clues: [
       [
         [0.7, 0.307, 0.429],
@@ -114,9 +114,9 @@ const issues = [
     trail: ['fuji', 'silver', '把铜换成银，再看一次山顶的边缘。'],
   },
   {
-    title: '光有几层？',
+    title: '光从哪边来？',
     ids: ['pitcher', 'lamp'],
-    question: '窗外的光落在头巾上，灯罩里的光藏在玻璃里。它们在哪里最亮？',
+    question: '头巾上的高光和灯罩里的花瓣，哪一处更亮？',
     clues: [
       [
         [0.352, 0.38, 0.348],
@@ -133,9 +133,9 @@ const issues = [
     trail: ['lamp', 'glass', '把桌上的光换回窗户里的光。'],
   },
   {
-    title: '叶子往哪儿长？',
+    title: '叶尖把你带向哪里？',
     ids: ['maple', 'thief'],
-    question: '从同一根枝条出发，哪一边能带你绕回原处？',
+    question: '一片叶子把视线送出去，另一片又把它带回来。',
     clues: [
       [
         [0.461, 0.45, 0.458],
@@ -176,7 +176,17 @@ function active() {
     question: matchPair
       ? '同样一抹颜色，在哪里是主角，在哪里只是点缀？'
       : '这两件东西之间，你发现了哪一处意外的相似？',
-    clues: custom.map((k) => {
+    clues: custom.map((k, i) => {
+      if (matchPair) {
+        const { hex, fr } = matchPair[k];
+        return [
+          fr,
+          DB[k].title + ' · ' + hex,
+          i
+            ? '这处近色的边缘是清晰的，还是慢慢融到周围？'
+            : '从你取的这一点颜色往外看，周围哪种颜色让它更显眼？',
+        ];
+      }
       let [x, y, w] = DB[k].fr;
       return [[x, y, w * 0.68], DB[k].title, observations[k] || DB[k].observe];
     }),
@@ -185,10 +195,11 @@ function active() {
   };
 }
 function showPair() {
-  let x = active();
-  main.innerHTML = `<div class="heading" style="--chars:${x.title.length}"><h1>${x.title}</h1><div class="pager">${custom ? (matchPair ? btn('moreContext', matchPair.local ? '拉远看' : '看近色', 'fit', '', 'plain') : '') + btn('again', '回到策展', 'left', '', 'plain') : `<span class="index">${u2(issue + 1)} / ${u2(issues.length)}</span>${ib('prev', '上一组', 'left', '', 'round')}${ib('next', '下一组', 'right', '', 'round')}`}</div></div>
- <div class="pair">${x.ids.map(pairFig).join('')}</div>
- <div class="ask"><p>${x.question}</p><div class="journey">${btn('notes', '<span>' + (custom ? '观察提示' : '策展手记') + '</span>' + icon('down'), '', '', 'disclose', `aria-controls="notes" aria-expanded="${notesOpen}"`)}${custom ? '' : btn('continueLook', '看第三件', '', '', 'plain')}${btn('inspire', '创作启发' + icon('right'), '', '', 'toStudio')}</div></div>
+  const x = active();
+  main.innerHTML = `${custom ? customBar() : exhibitionBar(true)}
+ <div class="readingPair">${x.ids.map((k) => itemImage(k)).join('')}</div>
+ <div class="followPrompt"><div><h1>${x.title}</h1><p>${x.question}</p></div>
+ <div class="journey">${btn('notes', '<span>看局部讲解</span>' + icon('down'), '', '', 'disclose', `aria-controls="notes" aria-expanded="${notesOpen}"`)}${custom ? '' : btn('continueLook', '看第三件', '', '', 'plain')}${btn('pairBoard', '用两张图拼贴', 'plus', '', 'action line')}</div></div>
  <section id="notes" ${notesOpen ? '' : 'hidden'}></section>${returnInvitation()}`;
   if (notesOpen) renderNotes();
   frames();
@@ -198,8 +209,8 @@ function renderNotes() {
     key = x.ids.join('-');
   $('#notes').innerHTML =
     `<div class="spread">${x.clues.map(([fr, title, desc], i) => `<article class="detail">${frame(x.ids[i], fr)}<h2>${title}</h2><p>${desc}</p></article>`).join('')}</div>
- <div class="exercise"><div><h2>换你试试</h2><p>${x.task}</p>${custom ? btn('trail', x.trail[2] + icon('right'), '', '', 'plain') : btn('continueLook', '再看一件' + icon('right'), '', '', 'plain')}</div>
- <div><textarea rows="3" maxlength="150" id="thought" aria-label="我的观察" placeholder="第一眼我看到……再看时，我发现……">${esc(saved.drafts[key] || '')}</textarea><div class="formrow">${btn('pairBoard', '把这组放上板', 'plus')}${btn('writeThought', '把文字放上板', 'note')}${btn('logPair', '收下观察', '', '', 'action')}</div></div></div>`;
+ <div class="exercise"><div><h2>换你试试</h2><p>${x.task}</p>${btn('pairBoard', '用这两个局部拼贴', 'right', 'detail', 'plain')}${custom ? btn('trail', '保留第一件，换一件对照', 'right', '', 'plain') : btn('inspire', '用《' + DB[x.trail[1]].title + '》练习' + methods[methodFor(x.trail[1])].name, 'right', '', 'plain')}</div>
+ <div><textarea rows="3" maxlength="150" id="thought" aria-label="我的观察" placeholder="第一眼我看到……再看时，我发现……">${esc(saved.drafts[key] || '')}</textarea><div class="formrow">${btn('pairBoard', '用两张图拼贴', 'plus')}${btn('writeThought', '把字放进拼贴', 'note')}${btn('logPair', '保存到手帐', '', '', 'action')}</div></div></div>`;
   $('#thought').oninput = (e) => {
     saved.drafts[key] = e.target.value;
     save();
@@ -212,7 +223,7 @@ function reveal() {
   if (notesOpen) {
     renderNotes();
     frames();
-    $('.ask').scrollIntoView({
+    $('.followPrompt').scrollIntoView({
       block: 'start',
       behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth',
     });
@@ -236,19 +247,54 @@ Object.assign(actions, {
       $('#thought').focus();
       return toast('先写下一个发现吧');
     }
-    addText(v, active().ids);
-    showPage('board');
+    return startPairWork(v);
   },
-  pairBoard: async () => {
-    let x = active(),
-      rects = $$('.pair .frame').map((el) => el._rect);
-    const target = workId;
-    await Promise.all(x.ids.map(ready));
-    if (target !== workId || view !== 'show' || !same(active().ids, x.ids)) return;
-    appendPhotos(x.ids, rects);
-    showPage('board');
-  },
+  pairBoard: (id) => startPairWork('', id === 'detail'),
 });
+function currentPairRects(detail = false) {
+  return $$(detail ? '#notes .detail .frame' : '.readingPair .frame').map(
+    (el) => el._rect || box(el.dataset.id, DB[el.dataset.id].fr, 1.46)
+  );
+}
+async function startPairWork(text = '', detail = false) {
+  const keys = active().ids,
+    rects = currentPairRects(detail),
+    target = workId;
+  const origin = $('.readingPair');
+  await Promise.all(keys.map(ready));
+  if (!origin.isConnected || target !== workId || popup.open) return;
+  const title = keys.map((k) => DB[k].title).join(' × ');
+  const create = () => {
+    const sheet = pairedSheet(keys, rects);
+    if (text) {
+      const t = makeText(text, keys);
+      positionCaption(t, sheet.layers);
+      sheet.layers.push(t);
+    }
+    makeWork(title, sheet);
+  };
+  if (!saved.board.length) return create();
+  modal(
+    '放到哪份拼贴？',
+    `<p>新建一份「${esc(title)}」，或把${text ? '这段话' : '两张图'}添加到正在编辑的「${esc(work().title)}」。</p>
+ <div class="formrow"><button class="action" id="newPair" autofocus>新建拼贴</button><button class="action line" id="appendPair">加入当前作品</button></div>`
+  );
+  $('#newPair').onclick = () => {
+    popup.close();
+    create();
+  };
+  $('#appendPair').onclick = () => {
+    popup.close();
+    if (target !== workId) return toast('当前作品已切换，请重新选择');
+    if (text) addText(text, keys);
+    else {
+      historyStep();
+      keys.forEach((k, i) => place(photo(k, rects[i])));
+      commit();
+    }
+    showPage('board');
+  };
+}
 const categories = ['全部', '绘画', '工艺', '织物', '摄影', '动物', '植物', '矿物'];
 const indexText = Object.fromEntries(
   ids.map((k) => {
@@ -279,31 +325,6 @@ function matches() {
     (k) => (filter === '全部' || DB[k].cat === filter) && words.every((word) => indexText[k].includes(word))
   );
 }
-function drawCatalog() {
-  const subset = matches();
-  $('#total').textContent = u2(subset.length);
-  $('#grid').innerHTML = subset.length
-    ? subset
-        .map(
-          (k) =>
-            `<figure>${frame(k)}<figcaption><div><h3>${DB[k].title}</h3><span class="muted">${DB[k].sub}</span></div>${btn('pick', '对照', 'plus', k, 'plain', `aria-label="对照 · ${DB[k].title}"`)}</figcaption></figure>`
-        )
-        .join('')
-    : `<div class="emptySearch"><h2>没有找到匹配的藏品</h2>${btn('resetCatalog', '查看全部藏品', 'left', '', 'plain')}</div>`;
-  shelf();
-  frames();
-}
-function showCatalog() {
-  main.innerHTML = `<div class="subhead"><h1>图录<i id="total" aria-live="polite"></i></h1><div class="tabs">${categories.map((t) => btn('filter', t, '', t, 'tab', `aria-pressed="${filter === t}"`)).join('')}</div></div>
- <div class="catalogLead muted"><label class="search">${icon('zoom')}<input id="query" type="search" placeholder="搜藏品、作者、学名或材料" autocomplete="off" aria-label="搜索图录" value="${esc(query)}"></label><span>点图近看取色，选两件做对照。</span>${btn('rights', '来源与许可', 'arrow', '', 'plain')}</div>
- <div class="catalogGrid" id="grid"></div><div id="shelf" hidden></div>`;
-  $('#query').oninput = (e) => {
-    query = e.target.value;
-    storeRoute(true);
-    drawCatalog();
-  };
-  drawCatalog();
-}
 actions.resetCatalog = () => {
   filter = '全部';
   query = '';
@@ -320,12 +341,12 @@ function shelf() {
   const s = $('#shelf');
   s.hidden = !manual.length;
   if (!manual.length) return;
-  s.innerHTML = `<div class="chosen">${manual.map((k) => btn('pick', DB[k].title + icon('close'), '', k, 'plain')).join('')}${manual.length === 1 ? '<span class="muted">再选一件</span>' : ''}</div><div class="inline">${btn('cancelPair', '清空', '', '', 'plain')}${btn('assemble', '看对照', 'right', '', 'action', manual.length !== 2 ? 'disabled' : '')}</div>`;
+  s.innerHTML = `<div class="chosen">${manual.map((k) => btn('pick', DB[k].title + icon('close'), '', k, 'plain')).join('')}${manual.length === 1 ? '<span class="muted">再选一件</span>' : ''}</div><div class="inline">${btn('cancelPair', '清空', '', '', 'plain')}${btn('assemble', '并排看', 'right', '', 'action', manual.length !== 2 ? 'disabled' : '')}</div>`;
 }
 function showRights() {
   modal(
     '图像来源与许可',
-    `<p class="muted">本册的 ${ids.length} 张图像均按 CC0 开放，逐张核对影像标记或馆方开放政策。蝴蝶常设馆另有许可标注。可在这里裁切、取色与拼贴。题名有中文简译，图像按原比例缩放，展页会取景，色值来自本站图像。点击图录中的图像可以查看全图、馆藏编号和核验依据。</p><div class="sourceList">${ids.map((k) => sourceLine(k)).join('')}</div><div class="formrow">${link(DB.wave.licenseURL, 'CC0 1.0 说明')}${btn('allSources', '下载来源清单', 'save')}</div>`
+    `<p class="muted">本册的 ${ids.length} 张图像均按 CC0 开放，逐张核对影像标记或馆方开放政策。蝴蝶常设馆另有许可标注。可在这里裁切、取色与拼贴。题名有中文简译，图像按原比例缩放，展页会取景，色值来自本站图像。点击藏品百科中的图像可以查看全图、馆藏编号和核验依据。</p><div class="sourceList">${ids.map((k) => sourceLine(k)).join('')}</div><div class="formrow">${link(DB.wave.licenseURL, 'CC0 1.0 说明')}${btn('allSources', '下载来源清单', 'save')}</div>`
   );
 }
 function sourceLine(k) {

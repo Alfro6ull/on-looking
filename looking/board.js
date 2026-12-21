@@ -23,7 +23,7 @@ function commit(rebuild = true) {
   if (view === 'board') {
     if (rebuild) boardTools();
     renderDesk();
-  } else $$('.book', main).forEach((el) => (el.outerHTML = bookmark(el.dataset.id)));
+  }
 }
 function travel(a, b) {
   if (!a.length) return;
@@ -99,17 +99,36 @@ function place(t, pos = null) {
   selected = saved.board.length - 1;
 }
 function addPiece(t) {
+  if (
+    t.type === 'text' &&
+    saved.board.length === 2 &&
+    saved.board.every((l) => l.type === 'image' && !l.deg)
+  )
+    positionCaption(t, saved.board);
   historyStep();
   place(t);
   commit();
 }
-function appendPhotos(keys, rects) {
-  historyStep();
-  keys.forEach((k, i) => {
-    let t = photo(k, rects[i] || box(k, DB[k].fr, 1.46));
-    place(t);
+// Space below both images is reserved for a caption. The same composition
+// is used for the note thumbnail and a new, editable two-image work.
+function pairedSheet(keys, rects, centered = false) {
+  const layers = keys.map((k, i) => {
+    const t = photo(k, rects[i] || box(k, DB[k].fr, 1.46));
+    t.w = 510;
+    if (ph(t) > 510) t.w *= 510 / ph(t);
+    return { ...t, x: BW / 2 + (i ? 272 : -272), y: centered ? BH / 2 : 329, deg: 0 };
   });
-  commit();
+  return { layers, paper: '#fffefb', credits: [] };
+}
+function positionCaption(t, layers) {
+  const bottom = Math.max(...layers.map((l) => l.y + ph(l) / 2));
+  if (bottom > BH - 124) return;
+  const remaining = BH - bottom;
+  t.w = Math.min(904, t.len * 48);
+  if (ph(t) > remaining - 52) t.w *= (remaining - 52) / ph(t);
+  t.x = BW / 2;
+  t.y = bottom + remaining * 0.46;
+  t.deg = 0;
 }
 function makeText(s, sources = [], len = 0) {
   let units = Math.max(
@@ -125,7 +144,7 @@ function writePiece(edit = false) {
   const t = edit ? getSelected() : null;
   modal(
     edit ? '编辑文字' : '写下联想',
-    `<textarea rows="4" maxlength="150" aria-label="灵感板文字" id="letter" placeholder="一片蓝也有重量……">${t ? esc(t.text) : ''}</textarea><div class="formrow"><label class="muted">字色　<input id="tone" aria-label="字色" type="color" value="${t?.color || '#17202a'}"></label>${btn('submitNote', edit ? '更新文字' : '放上灵感板', 'check', edit ? 'edit' : 'new', 'action')}</div>`
+    `<textarea rows="4" maxlength="150" aria-label="拼贴画板文字" id="letter" placeholder="一片蓝也有重量……">${t ? esc(t.text) : ''}</textarea><div class="formrow"><label class="muted">字色　<input id="tone" aria-label="字色" type="color" value="${t?.color || '#17202a'}"></label>${btn('submitNote', edit ? '更新文字' : '放上拼贴画板', 'check', edit ? 'edit' : 'new', 'action')}</div>`
   );
   $('#letter').focus();
 }
@@ -344,10 +363,10 @@ function dropDesk(e) {
 }
 function showBoard() {
   if (selected >= saved.board.length) selected = -1;
-  main.innerHTML = `${libraryNav('board')}<div class="subhead"><h1 class="workTitle">${esc(work().title)}</h1><div class="inline">${btn('go', '选图', 'plus', 'catalog', 'plain')}${btn('newText', '写字', 'note', '', 'plain')}${btn('sources', '来源', '', '', 'plain')}${btn('download', '导出 PNG', 'save', '', 'action')}</div></div>
- <div class="workStrip">${btn('workName', '改名', '', '', 'plain')}${btn('copyWork', '另存副本', 'copy', workId, 'plain')}<label>底色 <input id="paperHue" type="color" aria-label="画板底色" value="${work().paper}"></label>${btn('onBoardBorrow', '借用示范', '', '', 'plain')}${reuseLink(work())}${btn('logWork', '记下此刻', 'book', '', 'plain')}${verifiedStudy(work()) ? btn('resumeStudio', work().study.kind === 'demo' ? '回看示范' : work().study.kind === 'alternate' ? '回看对照' : '恢复保存时的试做', 'left', '', 'plain') : btn('inspire', '创作启发', 'arrow', '', 'plain')}</div>
+  main.innerHTML = `<div class="deskPath">${btn('go', '返回创作室', 'left', 'create', 'plain')}${btn('go', '我的作品', 'right', 'works', 'plain')}</div><div class="subhead"><h1 class="workTitle">${esc(work().title)}</h1><div class="inline">${btn('chooseBoardItem', '添加图片', 'plus', '', 'plain')}${btn('newText', '写字', 'note', '', 'plain')}${btn('sources', '来源', '', '', 'plain')}${btn('download', '导出 PNG', 'save', '', 'action')}</div></div>
+ <div class="workStrip">${btn('workName', '改名', '', '', 'plain')}${btn('copyWork', '另存副本', 'copy', workId, 'plain')}<label>底色 <input id="paperHue" type="color" aria-label="画板底色" value="${work().paper}"></label>${btn('onBoardBorrow', '借用示范', '', '', 'plain')}${reuseLink(work())}${btn('logWork', '记下此刻', 'book', '', 'plain')}${verifiedStudy(work()) ? btn('resumeStudio', work().study.kind === 'demo' ? '回看示范' : work().study.kind === 'alternate' ? '回看对照' : '恢复保存时的试做', 'left', '', 'plain') : ''}</div>
  <div class="workbench"><div class="paper"><canvas id="desk" tabindex="0" aria-label="拼贴画板。拖动素材，或在图层列表选择一层后用方向键移动，按住 Shift 加快。"></canvas>
- <div id="empty"><h2>从两件藏品开始</h2><p class="muted">留住一小块颜色、一段线条，或一闪而过的念头。</p><div class="inline">${btn('seed', '用当前对照试排', 'plus', '', 'action')}${btn('go', '自己选图', 'right', 'catalog', 'plain')}</div></div></div>
+ <div id="empty"><h2>在这里拼贴图片和文字</h2><p class="muted">选一张图片，再拖动、旋转或写上几句话。</p><div class="inline">${btn('seed', '试试双图排版', 'plus', '', 'action')}${btn('chooseBoardItem', '从百科选图', 'right', '', 'plain')}</div></div></div>
  <aside id="tools"></aside></div>
  <p class="deskFoot muted"></p>${
    work().recoveredDrafts
@@ -575,25 +594,7 @@ function layer(n) {
   boardTools();
   renderDesk();
 }
-async function book(k, el) {
-  if (hasBook(k)) {
-    historyStep();
-    saved.board = saved.board.filter((l) => l.book !== k);
-    selected = -1;
-    commit();
-    toast('已从灵感板移除，可在板上撤销');
-    return;
-  }
-  const target = workId;
-  let fr = currentFrame(el);
-  await ready(k);
-  if (target !== workId || hasBook(k)) return;
-  let t = photo(k, fr?._rect || box(k, DB[k].fr, 1.42));
-  addPiece({ ...t, book: k });
-  toast('当前画面已收进「' + work().title + '」');
-}
 Object.assign(actions, {
-  book,
   reloadPieces: loadPieces,
   seed,
   download: () => exportBoard(),
@@ -608,7 +609,7 @@ Object.assign(actions, {
   submitNote,
   clear: () =>
     modal(
-      '清空灵感板？',
+      '清空拼贴画板？',
       `<p class="muted">当前所有图层都会移除，本次打开期间可以撤销。</p><div class="formrow">${btn('closePopup', '取消')}${btn('doClear', '清空画板', '', '', 'action')}</div>`
     ),
   doClear: () => {

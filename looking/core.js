@@ -40,7 +40,7 @@ const paths = {
 function icon(k) {
   return `<svg aria-hidden="true" viewBox="0 0 ${k === 'shuffle' ? 34 : 24} 24" fill="none" stroke="currentColor" stroke-width="${['left', 'right'].includes(k) ? 1.13 : 1.56}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
 }
-$('.shuffle').insertAdjacentHTML('afterbegin', icon('shuffle'));
+
 function btn(act, label, glyph = '', id = '', cls = 'action line', attr = '') {
   return `<button class="${cls}" data-act="${act}" data-id="${esc(id)}" ${attr}>${glyph ? icon(glyph) : ''}${label}</button>`;
 }
@@ -65,17 +65,6 @@ let routing = false,
   notesOpen = false,
   persistOK = true;
 
-function updateBadge() {
-  let badge = $('#badge');
-  const count = listedWorks().length;
-  const worksTab = $('.workNav [data-id=works]'),
-    notesTab = $('.workNav [data-id=records]');
-  if (worksTab) worksTab.textContent = '我的作品 ' + count;
-  if (notesTab) notesTab.textContent = '观察记录 ' + allNotes().length;
-  badge.hidden = !count;
-  badge.textContent = count;
-  badge.setAttribute('aria-label', count + ' 件作品');
-}
 let toastId;
 function loadError(error) {
   console.warn('观物', error);
@@ -133,8 +122,9 @@ function canvasFit(c, cap = 2) {
   ctx.imageSmoothingQuality = 'high';
   return { ctx, w, h };
 }
-function frame(k, fr) {
-  return `<button class="frame" data-act="zoom" data-id="${k}" data-fr="${fr || DB[k].fr}" aria-label="近看${DB[k].title}，可框选与取色"><canvas aria-hidden="true"></canvas></button>`;
+function frame(k, fr, act = 'zoom') {
+  const label = act === 'read' ? `阅读${DB[k].title}百科` : `近看${DB[k].title}，可框选与取色`;
+  return `<button class="frame" data-act="${act}" data-open="${act}" data-id="${k}" data-fr="${fr || DB[k].fr}" aria-label="${label}"><canvas aria-hidden="true"></canvas></button>`;
 }
 const previews = {};
 async function thumbnail(k) {
@@ -150,7 +140,7 @@ async function thumbnail(k) {
 async function fillFrame(el) {
   const k = el.dataset.id;
   if (!el.isConnected || !el.clientWidth) return;
-  const entire = k === 'silk' && !custom && el.closest('.pair');
+  const entire = k === 'silk' && !custom && el.closest('.readingPair');
   const rect = entire
     ? full.slice()
     : box(k, el.dataset.fr.split(',').map(Number), el.clientWidth / el.clientHeight);
@@ -169,10 +159,6 @@ async function fillFrame(el) {
     el.classList.add('loaded');
   };
   try {
-    if (el.closest('.catalogGrid')) {
-      display(await thumbnail(k));
-      return;
-    }
     if (!images[k]?.naturalWidth)
       thumbnail(k)
         .then((im) => {
@@ -189,47 +175,16 @@ async function fillFrame(el) {
 }
 actions.retry = (_, el) => {
   el.classList.remove('retry');
-  el.dataset.act = 'zoom';
+  el.dataset.act = el.dataset.open;
+  el.removeAttribute('title');
   fillFrame(el);
 };
 const ro = new ResizeObserver((entries) => entries.forEach((e) => fillFrame(e.target)));
-const io = new IntersectionObserver(
-  (entries) =>
-    entries.forEach((e) => {
-      if (e.isIntersecting) {
-        io.unobserve(e.target);
-        ro.observe(e.target);
-      }
-    }),
-  { rootMargin: '450px' }
-);
 function frames() {
   ro.disconnect();
-  io.disconnect();
-  $$('.frame', main).forEach((el) => (el.closest('.catalogGrid') ? io.observe(el) : ro.observe(el)));
+  $$('.frame', main).forEach((el) => ro.observe(el));
 }
-function hasBook(k) {
-  return saved.board.some((t) => t.book === k);
-}
-function bookmark(k) {
-  return ib(
-    'book',
-    hasBook(k) ? '已存入「' + work().title + '」，点击移除' : '将当前画面存入「' + work().title + '」',
-    'book',
-    k,
-    'icon book',
-    `aria-pressed="${hasBook(k)}"`
-  );
-}
-function caption(k) {
-  const r = DB[k];
-  return `<figcaption class="caption"><span class="ident"><b>${r.title}</b>${r.latin ? `<i>${r.sub}</i>` : `<small>${r.sub}</small>`}</span>${ib('zoom', '放大、框选与取色', 'zoom', k)}${bookmark(k)}</figcaption>`;
-}
-function pairFig(k) {
-  const hit = custom && matchPair?.[k],
-    fr = hit && matchPair.local ? hit.fr : k === 'silk' && !custom ? [0.5, 0.5, 1] : DB[k].fr;
-  return `<figure>${frame(k, fr)}${caption(k)}${hit ? '<div class="selectedHex"><span style="background:' + hit.hex + '"></span><code>' + hit.hex + '</code>　' + (matchPair.local ? '取色局部' : '展览取景') + '</div>' : ''}</figure>`;
-}
+
 function showPage(next = 'show', top = true) {
   if (!routing && !(view === 'board' && next === 'board' && history.state?.work !== workId)) rememberPage();
   view = next;
@@ -238,21 +193,26 @@ function showPage(next = 'show', top = true) {
   $('#live').textContent = '';
   ro.disconnect();
   if (typeof boardObserver !== 'undefined') boardObserver.disconnect();
-  const section = ['works', 'records', 'revisit'].includes(view)
-    ? 'board'
-    : view === 'observe'
-      ? 'show'
-      : view;
-  $$('nav button').forEach((b) => {
-    const active = view === 'studio' ? b.dataset.act === 'studyIndex' : b.dataset.id === section;
-    if (active) b.setAttribute('aria-current', 'page');
-    else b.removeAttribute('aria-current');
-  });
+  const section = ['board', 'studio', 'create'].includes(view)
+    ? 'create'
+    : ['works', 'records', 'favorites', 'revisit'].includes(view)
+      ? 'favorites'
+      : ['catalog', 'entry'].includes(view)
+        ? 'catalog'
+        : 'discover';
+  for (const el of $$('header nav button')) {
+    if (el.dataset.id === section) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
+  }
   main.className = 'wrap ' + view;
-  updateBadge();
   document.title =
-    (view === 'catalog' ? '图录' : view === 'board' ? '灵感板' : active().title) + ' · 观物 On Looking';
-  if (view === 'show') showPair();
+    (view === 'catalog' ? '藏品百科' : view === 'board' ? '拼贴画板' : active().title) +
+    ' · 观物 On Looking';
+  if (view === 'discover') showOne();
+  else if (view === 'entry') readEntry();
+  else if (view === 'favorites') showFavorites();
+  else if (view === 'create') showCreate();
+  else if (view === 'show') showPair();
   else if (view === 'catalog') showCatalog();
   else if (view === 'board') showBoard();
   else if (view === 'studio') showStudio();
@@ -301,7 +261,7 @@ Object.assign(actions, {
     custom = null;
     notesOpen = false;
     issue = 0;
-    showPage();
+    showPage('discover');
   },
   shuffle: randomPair,
   prev: () => nextIssue(-1),
@@ -325,6 +285,8 @@ document.addEventListener('keydown', (e) => {
     e.altKey
   )
     return;
+  if (view === 'discover' && ['ArrowLeft', 'ArrowRight'].includes(e.key))
+    return singleStep(e.key === 'ArrowRight' ? 1 : -1);
   if (view === 'show' && ['ArrowLeft', 'ArrowRight'].includes(e.key))
     nextIssue(e.key === 'ArrowLeft' ? -1 : 1);
 });

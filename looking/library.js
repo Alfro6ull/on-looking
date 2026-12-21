@@ -20,7 +20,8 @@ function sessionSet(k, v) {
   } catch {}
 }
 const uniqueKey = () => newLayerId();
-function emptyWork(title = '我的灵感板', id = uniqueKey()) {
+const blankTitle = '我的拼贴';
+function emptyWork(title = blankTitle, id = uniqueKey()) {
   return { id, title, layers: [], paper: '#fffefb', credits: [], updated: Date.now(), created: Date.now() };
 }
 const worksHistory = new Map();
@@ -38,16 +39,20 @@ const liveWorks = () =>
     .sort((a, b) => b.updated - a.updated);
 function listedWorks() {
   return liveWorks().filter(
-    (w) => w.id !== 'first' || w.version || w.layers.length || w.title !== '我的灵感板'
+    (w) => w.id !== 'first' || w.version || w.layers.length || ![blankTitle, '我的灵感板'].includes(w.title)
   );
 }
 function install(data) {
   saved = data;
+  saved.favorites ??= {};
+  const initial = saved.works.first;
+  if (initial && !initial.version && !initial.layers.length && initial.title === '我的灵感板')
+    initial.title = blankTitle;
   if (!work() || work().removed) {
     workId = liveWorks()[0]?.id || 'first';
     if (!work() || work().removed) {
       workId = uniqueKey();
-      saved.works[workId] = emptyWork('我的灵感板', workId);
+      saved.works[workId] = emptyWork(blankTitle, workId);
     }
   }
   sessionSet('.focus', workId);
@@ -70,7 +75,6 @@ function activateWork(id) {
     ({ past, future, selected } = worksHistory.get(id) || { past: [], future: [], selected: -1 });
     dragPiece = rangeStart = null;
   }
-  updateBadge();
   return true;
 }
 function refreshSharedBoard(uid) {
@@ -82,8 +86,6 @@ function refreshSharedBoard(uid) {
   future = [];
   dragPiece = rangeStart = null;
   if (view === 'board') showBoard();
-  else $$('.book', main).forEach((el) => (el.outerHTML = bookmark(el.dataset.id)));
-  updateBadge();
 }
 function openDB(name) {
   return new Promise((resolve) => {
@@ -131,7 +133,7 @@ function importLegacy(now, v1) {
   const data = now || {
     schema: 2,
     revision: 0,
-    works: { first: emptyWork('我的灵感板', 'first') },
+    works: { first: emptyWork(blankTitle, 'first') },
     drafts: {},
     notes: {},
     legacy: -1,
@@ -302,13 +304,23 @@ function reconcile(other) {
       conflict();
     }
   }
+  // A zero timestamp marks an explicit removal. Merge by object so that
+  // independent picks in different tabs never overwrite the rest of the shelf.
+  let refreshPins = false;
+  for (const [k, value] of Object.entries(other.favorites || {})) {
+    if (!ids.includes(k) || saved.favorites[k] === value || saved.favorites[k] !== lastSaved.favorites?.[k])
+      continue;
+    saved.favorites[k] = value;
+    refreshPins = true;
+  }
+  if (refreshPins) refreshFavorites();
   saved.legacy = Math.max(saved.legacy, other.legacy);
   install(saved);
   if (changed || workId !== oldID) refreshSharedBoard(uid);
   if (view === 'works' || view === 'records') renderShelfPage();
+  if (view === 'favorites' && !refreshPins) showFavorites();
   const field = $('#thought');
   if (field && field !== document.activeElement) field.value = saved.drafts[active().ids.join('-')] || '';
-  updateBadge();
 }
 function commitLibrary(remote) {
   const newer = currentVersion(readCache(), remote);
@@ -321,7 +333,6 @@ function commitLibrary(remote) {
 }
 function save() {
   dirty = true;
-  updateBadge();
   flushLibrary();
 }
 function flushLibrary() {

@@ -109,4 +109,9 @@
     if (event.key === storageKey || event.key === null) { saved = load(); updateList(); renderCandidates(); }
   });
   updateList();
+  // A notebook link opens this device's existing basket just once.
+  if (location.hash === "#book?basket=1") {
+    history.replaceState(history.state, "", "#book");
+    window.addEventListener("DOMContentLoaded", () => opener.click(), { once: true });
+  }
 })();

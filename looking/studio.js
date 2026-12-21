@@ -13,13 +13,13 @@ function showObservation() {
     m = methods[methodFor(k)];
   const question = m?.question || '第一眼之后，你又注意到了哪里？';
   document.title = '再看一件 · 观物';
-  main.innerHTML = `<div class="sectionReturn">${btn('backGroup', x.title, 'left', '', 'plain')}<i>03　/　03</i></div>
+  main.innerHTML = `<div class="sectionReturn">${btn('backGroup', '回到对照看', 'left', '', 'plain')}<i>03　/　03</i></div>
  <div class="singleStudy"><div><button class="subject" data-act="obsZoom" data-id="${k}" aria-label="放大原图"><img alt="第三件藏品，点按放大" src="${item.src}">${icon('zoom')}</button></div>
  <div class="lookText"><span class="kicker">再看一件　/　Looking closer</span><h1>${question}</h1>
  <div class="inline">${btn('obsZoom', '近看与取色', 'zoom', k, 'plain')}${btn('obsCrop', '选一处', 'crop', k, 'plain')}${k === 'fern' ? btn('fernDetail', '单看局部', 'fit', k, 'plain') : ''}</div>
  <details><summary>看提示</summary><p>${m?.hint || x.trail[2]}</p></details>
- <details><summary>揭开题名与来源</summary><h2>${item.title}</h2><p>${item.sub}</p>${sourceInfo(item)}${btn('trail', '与前一件对照', 'right', '', 'plain')}</details>
- <div class="inline">${btn('thirdStudio', '带去创作', 'arrow', k, 'action')}${btn('logThird', '收下观察', 'book', k)}</div>
+ <details><summary>揭开题名与来源</summary><h2>${item.title}</h2><p>${item.sub}</p>${sourceInfo(item)}${btn('read', '读藏品百科', 'right', k, 'plain')}${btn('trail', '与前一件对照', 'right', '', 'plain')}</details>
+ <div class="inline">${btn('thirdStudio', '带去创作', 'arrow', k, 'action')}${btn('logThird', '记一笔', 'book', k)}</div>
  ${btn('next', '跳到下一组', 'right', '', 'plain')}</div></div>`;
 }
 let thirdRect = null;
@@ -178,8 +178,8 @@ function showStudio() {
     r = DB[k],
     d = draft;
   const group = studioOrigin === null ? null : issues[studioOrigin];
-  document.title = '创作启发 · ' + r.title + ' · 观物';
-  main.innerHTML = `<div class="sectionReturn">${btn('backGroup', group ? group.title : '回到图录', 'left', '', 'plain')}${methodSelect()}</div>
+  document.title = '创作室 · ' + r.title + ' · 观物';
+  main.innerHTML = `<div class="sectionReturn">${d.mode === 'demo' ? btn('go', '全部示范', 'left', 'create', 'plain') : group ? btn('backGroup', '回到对照看', 'left', '', 'plain') : btn('read', '读藏品百科', 'left', k, 'plain')}${methodSelect()}</div>
  <div class="studioHead"><h1>从《${r.title}》出发</h1><div class="studioLinks">${btn('choosePiece', '换一件藏品', 'shuffle', '', 'plain')}</div></div>
  <div class="duo studioBody" data-mode="${d.mode}">
  <section class="material"><div id="demoMaterials"></div><div class="trialMaterials"><button class="subject" id="studioSubject" data-act="studioCrop" aria-label="调整原图取景框"><span><img id="original" src="${r.src}" alt="${r.title}"><span id="marks"></span></span></button>
@@ -193,7 +193,7 @@ function showStudio() {
    .join('')}</div>
  <div id="playground"><p>正在准备图像…</p></div>
  <div class="impression"><label for="myLine">试做题字</label><input id="myLine" maxlength="60" placeholder="写下一句话，或只留画面" value="${esc(d.text)}"><input aria-label="试做字色" id="ink" type="color" value="${d.ink}"></div>
- <div class="studioEnd">${btn('logStudio', '收下观察', 'book', '', 'plain')}${btn('saveTrial', '试做存为作品', 'plus', '', 'plain')}</div>
+ <div class="studioEnd">${btn('logStudio', '记一笔', 'book', '', 'plain')}${btn('saveTrial', '保存为作品', 'plus', '', 'plain')}</div>
  </section></div>`;
   $('#methodPicker').onchange = (e) => {
     methodId = e.target.value;
@@ -292,7 +292,7 @@ function drawStudio() {
   $('.studioBody').dataset.mode = mode;
   $('.studioHead h1').textContent = '从《' + DB[mode === 'demo' ? m.k : studioKey].title + '》出发';
   document.title =
-    mode === 'demo' ? m.title + ' · 创作示范 · 观物' : '创作启发 · ' + DB[studioKey].title + ' · 观物';
+    mode === 'demo' ? m.title + ' · 创作示范 · 观物' : '创作室 · ' + DB[studioKey].title + ' · 观物';
   $('.studioLinks [data-act=choosePiece]').innerHTML =
     icon('shuffle') + (mode === 'demo' ? '用原版换图' : '换一件藏品');
   $$('.modeSwitch button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === mode));
@@ -381,20 +381,12 @@ function studioCrop() {
     methodId === 'frame' ? '调整图框' + (d.focus ? '二' : '一') : '调整取景'
   );
 }
-function inStudio(id) {
-  const x = active(),
-    m = methodsList.find((k) => methods[k].issue === issue);
-  const k = custom ? x.ids[0] : m ? methods[m].k : x.ids[0];
-  launchStudio(
-    k,
-    custom ? methodFor(k) || 'frame' : m || 'frame',
-    custom ? null : issue,
-    null,
-    id || 'try'
-  );
-}
+
 Object.assign(actions, {
-  inspire: () => inStudio(),
+  inspire: () => {
+    const k = issues[issue].trail[1];
+    launchStudio(k, methodFor(k), issue);
+  },
   continueLook: () => {
     thirdRect = null;
     const source = view;

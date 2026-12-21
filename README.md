@@ -1,19 +1,20 @@
 # 观物 · On Looking
 
-[看对照展](https://alfro6ull.github.io/butterfly-specimen-museum/) · [逛图录](https://alfro6ull.github.io/butterfly-specimen-museum/#catalog) · [打开灵感板](https://alfro6ull.github.io/butterfly-specimen-museum/#board) · [进蝴蝶常设馆](https://alfro6ull.github.io/butterfly-specimen-museum/butterflies.html)
+[先看一件](https://alfro6ull.github.io/butterfly-specimen-museum/) · [对照看](https://alfro6ull.github.io/butterfly-specimen-museum/#exhibit?n=1) · [藏品百科](https://alfro6ull.github.io/butterfly-specimen-museum/#catalog) · [创作室](https://alfro6ull.github.io/butterfly-specimen-museum/#create) · [我的手帐](https://alfro6ull.github.io/butterfly-specimen-museum/#favorites) · [蝴蝶常设馆](https://alfro6ull.github.io/butterfly-specimen-museum/butterflies.html)
 
-从一个问题开始看两件藏品。北斋的浪和闪蝶的翅，哪片蓝更重？[莫奈的睡莲与明代的游鱼](https://alfro6ull.github.io/butterfly-specimen-museum/#exhibit?n=5)怎样让人看见水？[富士山和一块自然铜](https://alfro6ull.github.io/butterfly-specimen-museum/#exhibit?n=6)又如何让人误判尺度？
+先在北斋的[《神奈川冲浪里》](https://alfro6ull.github.io/butterfly-specimen-museum/#entry?piece=wave)找一找富士山。沿白浪往下看，几条船之间藏着一个白色三角。再切到「对照看」，比较白浪和深色翅脉怎样衬出两种蓝。
 
-### 看、比较和动手
+### 逛展和查资料
 
-- 八组对照展各有两段局部观察、一项练习和一条延伸路线。在图录里可以搜名称、作者、学名、机构或材料，跨类别选两件自由对照，也可以随机漫游。
-- 点图近看，拖动或缩放，框选一小片，或取 1 至 6 个颜色。键盘聚焦画布后可用方向键移位，按回车或空格取色。用最后一色寻找三件近色藏品，点进结果可以在局部和展览取景之间切换。复制地址栏链接可带上两处色值和位置。
-- 图录包含 27 件绘画、18 件工艺、12 件动物类藏品、8 件植物标本、7 件矿物、5 件织物和 3 件摄影。色彩索引取自每张站内图像展览范围的 48 × 32 个像素，以 OKLab 距离为主，结合相邻样点计算。结果用于发现视觉联系，屏幕色值受拍摄和图像编码影响。
-- 可以把局部、色卡、联想和两件蝴蝶的翅形收进灵感板，自由摆放、旋转、复制、撤销，导出 2400 × 1650 像素的 PNG 并另存本板来源。观察与灵感板保存在当前浏览器的站点数据中。请在清除数据前导出，分享链接不包含私人内容。
+- 八个主题都能在单件和双图之间切换。同一组可以看两处局部、再看第三件，或者留下自己的观察。也可以从[莫奈的睡莲与明代的游鱼](https://alfro6ull.github.io/butterfly-specimen-museum/#exhibit?n=5)开始。
+- 藏品百科收录 27 件绘画、18 件工艺、12 件动物类藏品、8 件植物标本、7 件矿物、5 件织物和 3 件摄影。点开[铁线蕨](https://alfro6ull.github.io/butterfly-specimen-museum/#entry?piece=fern)或[自然铜](https://alfro6ull.github.io/butterfly-specimen-museum/#entry?piece=copper)，可以读简介、核对来源与图像许可、看关联藏品。每件都有可分享的网址。
+- 按名称、作者、学名、材料或馆藏号查找，选两件并排看，或试试随机对照。搜索也可以找到蝴蝶常设馆的标本档案。两件共用藏品在站内直接显示，另外 375 份结果链接到常设馆，沿用各自的许可和使用范围。
+- 点「放大与取色」，可以拖动、缩放、框选或取 1 至 6 个颜色。键盘聚焦画布后用方向键移动光标，回车或空格取色。可以从最后一色找三件近色藏品，分享链接包含两处色值与位置。
+- 色彩索引取自每张站内图像展览范围的 48 × 32 个像素。排序以 OKLab 距离为主，结合相邻样点，降低连到画面边缘的平坦区域及大块纯色的权重。它不能精确分割主体。屏幕色值受拍摄和图像编码影响。
 
 ### 从一处观察开始创作
 
-在对照展点「看第三件」，可以先看图，再按需打开提示与题名。点「创作启发」进入试做。从主导航的「八组示范」可以直接翻看成品。每组都有可编辑示范、对照版本、图层拆解和三条随试做参数变化的跨领域练习。
+「创作室」里可以新建拼贴，或打开八组创作示范。点「看第三件」可以先看图，再打开提示与题名。点「带去创作」进入试做。每组都有可编辑示范、对照版本、图层拆解和三条随试做参数变化的跨领域练习。
 
 | 入口 | 可以改变什么 | 可以保留什么 |
 | --- | --- | --- |
@@ -26,21 +27,25 @@
 | [入夜](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=lamp&method=light&mode=demo&n=7) | 右侧光窗的面积 | 两边的取景和左侧光窗 |
 | [回枝](https://alfro6ull.github.io/butterfly-specimen-museum/#studio?piece=maple&method=turn&mode=demo&n=8) | 中间叶片的转角 | 三个圆窗的位置和取景 |
 
-所有 80 件图录都可在近看里选「带去创作启发」。八种手法可以切换。取色多于三点时，书封先用最后三色。示范中的纸色和字色由编辑选定。面积和间距用于新构图，不代表藏品本身的统计分布。
+80 件藏品都能从百科点「用它创作」。八种手法可以切换。取色多于三点时，书封先用最后三色。示范中的纸色和字色由编辑选定。面积和间距用于新构图，不代表藏品本身的统计分布。
 
 - 试试在《潮汐》的「自由试做」把间距调为 1 ∶ 3 ∶ 5。打开「找联想」，按这三个数字给诗句留空、安排快门或布置灯位。
 - 点「沿用这次间距」，对照铁线蕨的原稿和新排法。可单独决定是否带上题字、字色。选「沿用并试做」会新建独立试做，原稿保留。用色比例可将三种份数分别指给目标图中的颜色。要长期留存这次试做，可以存为作品。
 - 从作品页沿用手法会读取保存时的试做，后续改动的画板仍可编辑、复制。缺少完整参数的旧作可以重新选层。用观察快照新建时保留当时的画面和可核对的参数。
-- 「借用」先预览对自己素材的影响，确认后可以一步撤销。灵感板也可直接选择已有图层借用。双框会改变两图的裁切和排布，间距只挪动中间两格。
+- 「借用」先预览对自己素材的影响，确认后可以一步撤销。拼贴画板也可直接选择已有图层借用。双框会改变两图的裁切和排布，间距只挪动中间两格。
 - 「复制整件」把原版示范另存为独立作品，包含图像、文字、底色及来源。选中图片可以换图和重新取景，色卡可改色、换位与调份数。
-- [我的作品](https://alfro6ull.github.io/butterfly-specimen-museum/#works) 支持改名、复制、删除与恢复。[观察记录](https://alfro6ull.github.io/butterfly-specimen-museum/#records) 只保存主动收下的观察。保存的快照可以独立新建作品。重看时先看原图，再比较两次的取景。
+### 我的手帐
+
+- 从主导航进入时，手帐会打开最近保存内容的一栏。收藏、笔记和作品各自独立。常设馆收藏篮单独保存，可以从手帐查看和打开。
+- 用两张图拼贴时，已有作品会先询问是新建还是追加。可将图片、色卡、文字和蝶翼轮廓自由摆放、旋转、复制、撤销，导出 2400 × 1650 像素的 PNG 和本稿来源。
+- [我的作品](https://alfro6ull.github.io/butterfly-specimen-museum/#works) 支持改名、复制、删除与恢复。[观察笔记](https://alfro6ull.github.io/butterfly-specimen-museum/#records) 保存主动记下的观察。双图笔记保留两张图的取景，可以从「再看这组」回到对照。保存的快照可以独立新建作品。重看时先看原图，再比较两次的取景。
 - 作品保存在本浏览器中。新版首次打开会读取已有单画板并保留旧数据。旧版标签页继续编辑时会保留恢复稿。不同设备、浏览器、网站与本地文件之间不会自动同步。建议另存 PNG 和来源。本机 JSON 备份包含本地作品与观察等私人内容，仅供归档，当前未提供导入界面。
 
 ### 这 80 件图像的来源
 
-[逐图清单](looking/credits.csv)列出了馆藏号、档案、影像地址、许可依据与原始下载文件的 SHA-256。点击图录中的图像，展开「原题与图像来源」可以核对馆方记录。中文短题和观察文字为本站编辑。画面按比例编码为 WebP，展览会取景，近看可查看整张图。
+[逐图清单](looking/credits.csv)列出了馆藏号、档案、影像地址、许可依据与原始下载文件的 SHA-256。点击藏品百科中的图像，展开「原题、来源与图像许可」可以核对馆方记录。中文短题和观察文字为本站编辑。画面按比例编码为 WebP，展览会取景，近看可查看整张图。
 
-图录只收录根据馆方标记及其开放政策按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供的图像，可裁切、调色与再创作。请尊重馆名、商标、肖像等其他权利，建议保留署名和出处。
+主站创作素材只收录根据馆方标记及其开放政策按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供的图像，可裁切、调色与再创作。请尊重馆名、商标、肖像等其他权利，建议保留署名和出处。
 
 - [大都会艺术博物馆](https://www.metmuseum.org/policies/image-resources)依据开放政策和作品记录的 `isPublicDomain` 核对图像。[克利夫兰艺术博物馆](https://www.clevelandart.org/open-access)核对 `share_license_status`。
 - [史密森学会](https://www.si.edu/openaccess/faq)核对具体影像的 `usage.access`。[通过 GBIF 找到的照片](https://www.gbif.org/faq?question=can-i-use-the-images-i-find-via-gbif-org)逐张核对 `media[].license`。
@@ -50,9 +55,9 @@
 
 根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 [本地首页](http://127.0.0.1:8000/)。取色与导出需要同源图像。也可运行 `python3 tools/pack-looking.py offline.html` 生成内嵌图像的观物单文件版。常设馆与单文件版放在同一目录时沿用本地入口，单独分发时请在仓库外生成，常设馆与外部来源链接需联网访问。
 
-更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。
+更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。更新常设馆数据后用 `python3 tools/index-special.py` 重建跨馆文字索引，加 `--check` 可校验。
 
-在安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器环境里复验创作流程。命令使用上面的本地服务。检查包括八组示范和对照、换图撤销、快照复用以及 2400 × 1650 PNG 和来源清单。深度测试用空白上下文构造旧版画板并检查图录全量入口和跨标签编辑。可用 `--out` 将截图和导出存到仓库外。
+在安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器环境里复验创作流程。命令使用上面的本地服务。用 `--reading-only` 单独验证展览、百科、取景、拼贴和手帐。完整检查还包括八组示范和对照、换图撤销、快照复用以及 2400 × 1650 PNG 和来源清单。深度测试用空白上下文构造旧版画板并检查百科全量入口和跨标签编辑。可用 `--out` 将截图和导出存到仓库外。
 
 ```sh
 python3 tools/check-looking.py --base http://127.0.0.1:8000/ --deep

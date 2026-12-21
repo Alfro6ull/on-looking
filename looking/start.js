@@ -38,18 +38,62 @@ function grid(k) {
     pts = [];
   for (let i = 0; i < bytes.length; i += 3)
     pts.push(ok(bytes.charCodeAt(i), bytes.charCodeAt(i + 1), bytes.charCodeAt(i + 2)));
-  return (colorGrids[k] = { pts, bytes, r: box(k, DB[k].fr, cols / rows) });
+  return (colorGrids[k] = {
+    pts,
+    bytes,
+    penalty: backgroundPenalty(pts, cols, rows),
+    r: box(k, DB[k].fr, cols / rows),
+  });
+}
+// A specimen mount or blank paper often matches white better than the
+// subject. Downweight smooth patches connected to an edge and flat interiors.
+// This is only a ranking hint. The displayed swatches stay actual pixels.
+function backgroundPenalty(points, cols, rows) {
+  const penalty = new Float32Array(points.length);
+  const seen = new Uint8Array(points.length);
+  for (let i = 0; i < points.length; i++) {
+    const cx = i % cols;
+    if (seen[i] || (cx > 0 && cx < cols - 1 && i >= cols && i < points.length - cols)) continue;
+    const region = [i];
+    seen[i] = 1;
+    for (let m = 0; m < region.length; m++) {
+      const q = region[m];
+      for (const n of [q - 1, q + 1, q - cols, q + cols]) {
+        if (n < 0 || n >= points.length || seen[n] || Math.abs((n % cols) - (q % cols)) > 1) continue;
+        if (dist(points[i], points[n]) < 0.0016) {
+          seen[n] = 1;
+          region.push(n);
+        }
+      }
+    }
+    if (region.length >= points.length * 0.025) for (const q of region) penalty[q] = 0.035;
+  }
+  for (let y = 1; y < rows - 1; y++)
+    for (let x = 1; x < cols - 1; x++) {
+      const i = x + cols * y;
+      let contrast = 0;
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++) {
+          if (x + dx < 0 || x + dx >= cols || y + dy < 0 || y + dy >= rows) continue;
+          contrast += Math.min(0.01, dist(points[i], points[i + dy * cols + dx]));
+        }
+      penalty[i] += 0.005 * Math.max(0, 1 - contrast / 0.035);
+    }
+  return penalty;
 }
 function nearby(k, color) {
   const { cols, rows } = colorIndex,
-    { pts, bytes, r } = grid(k),
+    { pts, bytes, penalty, r } = grid(k),
     diff = pts.map((p) => dist(color, p));
   let score = Infinity,
     idx = 0;
   for (let j = 1; j < rows - 1; j++)
     for (let i = 1; i < cols - 1; i++) {
       const q = i + j * cols,
-        v = diff[q] * 0.82 + 0.045 * (diff[q - 1] + diff[q + 1] + diff[q - cols] + diff[q + cols]);
+        v =
+          penalty[q] +
+          diff[q] * 0.82 +
+          0.045 * (diff[q - 1] + diff[q + 1] + diff[q - cols] + diff[q + cols]);
       if (v < score) {
         score = v;
         idx = q;
@@ -94,7 +138,7 @@ async function findHue() {
   if (!history.state?.candidates) history.pushState({ ...history.state, candidates: true }, '');
   modal(
     '以色寻物',
-    `<p class="findHue"><span style="background:${p.hex}"></span><code>${p.hex}</code>来自${DB[k].title}</p><p class="muted">在其余${candidates.length}件的展览取景中按近似程度选出三件。色块取自图中像素，选一件做对照。</p><div style="margin-top:16px">${hits.map((r, i) => `<button class="hueResult" data-act="match" data-id="${i}"><canvas width="304" height="190"></canvas><div><b>${DB[r.k].title}</b><div class="selectedHex"><span style="background:${r.hex}"></span><code>${r.hex}</code></div></div>${icon('right')}</button>`).join('')}</div>`
+    `<p class="findHue"><span style="background:${p.hex}"></span><code>${p.hex}</code>来自${DB[k].title}</p><p class="muted">从其余 ${candidates.length} 件里挑出三处近色，尽量避开大片纯色背景。点图并排看。</p><div style="margin-top:16px">${hits.map((r, i) => `<button class="hueResult" data-act="match" data-id="${i}"><canvas width="304" height="190"></canvas><div><b>${DB[r.k].title}</b><div class="selectedHex"><span style="background:${r.hex}"></span><code>${r.hex}</code></div></div>${icon('right')}</button>`).join('')}</div>`
   );
   $$('.hueResult canvas').forEach((c, i) => {
     let t = hits[i],
@@ -139,6 +183,18 @@ function rememberPage() {
     notes: view === 'show' && $('#notes')?.hidden === false,
   };
   if (view === 'show' && !custom) sessionSet('.exhibition.' + issue, { y: state.y, notes: state.notes });
+  // Preserve the position when it changes. Avoid redundant writes to
+  // WebKit's rate-limited history, especially on long creative sessions.
+  const prior = history.state;
+  if (
+    (prior?.y || 0) === state.y &&
+    !!prior?.notes === state.notes &&
+    (prior?.study ?? null) === state.study &&
+    (prior?.work ?? null) === state.work &&
+    (prior?.entry ?? null) === state.entry &&
+    same(prior?.manual || [], state.manual)
+  )
+    return;
   history.replaceState(state, '');
 }
 function storeRoute(replace = false) {
@@ -164,6 +220,8 @@ function storeRoute(replace = false) {
     if (filter !== '全部') args.set('type', filter);
     if (query) args.set('q', query);
   }
+  if (view === 'discover') args.set('n', issue + 1);
+  if (view === 'entry') args.set('piece', readingKey);
   if (view === 'observe') args.set('n', issue + 1);
   if (view === 'studio') {
     args.set('piece', studioKey);
@@ -175,9 +233,10 @@ function storeRoute(replace = false) {
   const state = {
     ...privateRoute(),
     manual: view === 'catalog' ? manual : [],
-    notes: notesOpen,
+    notes: view === 'show' && notesOpen,
     y: replace ? scrollY : 0,
   };
+  if (replace && location.hash === hash && same(history.state, state)) return;
   if (
     replace ||
     location.hash !== hash ||
@@ -228,7 +287,8 @@ function restoreRoute() {
     custom = [a, b];
     matchPair = readMatch(p, custom);
   }
-  if (name === 'exhibit' || name === 'observe' || !name)
+  if (name === 'entry') readingKey = ids.includes(p.get('piece')) ? p.get('piece') : 'wave';
+  if (name === 'exhibit' || name === 'discover' || name === 'observe' || !name)
     issue = cut((parseInt(p.get('n'), 10) || 1) - 1, 0, issues.length - 1);
   if (name === 'catalog') {
     filter = categories.includes(p.get('type')) ? p.get('type') : '全部';
@@ -239,7 +299,23 @@ function restoreRoute() {
   if (name === 'studio') restoreStudio(p);
   if (name === 'revisit') revisitId = state.entry;
   showPage(
-    ['catalog', 'board', 'works', 'records', 'revisit', 'observe', 'studio'].includes(name) ? name : 'show'
+    !name
+      ? 'discover'
+      : [
+            'discover',
+            'entry',
+            'favorites',
+            'create',
+            'catalog',
+            'board',
+            'works',
+            'records',
+            'revisit',
+            'observe',
+            'studio',
+          ].includes(name)
+        ? name
+        : 'show'
   );
   routing = false;
   if (state.y) window.scrollTo(0, state.y);

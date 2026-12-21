@@ -1,0 +1,879 @@
+header.wrap {
+  height: clamp(80px, 6.7vw, 126px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+header nav {
+  gap: clamp(22px, 3.5vw, 62px);
+}
+header nav button {
+  font-size: clamp(17px, 1.38vw, 25px);
+}
+header.wrap .logo {
+  font-size: clamp(30px, 3vw, 54px);
+}
+.wingDoor {
+  justify-self: end;
+  text-decoration: none;
+  font-size: clamp(15px, 1.25vw, 22px);
+}
+.wingDoor span {
+  font-size: 1.2em;
+  padding-left: 5px;
+}
+#main.entry {
+  display: block;
+  border: 0;
+  margin: 0 auto;
+  padding: 0 0 48px;
+}
+#main.catalog,
+#main.discover,
+#main.show,
+#main.favorites,
+#main.create {
+  padding-bottom: 78px;
+}
+:is(
+  .visitBar,
+  .modesExplore,
+  .cycle,
+  .shortActions,
+  .catalogHead,
+  .catRow,
+  .catList,
+  .catalogTips,
+  .cardFoot,
+  .notebook,
+  .entryNav,
+  .entryNav > div,
+  .followPrompt,
+  .deskPath,
+  .objectLine
+) {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.6vw, 30px);
+}
+:is(
+  .visitBar,
+  .catalogHead,
+  .catRow,
+  .catalogTips,
+  .cardFoot,
+  .notebook,
+  .entryNav,
+  .followPrompt,
+  .deskPath
+) {
+  justify-content: space-between;
+}
+.visitBar,
+.entryNav {
+  margin: clamp(15px, 1.65vw, 30px) 0;
+}
+.editionTab,
+.catButton {
+  font-weight: 500;
+  font-size: clamp(17px, 1.36vw, 24px);
+  padding: 6px 1px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  min-height: 42px;
+}
+.editionTab[aria-pressed='true'],
+.catButton[aria-pressed='true'] {
+  font-weight: 650;
+  border-color: currentColor;
+  color: var(--ink);
+}
+.cycle {
+  gap: 12px;
+}
+.cycle i {
+  font: italic clamp(18px, 1.65vw, 31px) var(--latin);
+  margin-right: 10px;
+}
+.cycle .round {
+  height: clamp(38px, 3.1vw, 55px);
+  border-width: 1px;
+  box-shadow: none;
+}
+.cycle .round svg {
+  width: 58%;
+}
+.oneLook,
+.reader,
+.readingPair {
+  display: grid;
+  gap: clamp(32px, 4.6vw, 80px);
+  grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr);
+  align-items: center;
+}
+.oneLook section {
+  padding-right: 2.25vw;
+}
+.whole {
+  display: block;
+  width: 100%;
+  background: #eeeae2;
+  cursor: zoom-in;
+}
+.oneLook .whole {
+  cursor: pointer;
+}
+.whole img {
+  display: block;
+  width: 100%;
+  max-height: 65svh;
+  object-fit: contain;
+}
+.oneLook figure,
+.reader figure,
+.readingPair figure {
+  min-width: 0;
+  align-self: start;
+}
+.oneLook figcaption,
+.reader figcaption,
+.readingPair figcaption {
+  display: flex;
+  gap: 0 14px;
+  align-items: center;
+  padding: 12px 0 0;
+  font-size: clamp(14px, 1.2vw, 22px);
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.oneLook figcaption .plain,
+.readingPair .saveOne,
+.reader figcaption .plain:last-child {
+  margin-left: auto;
+}
+.readingPair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.5vw, 30px);
+}
+.readingPair .frame {
+  height: min(51svh, 31vw);
+}
+.readingPair figcaption span,
+.oneLook figcaption span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.objectName {
+  font: bold clamp(20px, 1.7vw, 30px) / 1.38 var(--serif);
+  color: var(--ink);
+  text-align: left;
+  white-space: normal;
+  justify-content: flex-start;
+}
+.objectName svg {
+  width: 0.8em;
+  height: 0.8em;
+}
+.oneLook h1,
+.reader h1,
+.notebook h1,
+.catalogHead h1,
+.followPrompt h1 {
+  font: 700 clamp(37px, 3.65vw, 74px) / 1.32 var(--serif);
+  letter-spacing: 0.025em;
+  text-wrap: balance;
+}
+.oneLook h1 {
+  font-size: clamp(38px, 4vw, 72px);
+  line-height: 1.27;
+}
+.oneLook p,
+.reader p,
+.cross p,
+.followPrompt p {
+  font-size: clamp(17px, 1.34vw, 23px);
+  line-height: 1.85;
+  letter-spacing: 0.012em;
+  margin-top: 15px;
+}
+.shortActions {
+  margin-top: clamp(15px, 1.7vw, 36px);
+  gap: 0 24px;
+  flex-wrap: wrap;
+}
+.shortActions .action svg {
+  order: 1;
+}
+.shortActions .action,
+.shortActions .plain {
+  font-size: clamp(16px, 1.23vw, 23px);
+}
+.sideLook {
+  margin-top: clamp(25px, 3.65vw, 68px);
+  border-top: 1px solid var(--hair);
+  padding-top: clamp(15px, 1.7vw, 30px);
+  width: 100%;
+  display: flex;
+  gap: 18px;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+}
+.sideLook img {
+  width: 23%;
+  aspect-ratio: 1.38;
+  object-fit: cover;
+}
+.sideLook small,
+.cross small,
+.entryCard small,
+.personalHint,
+.catalogTips {
+  display: block;
+  color: var(--muted);
+  font-size: clamp(14px, 1.05vw, 19px);
+  line-height: 1.65;
+}
+.sideLook strong {
+  font: bold clamp(18px, 1.52vw, 30px) / 1.5 var(--serif);
+  display: block;
+  margin-top: 3px;
+}
+.sideLook > svg {
+  margin-left: auto;
+  flex: none;
+}
+.followPrompt {
+  align-items: baseline;
+  border-top: 1px solid var(--hair);
+  margin-top: 17px;
+  padding-top: 24px;
+  flex-wrap: wrap;
+}
+.followPrompt p {
+  margin-top: 9px;
+}
+.followPrompt h1 {
+  font-size: clamp(28px, 2.55vw, 52px);
+}
+.followPrompt .disclose {
+  font-size: clamp(16px, 1.35vw, 20px);
+}
+.reader {
+  align-items: start;
+  grid-template-columns: 1.28fr 1fr;
+  gap: 4vw;
+}
+.reader dl {
+  display: grid;
+  grid-template-columns: 6.2em 1fr;
+  gap: 9px;
+  margin: 24px 0 12px;
+  border-top: 1px solid var(--hair);
+  padding-top: 20px;
+  font-size: clamp(15px, 1.12vw, 20px);
+  line-height: 1.52;
+}
+.reader :is(dt, dd) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.reader dt,
+.recordSource summary {
+  color: var(--muted);
+}
+.recordSource {
+  font-size: var(--tiny);
+  padding: 9px 0 16px;
+  border-bottom: 1px solid var(--hair);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.recordSource p {
+  font-size: 1em;
+}
+.closeRead {
+  margin-top: 20px;
+}
+.closeRead h2,
+.cross h2,
+.emptyPocket h2 {
+  font: 700 clamp(23px, 1.9vw, 36px) / 1.35 var(--serif);
+}
+.closeRead p,
+.cross p {
+  margin: 7px 0 0;
+}
+.reader .shortActions {
+  margin-top: 9px;
+}
+.entryNav > div {
+  gap: 11px;
+}
+.entryNav span {
+  color: #928a81;
+}
+.cross {
+  margin: 36px 0 0;
+  padding: 25px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(120px, 16vw) 1fr auto;
+  align-items: center;
+  gap: 2.5vw;
+}
+.cross img {
+  width: 100%;
+  aspect-ratio: 1.6;
+  object-fit: cover;
+}
+.cross h2 {
+  margin: 4px 0;
+}
+.cross p {
+  font-size: clamp(16px, 1.22vw, 21px);
+}
+.crossActions {
+  display: grid;
+  gap: 5px;
+}
+.catalogHead,
+.notebook {
+  margin: clamp(24px, 3vw, 54px) 0;
+}
+.catRow {
+  border-bottom: 1px solid var(--hair);
+  padding-bottom: 4px;
+}
+.catList {
+  gap: clamp(15px, 2.45vw, 50px);
+}
+.catRow #total {
+  font-size: var(--tiny);
+  font-style: normal;
+  color: var(--muted);
+}
+.catalogTips {
+  display: flex;
+  gap: 10px;
+  margin: 16px 0 24px;
+  flex-wrap: wrap;
+}
+.catalogTips a {
+  white-space: nowrap;
+}
+.entryGrid,
+.studioIndex {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(26px, 3vw, 48px) clamp(12px, 1.55vw, 29px);
+}
+.entryCard {
+  min-width: 0;
+  position: relative;
+}
+.cardThumb {
+  width: 100%;
+  display: block;
+  background: #eeeae2;
+  overflow: hidden;
+  aspect-ratio: 1.32;
+}
+.cardThumb img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.entryCard .objectName {
+  font-size: clamp(18px, 1.4vw, 26px);
+  overflow-wrap: anywhere;
+}
+.cardFoot {
+  align-items: start;
+  gap: 0;
+  padding-top: 10px;
+}
+.entryCard small {
+  font-size: clamp(14px, 1.09vw, 20px);
+  line-height: 1.45;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.entryCard [data-act='pick'] {
+  font-size: 14px;
+  min-height: 35px;
+  margin-top: 2px;
+}
+.entryCard .icon {
+  width: 35px;
+  height: 35px;
+}
+.saveOne[aria-pressed='true'] {
+  color: #87412e;
+}
+#popup:has(#itemPicker) {
+  width: min(940px, 94vw);
+}
+#itemPicker {
+  margin-top: 15px;
+}
+#popup .entryCard .objectName {
+  font-size: 16px;
+}
+#extra h2 {
+  margin: 30px 0 12px;
+}
+.specialRecords {
+  margin: 22px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 25px;
+}
+.specialRecords a {
+  display: grid;
+  gap: 3px;
+  border-top: 1px solid var(--hair);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  padding-top: 12px;
+}
+.specialRecords span {
+  font-size: var(--tiny);
+  color: var(--muted);
+}
+.studioIndex button {
+  display: block;
+  text-align: left;
+  min-width: 0;
+  white-space: normal;
+}
+.studioIndex strong {
+  font: 700 clamp(21px, 1.8vw, 32px) / 1.5 var(--serif);
+}
+.studioIndex span {
+  display: block;
+  margin-top: 10px;
+  font-size: var(--tiny);
+}
+.studioIndex svg {
+  float: right;
+  margin-top: 6px;
+}
+.introCreate {
+  font-size: clamp(16px, 1.28vw, 22px);
+  margin: -8px 0 28px;
+  line-height: 1.6;
+}
+.personalHint {
+  margin: 18px 0 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px 20px;
+  flex-wrap: wrap;
+}
+.basketLinks {
+  margin-top: 32px;
+}
+.basketLinks h2 {
+  font: 700 clamp(22px, 1.9vw, 34px) / 1.35 var(--serif);
+  margin-bottom: 16px;
+}
+.personalHint a {
+  white-space: nowrap;
+  color: var(--ink);
+  text-underline-offset: 4px;
+  padding-block: 5px;
+}
+.emptyPocket {
+  padding: 12vh 0;
+  text-align: center;
+}
+.emptyPocket p {
+  margin: 14px 0 23px;
+  line-height: 1.6;
+}
+#main .workNav {
+  display: flex;
+  justify-content: flex-start;
+  gap: 5vw;
+}
+#main .workNav button:last-child {
+  margin: 0;
+}
+.itemCount {
+  font: italic 0.92em var(--latin);
+  color: var(--muted);
+}
+#main .workNav .sectionLink {
+  gap: 0.34em;
+}
+@media (max-width: 430px) {
+  #main .workNav {
+    gap: clamp(8px, 3vw, 14px);
+    justify-content: space-between;
+  }
+  #main .workNav .sectionLink {
+    font-size: clamp(14px, 4vw, 16px);
+  }
+}
+.deskPath {
+  margin: 14px 0;
+}
+#main.entry .whole img {
+  height: auto;
+  max-height: 68svh;
+}
+@media (max-width: 1050px) {
+  .entryGrid,
+  .studioIndex {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .oneLook,
+  .reader {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: 3.4vw;
+  }
+  .oneLook section {
+    padding-right: 0;
+  }
+  header .logo i {
+    display: none;
+  }
+  .oneLook h1 {
+    font-size: 34px;
+  }
+  .reader h1 {
+    font-size: 36px;
+  }
+  .readingPair figcaption,
+  .oneLook figcaption {
+    gap: 0 8px;
+  }
+  .catalogHead .search {
+    width: 48%;
+    flex: none;
+  }
+}
+@media (max-width: 760px) {
+  header.wrap {
+    grid-template-columns: auto 1fr;
+    height: 68px;
+    gap: 10px;
+  }
+  header.wrap .logo {
+    font-size: clamp(22px, 6.4vw, 34px);
+  }
+  header nav {
+    gap: clamp(8px, 3.1vw, 20px);
+    justify-self: end;
+  }
+  header nav button {
+    font-size: clamp(13px, 3.75vw, 17px);
+  }
+  .wingDoor {
+    display: none;
+  }
+  .oneLook,
+  .reader {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .oneLook .whole img,
+  #main.entry .whole img {
+    max-height: 44svh;
+  }
+  .oneLook section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .oneLook .shortActions {
+    margin-top: 12px;
+  }
+  .oneLook h1,
+  .reader h1,
+  .catalogHead h1,
+  .notebook h1 {
+    font-size: clamp(29px, 7vw, 38px);
+  }
+  .oneLook p,
+  .reader p,
+  .followPrompt p {
+    font-size: 16px;
+    line-height: 1.72;
+    margin-top: 8px;
+  }
+  .visitBar,
+  .entryNav {
+    margin: 9px 0;
+  }
+  .entryNav > div {
+    gap: 7px;
+  }
+  .entryNav .plain {
+    font-size: 14px;
+  }
+  .cycle {
+    gap: 7px;
+  }
+  .cycle i {
+    margin-right: 3px;
+  }
+  .editionTab {
+    font-size: 16px;
+  }
+  .readingPair .frame {
+    height: clamp(170px, 49vw, 300px);
+  }
+  .readingPair {
+    gap: 10px;
+  }
+  .readingPair figcaption {
+    padding: 6px 0;
+    display: grid;
+    gap: 4px;
+    align-items: start;
+  }
+  .readingPair figcaption .objectName {
+    font-size: clamp(16px, 4vw, 20px);
+  }
+  .readingPair figcaption span {
+    font-size: 13px;
+  }
+  .followPrompt {
+    margin-top: 12px;
+    padding-top: 14px;
+    gap: 16px;
+  }
+  .followPrompt h1 {
+    font-size: 25px;
+  }
+  .followPrompt .journey {
+    display: flex;
+    gap: 0 14px;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .followPrompt .journey .action {
+    font-size: 14px;
+    padding: 6px;
+  }
+  .followPrompt .journey button svg {
+    display: none;
+  }
+  .oneLook figcaption,
+  .reader figcaption {
+    padding-top: 2px;
+  }
+  .oneLook figcaption .objectName {
+    font-size: 18px;
+  }
+  .oneLook figcaption span {
+    font-size: 13px;
+  }
+  .sideLook {
+    margin-top: 20px;
+    gap: 12px;
+  }
+  .entryGrid,
+  .studioIndex {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 12px;
+  }
+  .catalogHead {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+    margin: 20px 0;
+  }
+  .catalogHead .search {
+    width: 100%;
+    min-width: 0;
+  }
+  .catRow {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .catList {
+    gap: 0 17px;
+    flex-wrap: wrap;
+  }
+  .catButton {
+    font-size: 15px;
+    min-height: 34px;
+  }
+  .catalogTips {
+    margin: 10px 0 18px;
+  }
+  .cardFoot .objectName {
+    font-size: 17px;
+  }
+  .cardFoot .icon {
+    width: 27px;
+    height: 27px;
+  }
+  .introCreate {
+    margin: 10px 0 16px;
+  }
+  .specialRecords {
+    grid-template-columns: 1fr;
+  }
+  .cross {
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .crossActions {
+    grid-column: 1/-1;
+    display: flex;
+    gap: 12px;
+  }
+  .cross img {
+    aspect-ratio: 1;
+  }
+  .cross h2 {
+    font-size: 21px;
+  }
+  .catalogTips,
+  .personalHint {
+    font-size: 13px;
+  }
+  .reader dl {
+    margin-top: 16px;
+    grid-template-columns: 5em 1fr;
+  }
+  .reader .shortActions {
+    font-size: 14px;
+    gap: 0 16px;
+  }
+  .notebook {
+    margin: 18px 0;
+  }
+
+  .studioIndex span {
+    font-size: 14px;
+  }
+  .studioIndex strong {
+    display: block;
+  }
+  .studioIndex svg {
+    display: none;
+  }
+}
+@media (max-width: 367px) {
+  header nav {
+    gap: 9px;
+  }
+  header nav button {
+    font-size: 13px;
+  }
+  .cycle .round {
+    height: 33px;
+  }
+  .entryNav .plain {
+    font-size: 13px;
+  }
+  .oneLook figcaption span {
+    max-width: 39%;
+    overflow-wrap: anywhere;
+  }
+  .oneLook figcaption .objectName {
+    max-width: 57%;
+    font-size: 16px;
+  }
+  .oneLook .plain svg {
+    display: none;
+  }
+}
+
+.readingPair .frame,
+.oneLook .whole {
+  cursor: pointer;
+}
+.readingPair .saveOne {
+  margin: 0;
+}
+.readingPair figcaption .icon:not(.saveOne) {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .readingPair figcaption {
+    grid-template-columns: minmax(0, 1fr) 30px;
+    align-items: center;
+  }
+  .readingPair figcaption .icon {
+    width: 30px;
+    height: 32px;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .readingPair figcaption .saveOne {
+    display: inline-flex;
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .readingPair figcaption span {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .visitBar .inline {
+    gap: 10px;
+  }
+  .visitBar .plain {
+    white-space: normal;
+    font-size: 14px;
+  }
+  .visitBar .inline .plain svg {
+    display: none;
+  }
+  .catalogHead:has(.inline) {
+    align-items: flex-start;
+  }
+  .oneLook .shortActions {
+    justify-content: flex-start;
+  }
+}
+
+#popup:has(#cropResult) {
+  width: min(836px, 94vw);
+}
+.cropStage:has(.cropPreview) {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  justify-items: center;
+}
+.cropPreview {
+  min-width: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.cropPreview canvas {
+  max-width: 100%;
+  max-height: 30svh;
+  margin-bottom: 6px;
+}
+#popup:has(#cropResult) .dial {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr);
+}
+@media (max-width: 620px) {
+  .cropStage:has(.cropPreview) {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .cropPreview canvas {
+    max-height: 17svh;
+    max-width: min(54vw, 220px);
+    margin: 0;
+  }
+  .cropPreview figcaption {
+    display: none;
+  }
+  .cropStage #cropView {
+    max-height: 25svh;
+  }
+}
