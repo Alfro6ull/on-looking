@@ -17,99 +17,67 @@ function paintFavorite(el, k) {
 }
 const museumHref = 'butterflies.html#book';
 const visitNote = (k) => observations[k] || DB[k].observe;
+// Only include pairs for which the second object answers a specific question.
+// Selection in the catalogue remains open, with no assumed relationship.
 const allLinks = [
-  ['wave', 'morpho', '蓝色的深浅', '从浪花旁的一线深蓝，看到蝶翅上突然亮起来的蓝。'],
-  ['wheat', 'shell', '风的形状', '画家用笔触卷起云，螺壳用一间间小室卷出螺旋。'],
-  ['heron', 'silk', '白鹭的藏身处', '同一种鸟，到了衣摆上，和芦苇的距离变了。'],
-  ['bird', 'eye', '羽毛与眼斑', '两种动物身上，都能找到一圈圈像瞳孔的纹路。'],
-  ['lilies', 'pond', '水的深度', '遮住浮叶和鱼，看看还剩下哪些水的线索。'],
-  ['fuji', 'copper', '大山和小山', '让一座山和一块铜占一样大的画幅，观察自己如何判断大小。'],
-  ['pitcher', 'lamp', '窗光与灯光', '一束光照亮头巾，另一束光从玻璃花瓣间透出来。'],
-  ['maple', 'thief', '叶子的方向', '标本纸上的叶片和布面上的卷枝，都能让视线拐个弯。'],
-  ['fern', 'scallop', '越走越宽的间隙', '从蕨叶的中轴走到扇贝的壳缘，两侧的线怎样散开？'],
-  ['ginkgo', 'melon', '从叶脉到瓜棱', '试着顺着叶面与器身的起伏，用几根线勾出体积。'],
-  ['pin', 'paua', '会变色的表面', '羽毛的蓝与贝壳的蓝，哪一处更接近绿色？'],
-  ['ink', 'dragon', '两只孔雀', '看看鸟尾如何从一段墨迹变成织物上循环出现的形状。'],
-  ['lotus', 'egrets', '鸟留在花间', '一幅有小鸟，一幅有白鹭。用手遮住花，重新找一次主角。'],
-  ['irisPlate', 'blueIris', '同一朵鸢尾', '从手工着色的版画换到油画，看花瓣的边缘如何改变。'],
-  ['lion', 'monstera', '叶子的空隙', '把林间的透光处和叶片上的孔放在一起看。'],
-  ['atlas', 'phoenix', '轮廓会说话', '沿着角和壶口的转折走一遍，哪一段光看剪影就记得住？'],
-  ['dance', 'bridge', '一条斜线', '从舞蹈教室的地板到雪中的桥，比较两幅画的纵深。'],
-  ['glass', 'grove', '框里的风景', '玻璃的边框和摄影中的圆形边界各留下了什么？'],
-  ['sand', 'bowl', '从中心向外', '看五瓣浅纹和层层花饰怎样把视线从中心推向边缘。'],
-  ['cloud', 'spring', '远处的空气', '一边用灰阶，一边用淡墨。看山和云在哪一处连在一起。'],
-  ['murex', 'fishGold', '小物的棱角', '看壳上的刺与小鱼身上的亮点如何改变外轮廓。'],
-  ['moonBamboo', 'wind', '竹叶与风', '同样是墨竹，月亮的出现让哪些叶子变得格外清楚？'],
-  ['moon', 'calcite', '白色里有什么', '从瓷器的圆肩看到晶体的平面，比较白色里的冷暖变化。'],
-  ['chinaRose', 'roses', '画家与标本纸', '沿着枝条找一次叶片，再看一遍画中的玫瑰。'],
-  ['screen', 'carpet', '金色的作用', '看看花丛和织纹之间的金色怎样改变图案的疏密。'],
-  ['hat', 'sunflowers', '画笔的方向', '对照同一位画家笔下的帽檐和花瓣，看看短笔触往哪走。'],
-  ['turquoise', 'glaze', '两只青碗', '把相近的青色放在一起，看器形和纹路如何分配深浅。'],
-  ['smithsonite', 'grape', '一簇圆形', '一块矿物和葡萄灯罩，都把许多小圆聚成一片。'],
-  ['blueVase', 'porcelain', '枝条怎样转弯', '把方瓶与圆壶并排，比较枝条在转角处的走向。'],
-  ['insects', 'bamboo', '虫子的尺度', '一种画法把小虫摊开给你看，另一种把它们藏在叶间。'],
-  ['ginger', 'pine', '叶子排成的线', '顺着叶子的生长方向，看看宽叶和细针怎样占据纸面。'],
-  ['cup', 'seaJar', '贝壳与器物', '一件保留了壳的弧度，另一件把贝壳画上了器身。'],
-  ['fishScroll', 'horse', '一尾鱼的曲线', '拿眼睛描一遍墨线，再描海马卷起的尾巴。'],
-  ['flying', 'beetle', '身体的两侧', '遮住一边，看你能不能凭另一半猜出完整的轮廓。'],
-  ['sulfur', 'ruby', '透明与浓色', '看最深的阴影和最亮的边缘，颜色在哪里变得最浓？'],
-  ['valley', 'geese', '水边的距离', '从河岸向远方看，找出让视线停下来的第一件东西。'],
-  ['sax', 'honey', '把花叶连起来', '标本的细茎和织物的卷枝，都串起了一连串小形状。'],
-  ['silver', 'galena', '银灰色的轮廓', '同样是银灰，一边更像树梢，一边更像建筑。'],
-  ['ikat', 'deer', '横线与分段', '看布面的条带和印笼的分隔线如何切开图形。'],
-  ['butterflyBox', 'beauty', '图案和表面', '一边是硬质的盒面，一边是衣料的褶皱。边缘怎样改变图案？'],
-];
-const featured = [
   [
     'wave',
-    '浪尖下面，还有一座山',
-    '先看卷起来的巨浪。沿着它的弧线往下走，几条船之间，露出一个白色的三角。那是远处的富士山。',
-    '看看蝶翼上的蓝',
-  ],
-  [
-    'wheat',
-    '麦田里，风往哪儿吹？',
-    '从金黄色的麦田向上看。山脊、云团和柏树都在转弯，画家用一笔笔短线，把看不见的风留在了画里。',
-    '看看螺壳里的旋涡',
+    'fuji',
+    '同一座山，两种尺度',
+    '北斋在一幅画里让富士山占满画面，在另一幅里让它缩进浪下的空隙。先找山尖，再看画框留下了多少天空。',
   ],
   [
     'heron',
-    '白鹭是怎么显出来的？',
-    '先看鸟背和芦苇交接的地方。芦叶在这里停住了，鸟背的白就显出来了。',
-    '找找衣摆上的白鹭',
+    'silk',
+    '白鹭从纸上到了衣摆上',
+    '把鸟背和芦苇的交界放大。白鹭的形状在版画和衣料上各靠哪一块底色显出来？',
   ],
   [
-    'bird',
-    '你看见了几只眼睛？',
-    '先找到孔雀真正的眼睛，再去数尾羽上的圆斑。那些圆斑里也有明暗不同的几层颜色。',
-    '看看蝶翅上的眼斑',
+    'irisPlate',
+    'blueIris',
+    '同一朵鸢尾的边缘',
+    '沿着花瓣边缘走一遍，看着色版画里的细线和油画里的色块各自怎样收住花瓣。',
   ],
   [
-    'lilies',
-    '没有岸，怎么看出是水？',
-    '这片水占满了画面。沿着几片浮叶之间的蓝紫色走一趟，看看哪里像水面，哪里又像倒影。',
-    '去看画鱼的人怎样画水',
+    'moonBamboo',
+    'wind',
+    '竹叶如何暗示风向',
+    '找三片相邻的竹叶。叶尖是否朝向同一边？再看两张画怎样安排枝条的倾斜。',
   ],
   [
-    'fuji',
-    '富士山占了多少天空？',
-    '把视线从山顶放到左下方。那道缓坡走得很远。周围的短云纹，让山的轮廓显得更完整。',
-    '把山和一块铜放在一起',
+    'chinaRose',
+    'roses',
+    '枝上的花，瓶中的花',
+    '标本纸保留了分枝，画家让花朵互相遮挡。找找第一处看不见茎、却能猜到枝条走向的地方。',
+  ],
+  ['ink', 'dragon', '孔雀尾羽如何变成纹样', '沿画上的尾羽描一根长线，再在织物上找重复出现的同形尾羽。'],
+  [
+    'thief',
+    'honey',
+    '同一位设计师的两种卷枝',
+    '莫里斯在两块花布上都用卷枝连接花朵。找相同的一朵花再次出现的位置，看看枝条是怎样接上的。',
   ],
   [
-    'pitcher',
-    '窗户里的光落在哪里？',
-    '左侧的窗户只开了一点。看头巾上的白，顺着它往下走，到了肩头就变成了蓝灰。',
-    '和亮着的台灯对照',
-  ],
-  [
-    'maple',
-    '一片叶有几个尖角？',
-    '先沿着叶缘数一圈，再看几片叶子之间漏出的白。你能在空白里找到相似的尖角吗？',
-    '看看织物上的枝叶',
+    'blueVase',
+    'porcelain',
+    '青花如何绕过器身',
+    '在方瓶上看枝条怎样经过转角，在圆壶上看它怎样消失在弧面后面。',
   ],
 ];
-
+// Keep the first eight shared URLs stable while letting new lessons stand alone.
+const featured = [
+  'wave',
+  'wheat',
+  'heron',
+  'bird',
+  'lilies',
+  'fuji',
+  'pitcher',
+  'maple',
+  'morpho',
+  'thief',
+];
+let featureIndex = 0;
 const shorts = {
   wave: '葛饰北斋把富士山放在船与浪之间。这张木版画出自《富岳三十六景》。近处白浪翻起的形状，和远处的雪顶相互呼应。',
   fuji: '同样画富士山，北斋这次让山体占据大片画面。山顶的细线、斜坡上的色块与横向的云，给了这幅木版画不同的方向。',
@@ -217,8 +185,8 @@ function exhibitionBar(pair = false, start = '') {
     ['depart', '自由探索'],
   ];
   const activeTab = start ? 2 : pair ? 1 : 0;
-  const number = start ? departureIds.indexOf(start) : issue;
-  const total = start ? departureIds.length : issues.length;
+  const number = start ? departureIds.indexOf(start) : pair ? issue : featureIndex;
+  const total = start ? departureIds.length : pair ? issues.length : featured.length;
   const prev = pair ? 'prev' : start ? 'stepDeparture' : 'soloPrev';
   const next = pair ? 'next' : start ? 'stepDeparture' : 'soloNext';
   return `<div class="visitBar"><div class="modesExplore">${modes.map(([act, label], i) => btn(act, label, '', i === 2 ? start || 'shell' : '', 'editionTab', `aria-pressed="${activeTab === i}"`)).join('')}</div>
@@ -237,22 +205,10 @@ function itemImage(k) {
   return `<figure>${frame(k, close, 'read')}<figcaption>${btn('read', d.title, '', k, 'objectName')}<span>${d.sub}</span>${ib('zoom', '放大与取色 · ' + d.title, 'zoom', k)}${favorite(k, true)}</figcaption>${color}</figure>`;
 }
 function showOne() {
-  const [k, h, t, invite] = featured[issue],
-    d = DB[k],
-    other = DB[issues[issue].ids[1]];
-  markSeen(k);
-  document.title = h + ' · 观物';
-  main.innerHTML =
-    exhibitionBar() +
-    `<div class="oneLook">
- <figure><button class="whole" data-act="read" data-id="${k}" aria-label="读《${d.title}》的藏品百科"><img src="${d.src}" alt="${d.title}"></button>
- <figcaption>${btn('read', d.title, '', k, 'objectName')}<span>${d.sub}</span>${btn('zoom', '放大', 'zoom', k, 'plain')}</figcaption></figure>
- <section><h1>${h}</h1><p>${t}</p>
- <div class="shortActions">${btn('read', '读藏品百科', 'right', k, 'action') + favorite(k)}</div>
- <button class="sideLook" data-act="duet"><img alt="" src="${other.thumb}"><div><small>对照看　·　${other.title}</small><strong>${invite}</strong></div>${icon('right')}</button></section></div>${returnInvitation()}${departureStrip()}`;
+  showCourse(featured[featureIndex], true);
 }
 function singleStep(n) {
-  issue = (issue + n + issues.length) % issues.length;
+  featureIndex = (featureIndex + n + featured.length) % featured.length;
   showPage('discover');
 }
 function favoriteMemo(k) {
@@ -297,7 +253,7 @@ function showCatalog() {
   document.title = '藏品百科 · 观物';
   main.innerHTML = `<div class="catalogHead"><h1>藏品百科</h1><label class="search">${icon('zoom')}<input id="query" type="search" placeholder="名称、作者、学名或馆藏号" value="${esc(query)}" aria-label="搜索藏品百科"></label></div>
  <div class="catRow"><div class="catList">${categories.map((c) => btn('filter', c, '', c, 'catButton', `aria-pressed="${filter === c}"`)).join('')}</div><div id="total" aria-live="polite"></div></div>
- <div class="catalogTips"><span>点图读百科，也可以选两件对照。 ${btn('shuffle', '随机对照', 'shuffle', '', 'plain')}</span>${filter === '动物' ? link(museumHref, '蝴蝶标本档案 ↗') : ''}</div>
+ <div class="catalogTips"><span>点图读百科。 ${btn('shuffle', '随机读一件', 'shuffle', '', 'plain')}</span>${filter === '动物' ? link(museumHref, '蝴蝶标本档案 ↗') : ''}</div>
  <div class="entryGrid" id="grid"></div><div id="extra"></div><div class="inline">${btn('rights', '图像来源与许可', 'arrow', '', 'plain')}</div><div id="shelf" hidden></div>`;
   $('#query').oninput = (e) => {
     query = e.target.value;
@@ -305,6 +261,13 @@ function showCatalog() {
     drawCatalog();
   };
   drawCatalog();
+}
+function relatedReading(k) {
+  const pair = related(k);
+  if (!pair) return '';
+  const [u, v, label, reason] = pair,
+    other = k === u ? v : u;
+  return `<details class="optionalPair"><summary>延伸阅读 · ${label}</summary> <section class="cross"><button data-act="read" data-id="${other}"><img src="${DB[other].thumb}" alt="${DB[other].title}"></button><div><small>关联藏品　/　${DB[other].title}</small><h2>${label}</h2><p>${reason}</p></div><div class="crossActions">${btn('entryDuet', '并排看', 'right', other, 'action line') + btn('read', '读它的百科', '', other, 'plain')}</div></section></details>`;
 }
 function readEntry() {
   const k = readingKey,
@@ -330,22 +293,20 @@ function readEntry() {
     ['收藏机构', d.origin],
     ['馆藏号', d.number],
   ];
-  const [u, v, label, reason] = related(k),
-    other = k === u ? v : u;
   markSeen(k);
   document.title = d.title + ' · 藏品百科 · 观物';
   main.innerHTML = `<div class="entryNav"><div>${btn('go', '藏品百科', 'left', 'catalog', 'plain')}<span>/</span>${btn('entryCategory', d.cat, '', d.cat, 'plain')}</div><div>${btn('stepRead', '上一篇', 'left', '-1', 'plain') + btn('stepRead', '下一篇', 'right', '1', 'plain')}</div></div>
- <div class="reader"><figure><button class="whole" data-act="zoom" data-id="${k}" aria-label="放大《${d.title}》与取色"><img src="${d.src}" alt="${d.title}"></button><figcaption>${btn('zoom', '放大与取色', 'zoom', k, 'plain')}${btn('createFrom', '用它创作', 'arrow', k, 'plain')}</figcaption></figure>
+ <div class="reader"><figure><button class="whole" data-act="zoom" data-id="${k}" aria-label="放大《${d.title}》与取色"><img src="${d.src}" alt="${d.title}"></button><figcaption>${btn('zoom', '放大与取色', 'zoom', k, 'plain')}${btn('sketch', '画小稿', 'note', k, 'plain') + btn('cutFrom', '手裁', '', k, 'plain') + btn('createFrom', '设计练习', 'arrow', k, 'plain')}</figcaption></figure>
  <article><h1>${d.title}</h1>
  ${shorts[k] ? `<p class="entryIntro">${shorts[k]}</p>` : ''}
  <dl>${lines
    .filter((x) => x[1])
    .map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`)
    .join('')}</dl>
- <details class="recordSource"><summary>原题、来源与图像许可 · CC0</summary><p>${esc(d.sourceTitle)}</p><p>${esc(d.credit)}</p><div class="inline">${link(d.url, '馆方记录 ↗') + link(d.original, '原始图像 ↗') + link(d.proof, '影像标识 ↗') + link(d.policy, '开放说明 ↗') + link(d.licenseURL, d.license + ' ↗')}</div></details>
+ <details class="recordSource"><summary>原题、来源与图像许可 · CC0</summary><p>${esc(d.sourceTitle)}</p><p>${esc(d.credit)}</p><p>中文短题、简介和观察提示由观物用 AI 辅助编写。馆方原文见下方链接。</p><div class="inline">${link(d.url, '馆方记录 ↗') + link(d.original, '原始图像 ↗') + link(d.proof, '影像标识 ↗') + link(d.policy, '开放说明 ↗') + link(d.licenseURL, d.license + ' ↗')}</div></details>
  <section class="closeRead"><h2>看哪里</h2><p>${visitNote(k)}</p></section>
- <div class="shortActions">${favorite(k)}${btn('writeEntry', '记一笔', 'note', k, 'plain')}${d.hall ? `<a href="${museumHref}?id=${d.hall}" target="_blank" rel="noopener">标本档案 ↗</a><a href="butterflies.html#gallery?id=${d.hall}" target="_blank" rel="noopener">看标本展厅 ↗</a>` : ''}</div>${entryDeparture(k)}</article></div>
- <section class="cross"><button data-act="read" data-id="${other}"><img src="${DB[other].thumb}" alt="${DB[other].title}"></button><div><small>关联藏品　/　${DB[other].title}</small><h2>${label}</h2><p>${reason}</p></div><div class="crossActions">${btn('entryDuet', '并排看', 'right', other, 'action line') + btn('read', '读它的百科', '', other, 'plain')}</div></section>`;
+ <div class="shortActions">${favorite(k)}${btn('writeEntry', '记一笔', 'note', k, 'plain')}${d.hall ? `<a href="${museumHref}?id=${d.hall}" target="_blank" rel="noopener">标本档案 ↗</a><a href="butterflies.html#gallery?id=${d.hall}" target="_blank" rel="noopener">看标本展厅 ↗</a>` : ''}</div>${lessonEntry(k)}${entryDeparture(k)}</article></div>
+ ${relatedReading(k)}`;
 }
 const basketKey = 'butterfly-museum-specimen-basket-v1';
 function basketSize() {
@@ -390,8 +351,9 @@ function showFavorites() {
 }
 function showCreate() {
   document.title = '创作室 · 观物';
-  main.innerHTML = `<div class="catalogHead"><h1>创作室</h1><div class="inline">${btn('go', '我的作品', 'book', 'works', 'plain')}${work().layers.length ? btn('go', '继续拼贴', 'right', 'board', 'plain') : ''}${btn('blankDesk', '新建拼贴', 'plus', '', 'action')}</div></div>
- <div class="introCreate">点开一件示范，换成自己的素材，或复制整件再改。</div>
+  main.innerHTML = `<div class="catalogHead"><h1>创作室</h1><div class="inline">${btn('go', '我的作品', 'book', 'works', 'plain')}${work().layers.length ? btn('go', '继续编辑', 'right', 'board', 'plain') : ''}</div></div>
+ ${creativeChoices()}<h2 class="studyHeading">八种设计手法</h2>
+ <div class="introCreate">可以换上自己的素材，也可以复制整件示范再改。</div>
  <div class="studioIndex">${methodsList
    .map((id) => {
      const m = methods[id];
@@ -411,11 +373,17 @@ Object.assign(actions, {
     showPage(view);
   },
   solo: () => {
+    if (view === 'show' && !custom && !issues[issue].ids.includes(featured[featureIndex]))
+      featureIndex = featured.indexOf(issues[issue].ids[0]);
     custom = null;
     notesOpen = false;
     showPage('discover');
   },
   duet: () => {
+    if (view === 'discover') {
+      const pair = issues.findIndex((x) => x.ids.includes(featured[featureIndex]));
+      if (pair >= 0) issue = pair;
+    }
     custom = null;
     matchPair = null;
     notesOpen = false;
@@ -509,6 +477,10 @@ Object.assign(actions, {
 for (const [k, r] of Object.entries(DB))
   indexText[k] +=
     ' ' +
-    [shorts[k], r.hall ? ['蝴蝶', r.hall, ...Object.values(r.archive)].join(' ') : '']
+    [
+      shorts[k],
+      hasLesson(k) ? lessons[k].topic + ' ' + lessons[k].title : '',
+      r.hall ? ['蝴蝶', r.hall, ...Object.values(r.archive)].join(' ') : '',
+    ]
       .join(' ')
       .toLowerCase();

@@ -22,6 +22,7 @@ function commit(rebuild = true) {
   save();
   if (view === 'board') {
     if (rebuild) boardTools();
+    else updatePracticeLink();
     renderDesk();
   }
 }
@@ -68,6 +69,7 @@ function textLayout(t) {
   return { rows, size, h: rows.length * 1.42 * size };
 }
 function ph(t) {
+  if (['drawing', 'grain', 'scrap'].includes(t.type)) return t.hRatio * t.w;
   if (t.type === 'exercise') return (t.w * 800) / 1080;
   if (t.type === 'image') return t.w / ((ratio(t.k) * t.rect[2]) / t.rect[3]);
   if (t.type === 'palette') return t.w * (t.hRatio ?? 0.95 / t.colors.length);
@@ -174,6 +176,7 @@ function paintItem(c, t, preview = false) {
   c.translate(t.x, t.y);
   c.rotate((t.deg * Math.PI) / 180);
   c.translate(-w / 2, -h / 2);
+  if (['drawing', 'grain', 'scrap'].includes(t.type)) practiceRoom.paintLayer(c, t, w, h, preview);
   if (t.type === 'exercise') {
     c.scale(w / 1080, h / 800);
     renderExperiment(t.detail, t.level, c);
@@ -321,6 +324,20 @@ function grabDesk(e) {
       let t = saved.board[j],
         [u, v] = local(t, x, y);
       if (Math.abs(u) <= t.w / 2 + 2 * scale && Math.abs(v) <= ph(t) / 2 + 2 * scale) {
+        // Picking through transparent corners should select the piece underneath.
+        // The paper texture itself remains available in the layers list.
+        if (t.type === 'grain') continue;
+        if (t.type === 'scrap') {
+          const path = new Path2D();
+          for (const [n, [a, b]] of t.path.entries()) path[n ? 'lineTo' : 'moveTo'](a * t.w, b * ph(t));
+          path.closePath();
+          const ctx = el.getContext('2d');
+          ctx.save();
+          ctx.resetTransform();
+          const inside = ctx.isPointInPath(path, u + t.w / 2, v + ph(t) / 2);
+          ctx.restore();
+          if (!inside) continue;
+        }
         i = j;
         break;
       }
@@ -398,6 +415,11 @@ function showBoard() {
   boardTools();
   renderDesk();
 }
+function updatePracticeLink() {
+  const strip = $('.workStrip');
+  strip.querySelector('[data-act=resumePractice]')?.remove();
+  strip.insertAdjacentHTML('afterbegin', practiceRoom.resumeButton(work()));
+}
 function boardTools() {
   const t = getSelected(),
     n = saved.board.length,
@@ -405,6 +427,7 @@ function boardTools() {
   $('#empty').hidden = !!n;
   $('[data-act="download"]').disabled = !n;
   $('.deskFoot').textContent = saveMessage();
+  updatePracticeLink();
   $('#tools').innerHTML =
     `<div class="toolrow">${ib('undo', '撤销', 'undo', '', 'icon', disabled(!past.length))}${ib('redo', '重做', 'redo', '', 'icon', disabled(!future.length))}<span></span>${ib('duplicate', '复制一层', 'copy', '', 'icon', disabled(!t))}${ib('raise', '移到最上层', 'up', '', 'icon', disabled(!t || selected === n - 1))}${ib('lower', '移到最下层', 'back', '', 'icon', disabled(!t || !selected))}${ib('remove', '移除所选层', 'remove', '', 'icon', disabled(!t))}</div>
  ${

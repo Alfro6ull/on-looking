@@ -114,7 +114,7 @@ def reading(browser, url, width, height, deep, out):
     icon = p.locator('link[rel=icon]').get_attribute('href')
     assert 'guan.svg' in icon or icon.startswith('data:image/svg+xml')
     assert js("""ids.length===80 && ids.every(k=>shorts[k] && visitNote(k) &&
-            allLinks.filter(([a,b])=>a===k||b===k).length===1)""")
+            allLinks.filter(([a,b])=>a===k||b===k).length<=1)""")
     assert js("new Set(ids.map(k=>DB[k].cat)).size===7")
     if deep:
         js('''()=>{for(const k of ids){
@@ -123,17 +123,21 @@ def reading(browser, url, width, height, deep, out):
             if(!document.querySelector('.entryIntro')||document.querySelector('.reader h1').textContent!==DB[k].title
                ||document.documentElement.scrollWidth>innerWidth+1)throw Error('Broken entry '+k)
         } showOne()}''')
-    assert js("featured.every(([k],i)=>issues[i].ids[0]===k)")
-    for i in range(8):
+    assert js("featured.length===10 && lessonIds.every(k=>featured.includes(k)) && issues.length===8")
+    for i in range(10):
+        key = js("featured[featureIndex]")
+        assert js('featureIndex') == i
+        assert p.locator('.classroom').get_attribute('data-focus') == key
         click('duet')
         p.wait_for_function("document.querySelectorAll('.readingPair .loaded').length===2")
-        assert js('issue') == i
-        assert p.locator('.readingPair .frame').first.get_attribute('data-id') == js('featured[issue][0]')
+        assert js('issue') == (i if i < 8 else [0,7][i-8])
+        assert p.locator('.readingPair .frame').nth(int(i>=8)).get_attribute('data-id') == key
         snap('pair'+str(i))
         click('solo')
-        assert js('issue') == i
+        assert js('featureIndex') == i
         snap('single'+str(i))
         click('soloNext')
+    assert js('featureIndex===0')
     click('home')
     click('visit','catalog')
     assert p.locator('#grid article').count()==80
@@ -289,7 +293,7 @@ def reading(browser, url, width, height, deep, out):
         snap('whitePair')
     assert not errors, errors
     ctx.close()
-    print('PASS eight themes, reading, notes, pairing, and safe collage destinations',width,flush=True)
+    print('PASS ten lessons, eight themes, reading, notes, pairing, and safe collage destinations',width,flush=True)
 
 
 

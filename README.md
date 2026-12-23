@@ -4,13 +4,22 @@
 
 [先看一件](https://alfro6ull.github.io/on-looking/) · [对照看](https://alfro6ull.github.io/on-looking/#exhibit?n=1) · [自由探索](https://alfro6ull.github.io/on-looking/#explore?piece=shell) · [藏品百科](https://alfro6ull.github.io/on-looking/#catalog) · [创作室](https://alfro6ull.github.io/on-looking/#create) · [我的手帐](https://alfro6ull.github.io/on-looking/#favorites)
 
-先在北斋的[《神奈川冲浪里》](https://alfro6ull.github.io/on-looking/#entry?piece=wave)找一找富士山。沿白浪往下看，几条船之间藏着一个白色三角。再切到「对照看」，比较白浪和深色翅脉怎样衬出两种蓝。
+亮处的头巾、灰墙、暗处的头巾，哪一个最暗？在[维米尔的画里](https://alfro6ull.github.io/on-looking/#lesson?piece=pitcher)点三个地方，去掉颜色，再用三档灰画一张小稿。
+
+### 从一件藏品学看画
+
+首页从北斋的[《神奈川冲浪里》](https://alfro6ull.github.io/on-looking/#lesson?piece=wave)开始。沿浪下的空隙看富士山。可以直接切换图解、在画外做一次取景练习或记下观察。首页箭头浏览全部 10 课，下方「审美基础」可以按主题筛选。
+
+- **明暗与色彩**涵盖维米尔的明度、[莫奈的色彩冷暖](https://alfro6ull.github.io/on-looking/#lesson?piece=lilies)和[闪蝶的结构色与对称](https://alfro6ull.github.io/on-looking/#lesson?piece=morpho)。可在画面上点击取样。灰度取站内原图局部的 RGB 加权值，仅用于观察数字图像。
+- **构图与空间**从浪下的负形、白鹭的轮廓、富士山的渐变和孔雀的视觉重心入手。
+- **形状与节奏**可以标出[莫里斯花布](https://alfro6ull.github.io/on-looking/#lesson?piece=thief)的重复位置、看梵高的笔触、把一片枫叶变成剪影。
+- 每课把藏品记录、知识参考和图像许可列在「作品、知识来源与图解说明」。看图解读、示意和练习由观物使用 AI 辅助编写。课堂笔记保存原图、问题和回到课程的入口。
 
 ### 逛展和查资料
 
-- 八个主题都能在单件和双图之间切换。同一组可以看两处局部、再看第三件，或者留下自己的观察。也可以从[莫奈的睡莲与明代的游鱼](https://alfro6ull.github.io/on-looking/#exhibit?n=5)开始。
-- 藏品百科收录 27 件绘画、18 件工艺、12 件动物类藏品、8 件植物标本、7 件矿物、5 件织物和 3 件摄影。点开[铁线蕨](https://alfro6ull.github.io/on-looking/#entry?piece=fern)或[自然铜](https://alfro6ull.github.io/on-looking/#entry?piece=copper)，可以读简介、核对来源与图像许可、看关联藏品。每件都有可分享的网址。
-- 按名称、作者、学名、材料或馆藏号查找，选两件并排看，或试试随机对照。从「动物」可以查蝴蝶标本档案。两件蝴蝶藏品可以直接在百科阅读，另有 375 份档案可通过搜索找到，沿用各自的许可和使用范围。
+- 「对照看」保留八个可选主题，可以分看两处局部、再看第三件，或者留下自己的观察。也可以从[莫奈的睡莲与明代的游鱼](https://alfro6ull.github.io/on-looking/#exhibit?n=5)开始。
+- 藏品百科收录 27 件绘画、18 件工艺、12 件动物类藏品、8 件植物标本、7 件矿物、5 件织物和 3 件摄影。点开[铁线蕨](https://alfro6ull.github.io/on-looking/#entry?piece=fern)或[自然铜](https://alfro6ull.github.io/on-looking/#entry?piece=copper)，可以读简介、核对来源与图像许可、看局部。每件都有可分享的网址。八组延伸阅读会单独说明两件藏品的关联。
+- 按名称、作者、学名、材料或馆藏号查找，在筛选结果里随机读一件，也可以自己选两件并排看。自由组合时，未编写专门解读的组合只分别介绍两件藏品。从「动物」可以查蝴蝶标本档案。两件蝴蝶藏品可以直接在百科阅读，另有 375 份档案可通过搜索找到，沿用各自的许可和使用范围。
 - 点「放大与取色」，可以拖动、缩放、框选或取 1 至 6 个颜色。键盘聚焦画布后用方向键移动光标，回车或空格取色。可以从最后一色找三件近色藏品，分享链接包含两处色值与位置。
 - 色彩索引取自每张站内图像展览范围的 48 × 32 个像素。排序以 OKLab 距离为主，结合相邻样点，降低连到画面边缘的平坦区域及大块纯色的权重。它不能精确分割主体。屏幕色值受拍摄和图像编码影响。
 
@@ -25,7 +34,12 @@
 
 ### 从一处观察开始创作
 
-「创作室」里可以新建拼贴，或打开八组创作示范。点「看第三件」可以先看图，再打开提示与题名。点「带去创作」进入试做。每组都有可编辑示范、对照版本、图层拆解和三条随试做参数变化的跨领域练习。
+- [明度小稿](https://alfro6ull.github.io/on-looking/#sketch?piece=pitcher)可以从 80 件藏品中选一件作为参照，用深色、中灰、留白三支笔画大块明暗。可隐藏淡稿、看原图、撤销、下载不含底图的 PNG。
+- [手裁拼贴](https://alfro6ull.github.io/on-looking/#cutout)可以选米白纤维、牛皮纸、靛蓝纸。用手指或鼠标圈出轮廓，移动、旋转、缩放、复制和调整层次。可从任意主站藏品的百科直接点「手裁」。竖版导出为 1350 × 1518 PNG。个人照片在当前页面临时处理，含个人照片时只支持 PNG。
+- 从「我的作品」可以继续画小稿或继续手裁，保存新版本会保留原作。手裁分层保存后也可在横向画板编辑。混入其他图层或布局超出竖版范围后，请在画板继续编辑。切换参照会在本页保留各自的草稿，刷新前请主动保存。
+- 自由画板可以组合图片、文字与色卡。
+
+创作室另有八组设计示范。点「看第三件」可以先看图，再打开提示与题名。点「带去创作」进入试做。每组都有可编辑示范、对照版本、图层拆解和三条随试做参数变化的跨领域练习。
 
 | 入口 | 可以改变什么 | 可以保留什么 |
 | --- | --- | --- |
@@ -38,7 +52,7 @@
 | [入夜](https://alfro6ull.github.io/on-looking/#studio?piece=lamp&method=light&mode=demo&n=7) | 右侧光窗的面积 | 两边的取景和左侧光窗 |
 | [回枝](https://alfro6ull.github.io/on-looking/#studio?piece=maple&method=turn&mode=demo&n=8) | 中间叶片的转角 | 三个圆窗的位置和取景 |
 
-80 件藏品都能从百科点「用它创作」。八种手法可以切换。取色多于三点时，书封先用最后三色。示范中的纸色和字色由编辑选定。面积和间距用于新构图，不代表藏品本身的统计分布。
+80 件藏品都能从百科点「设计练习」。八种手法可以切换。取色多于三点时，书封先用最后三色。示范中的纸色和字色由编辑选定。面积和间距用于新构图，不代表藏品本身的统计分布。
 
 - 试试在《潮汐》的「自由试做」把间距调为 1 ∶ 3 ∶ 5。打开「找联想」，按这三个数字给诗句留空、安排快门或布置灯位。
 - 点「沿用这次间距」，对照铁线蕨的原稿和新排法。可单独决定是否带上题字、字色。选「沿用并试做」会新建独立试做，原稿保留。用色比例可将三种份数分别指给目标图中的颜色。要长期留存这次试做，可以存为作品。
@@ -68,10 +82,12 @@
 
 更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。更新蝴蝶标本专题数据后用 `python3 tools/index-special.py` 重建跨馆文字索引，加 `--check` 可校验。
 
-在安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器环境里复验创作流程。命令使用上面的本地服务。用 `--reading-only` 单独验证展览、百科、取景、拼贴和手帐。完整检查还包括八组示范和对照、换图撤销、快照复用以及 2400 × 1650 PNG 和来源清单。深度测试用空白上下文构造旧版画板并检查百科全量入口和跨标签编辑。可用 `--out` 将截图和导出存到仓库外。
+`check-lessons.py` 验证单件课程、取样、笔记、手绘、套索、导出、续作和自由组合。在安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器环境里复验创作流程。命令使用上面的本地服务。用 `--reading-only` 单独验证展览、百科、取景、拼贴和手帐。完整检查还包括八组示范和对照、换图撤销、快照复用以及 2400 × 1650 PNG 和来源清单。深度测试用空白上下文构造旧版画板并检查百科全量入口和跨标签编辑。可用 `--out` 将截图和导出存到仓库外。
 
 ```sh
-python3 tools/check-explore.py --base http://127.0.0.1:8000/\npython3 tools/check-looking.py --base http://127.0.0.1:8000/ --deep
+python3 tools/check-lessons.py --base http://127.0.0.1:8000/
+python3 tools/check-explore.py --base http://127.0.0.1:8000/
+python3 tools/check-looking.py --base http://127.0.0.1:8000/ --deep
 python3 tools/check-looking.py --base http://127.0.0.1:8000/ --engine webkit --size 320x680
 ```
 

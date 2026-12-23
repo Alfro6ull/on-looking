@@ -194,7 +194,8 @@ function showPage(next = 'show', top = true) {
   ro.disconnect();
   if (typeof boardObserver !== 'undefined') boardObserver.disconnect();
   const section =
-    ['board', 'studio', 'create'].includes(view) || (view === 'explore' && exploration.practice)
+    ['board', 'studio', 'create', 'sketch', 'cutout'].includes(view) ||
+    (view === 'explore' && exploration.practice)
       ? 'create'
       : ['works', 'records', 'favorites', 'revisit'].includes(view)
         ? 'favorites'
@@ -210,6 +211,8 @@ function showPage(next = 'show', top = true) {
     (view === 'catalog' ? '藏品百科' : view === 'board' ? '拼贴画板' : active().title) +
     ' · 观物 On Looking';
   if (view === 'discover') showOne();
+  else if (view === 'lesson') showCourse(lessonKey);
+  else if (view === 'sketch' || view === 'cutout') practiceRoom.show(view, sketchKey);
   else if (view === 'explore') showExploration();
   else if (view === 'entry') readEntry();
   else if (view === 'favorites') showFavorites();
@@ -245,11 +248,10 @@ function compareTwo(a, b, m = null) {
   showPage();
   manual = [];
 }
-function randomPair() {
-  let opts = ids.filter((k) => !active().ids.includes(k)),
-    a = opts[Math.floor(Math.random() * opts.length)],
-    rest = opts.filter((k) => DB[k].cat !== DB[a].cat);
-  compareTwo(a, rest[Math.floor(Math.random() * rest.length)]);
+function randomEntry() {
+  const group = matches();
+  if (!group.length) return toast('清空筛选后再试试');
+  actions.read(group[Math.floor(Math.random() * group.length)]);
 }
 Object.assign(actions, {
   go: (id) => {
@@ -263,9 +265,10 @@ Object.assign(actions, {
     custom = null;
     notesOpen = false;
     issue = 0;
+    featureIndex = 0;
     showPage('discover');
   },
-  shuffle: randomPair,
+  shuffle: randomEntry,
   prev: () => nextIssue(-1),
   next: () => nextIssue(1),
   again: () => {

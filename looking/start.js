@@ -221,7 +221,9 @@ function storeRoute(replace = false) {
     if (filter !== '全部') args.set('type', filter);
     if (query) args.set('q', query);
   }
-  if (view === 'discover') args.set('n', issue + 1);
+  if (view === 'discover') args.set('n', featureIndex + 1);
+  if (view === 'lesson') args.set('piece', lessonKey);
+  if (view === 'sketch') args.set('piece', sketchKey);
   if (view === 'explore') storeExploration(args);
   if (view === 'entry') args.set('piece', readingKey);
   if (view === 'observe') args.set('n', issue + 1);
@@ -290,9 +292,13 @@ function restoreRoute() {
     custom = [a, b];
     matchPair = readMatch(p, custom);
   }
+  if (name === 'lesson') lessonKey = hasLesson(p.get('piece')) ? p.get('piece') : 'pitcher';
+  if (name === 'sketch') sketchKey = ids.includes(p.get('piece')) ? p.get('piece') : 'pitcher';
   if (name === 'explore') restoreExploration(p, state);
   if (name === 'entry') readingKey = ids.includes(p.get('piece')) ? p.get('piece') : 'wave';
-  if (name === 'exhibit' || name === 'discover' || name === 'observe' || !name)
+  if (name === 'discover' || !name)
+    featureIndex = cut((parseInt(p.get('n'), 10) || 1) - 1, 0, featured.length - 1);
+  if (name === 'exhibit' || name === 'observe')
     issue = cut((parseInt(p.get('n'), 10) || 1) - 1, 0, issues.length - 1);
   if (name === 'catalog') {
     filter = categories.includes(p.get('type')) ? p.get('type') : '全部';
@@ -308,6 +314,9 @@ function restoreRoute() {
       : [
             'discover',
             'explore',
+            'lesson',
+            'sketch',
+            'cutout',
             'entry',
             'favorites',
             'create',
