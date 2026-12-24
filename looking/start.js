@@ -138,7 +138,7 @@ async function findHue() {
   if (!history.state?.candidates) history.pushState({ ...history.state, candidates: true }, '');
   modal(
     '以色寻物',
-    `<p class="findHue"><span style="background:${p.hex}"></span><code>${p.hex}</code>来自${DB[k].title}</p><p class="muted">从其余 ${candidates.length} 件里挑出三处近色，尽量避开大片纯色背景。点图并排看。</p><div style="margin-top:16px">${hits.map((r, i) => `<button class="hueResult" data-act="match" data-id="${i}"><canvas width="304" height="190"></canvas><div><b>${DB[r.k].title}</b><div class="selectedHex"><span style="background:${r.hex}"></span><code>${r.hex}</code></div></div>${icon('right')}</button>`).join('')}</div>`
+    `<p class="findHue"><span style="background:${p.hex}"></span><code>${p.hex}</code>来自${DB[k].title}</p><p class="muted">从其余 ${candidates.length} 件里挑出三处近色，尽量避开大片纯色背景。点图阅读藏品百科。</p><div style="margin-top:16px">${hits.map((r, i) => `<button class="hueResult" data-act="match" data-id="${i}"><canvas width="304" height="190"></canvas><div><b>${DB[r.k].title}</b><div class="selectedHex"><span style="background:${r.hex}"></span><code>${r.hex}</code></div></div>${icon('right')}</button>`).join('')}</div>`
   );
   $$('.hueResult canvas').forEach((c, i) => {
     let t = hits[i],
@@ -146,124 +146,76 @@ async function findHue() {
     paint(c.getContext('2d'), t.k, rect, 0, 0, c.width, c.height, thumbs[i]);
   });
 }
-function match(id) {
-  let r = hits[id],
-    k = lens.k,
-    p = lens.picks.at(-1);
-  let m = {
-    local: true,
-    [k]: { hex: p.hex, fr: [p.x, p.y, Math.min(0.34, DB[k].fr[2] * 0.66)] },
-    [r.k]: r,
-  };
-  popup.close();
-  viewer.close();
-  compareTwo(k, r.k, m);
-}
 Object.assign(actions, {
   findHue,
-  match,
-  moreContext: () => {
-    matchPair.local = !matchPair.local;
-    showPair();
-    storeRoute(true);
+  match: (id) => {
+    const item = hits[id];
+    if (!item) return;
+    popup.close();
+    viewer.close();
+    actions.read(item.k);
   },
 });
 
-// The URL is shareable. Selection, scroll position and the viewer live only
-// in history.state, so private notes and the board never enter a link.
+// Private notes and viewer selections live only in the current history entry.
 history.scrollRestoration = 'manual';
 function rememberPage() {
   if (routing || history.state?.preview) return;
-  const state = {
-    ...privateRoute(),
-    study: view === 'studio' ? (history.state?.study ?? null) : null,
-    fromShow: history.state?.fromShow,
-    previousNote: history.state?.previousNote,
-    y: scrollY,
-    manual: view === 'catalog' ? manual : [],
-    notes: view === 'show' && $('#notes')?.hidden === false,
-  };
-  if (view === 'show' && !custom) sessionSet('.exhibition.' + issue, { y: state.y, notes: state.notes });
-  // Preserve the position when it changes. Avoid redundant writes to
-  // WebKit's rate-limited history, especially on long creative sessions.
-  const prior = history.state;
-  if (
-    (prior?.y || 0) === state.y &&
-    !!prior?.notes === state.notes &&
-    (prior?.study ?? null) === state.study &&
-    (prior?.work ?? null) === state.work &&
-    (prior?.entry ?? null) === state.entry &&
-    same(prior?.manual || [], state.manual)
-  )
-    return;
-  history.replaceState(state, '');
+  if ((history.state?.y || 0) !== scrollY) history.replaceState({ ...history.state, y: scrollY }, '');
+}
+function routeState(y = 0) {
+  return { y, entry: view === 'revisit' ? revisitId : null };
 }
 function storeRoute(replace = false) {
   const args = new URLSearchParams();
-  let page = view;
-  if (view === 'show') {
-    if (custom) {
-      page = 'pair';
-      args.set('left', custom[0]);
-      args.set('right', custom[1]);
-      if (matchPair) {
-        for (const [i, k] of custom.entries()) {
-          const { hex, fr } = matchPair[k];
-          args.set('spot' + i, [hex.slice(1), ...fr.slice(0, 2).map((v) => v.toFixed(8))].join(','));
-        }
-        if (!matchPair.local) args.set('wide', '1');
-      }
-    } else {
-      page = 'exhibit';
-      args.set('n', issue + 1);
-    }
-  } else if (view === 'catalog') {
+  if (view === 'catalog') {
     if (filter !== '全部') args.set('type', filter);
     if (query) args.set('q', query);
   }
-  if (view === 'discover') args.set('n', featureIndex + 1);
-  if (view === 'lesson') args.set('piece', lessonKey);
-  if (view === 'sketch') args.set('piece', sketchKey);
-  if (view === 'explore') storeExploration(args);
   if (view === 'entry') args.set('piece', readingKey);
-  if (view === 'observe') args.set('n', issue + 1);
-  if (view === 'studio') {
-    args.set('piece', studioKey);
-    args.set('method', methodId);
-    if (draft.mode !== 'try') args.set('mode', draft.mode);
-    if (studioOrigin !== null) args.set('n', studioOrigin + 1);
-  }
-  const hash = '#' + page + (args.size ? '?' + args : '');
-  const state = {
-    ...privateRoute(),
-    manual: view === 'catalog' ? manual : [],
-    notes: view === 'show' && notesOpen,
-    y: replace ? scrollY : 0,
-  };
-  if (replace && location.hash === hash && same(history.state, state)) return;
-  if (
-    replace ||
-    location.hash !== hash ||
-    history.state?.preview ||
-    history.state?.study !== state.study ||
-    history.state?.previousNote !== state.previousNote ||
-    history.state?.work !== state.work ||
-    history.state?.entry !== state.entry
-  )
-    history[replace || history.state?.preview ? 'replaceState' : 'pushState'](state, '', hash);
+  const hash = '#' + view + (args.size ? '?' + args : '');
+  const state = routeState(replace ? scrollY : 0);
+  const preview = history.state?.preview;
+  if (location.hash === hash && !preview && history.state?.entry === state.entry) return;
+  history[replace || preview ? 'replaceState' : 'pushState'](state, '', hash);
 }
-function readMatch(p, pair) {
-  const result = { local: p.get('wide') !== '1' };
-  for (const [i, k] of pair.entries()) {
-    const [hex, x, y] = (p.get('spot' + i) || '').split(',');
-    if (!/^[0-9a-f]{6}$/i.test(hex) || ![x, y].every((t) => t && Number(t) >= 0 && Number(t) <= 1))
-      return null;
-    result[k] = {
-      hex: '#' + hex.toUpperCase(),
-      fr: [Number(x), Number(y), Math.min(0.34, DB[k].fr[2] * (i ? 0.72 : 0.66))],
-    };
+// Retired links that identify a particular object still lead to that object.
+const oldFeatures = [
+  'wave',
+  'wheat',
+  'heron',
+  'bird',
+  'lilies',
+  'fuji',
+  'pitcher',
+  'maple',
+  'morpho',
+  'thief',
+];
+function resolvePage(name, p, state) {
+  if (name === 'catalog' || !name) {
+    filter = categories.includes(p.get('type')) ? p.get('type') : '全部';
+    query = (p.get('q') || '').slice(0, 150);
+    return 'catalog';
   }
-  return result;
+  if (name === 'revisit') {
+    revisitId = state.entry;
+    return saved.notes[revisitId]?.k ? 'revisit' : 'records';
+  }
+  if (name === 'board' || name === 'works') return hasArchive() ? 'works' : 'favorites';
+  if (name === 'records' || name === 'favorites') return name;
+  let piece;
+  if (['entry', 'lesson', 'sketch', 'studio', 'explore'].includes(name)) piece = p.get('piece');
+  else if (name === 'pair') piece = p.get('left');
+  else if (['observe', 'exhibit', 'discover'].includes(name) && p.has('n'))
+    piece = oldFeatures[Number(p.get('n')) - 1];
+  if (ids.includes(piece)) {
+    readingKey = piece;
+    return 'entry';
+  }
+  filter = '全部';
+  query = '';
+  return 'catalog';
 }
 function restoreRoute() {
   const [name, params] = location.hash.slice(1).split('?'),
@@ -283,55 +235,18 @@ function restoreRoute() {
       return;
     }
   }
+  const next = resolvePage(name, p, state);
+  const redirect = name && next !== name;
   routing = true;
-  notesOpen = !!state.notes;
-  custom = null;
-  matchPair = null;
-  const [a, b] = [p.get('left'), p.get('right')];
-  if (name === 'pair' && a !== b && ids.includes(a) && ids.includes(b)) {
-    custom = [a, b];
-    matchPair = readMatch(p, custom);
+  try {
+    showPage(next);
+  } finally {
+    routing = false;
   }
-  if (name === 'lesson') lessonKey = hasLesson(p.get('piece')) ? p.get('piece') : 'pitcher';
-  if (name === 'sketch') sketchKey = ids.includes(p.get('piece')) ? p.get('piece') : 'pitcher';
-  if (name === 'explore') restoreExploration(p, state);
-  if (name === 'entry') readingKey = ids.includes(p.get('piece')) ? p.get('piece') : 'wave';
-  if (name === 'discover' || !name)
-    featureIndex = cut((parseInt(p.get('n'), 10) || 1) - 1, 0, featured.length - 1);
-  if (name === 'exhibit' || name === 'observe')
-    issue = cut((parseInt(p.get('n'), 10) || 1) - 1, 0, issues.length - 1);
-  if (name === 'catalog') {
-    filter = categories.includes(p.get('type')) ? p.get('type') : '全部';
-    query = (p.get('q') || '').slice(0, 150);
-    manual = (state.manual || []).filter((k) => ids.includes(k)).slice(0, 2);
+  if (redirect) {
+    storeRoute(true);
+    return;
   }
-  if (state.work && name === 'board') activateWork(state.work);
-  if (name === 'studio') restoreStudio(p);
-  if (name === 'revisit') revisitId = state.entry;
-  showPage(
-    !name
-      ? 'discover'
-      : [
-            'discover',
-            'explore',
-            'lesson',
-            'sketch',
-            'cutout',
-            'entry',
-            'favorites',
-            'create',
-            'catalog',
-            'board',
-            'works',
-            'records',
-            'revisit',
-            'observe',
-            'studio',
-          ].includes(name)
-        ? name
-        : 'show'
-  );
-  routing = false;
   if (state.y) window.scrollTo(0, state.y);
   if (state.preview && ids.includes(state.preview.k)) {
     const { k, rect, mode, picks } = state.preview;
@@ -343,14 +258,6 @@ function restoreRoute() {
       })
       .catch(loadError);
   }
-}
-function privateRoute() {
-  return {
-    study: view === 'studio' ? studyId : null,
-    work: view === 'board' ? workId : null,
-    entry: view === 'revisit' ? revisitId : null,
-    previousNote: view === 'explore' ? earlierId : null,
-  };
 }
 startLibrary()
   .catch((err) => {

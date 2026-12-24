@@ -39,7 +39,7 @@ def build(path):
     if not (path.resolve().parent / 'butterflies.html').is_file():
         html = html.replace('butterflies.html', MUSEUM)
     path.write_text(html, encoding='utf-8')
-    print('Offline exhibition:', path)
+    print('Offline catalogue:', path)
 
 
 if __name__ == '__main__':

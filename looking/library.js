@@ -1,5 +1,5 @@
 'use strict';
-// A revision is a complete library. Only an active tab knows which work is open.
+// Keep the same data format for notes, favorites and earlier works.
 // The v1 keys remain intact, including when migration cannot finish.
 const storeName = 'onlooking.library.v2',
   copyState = (v) => JSON.parse(JSON.stringify(v)),
@@ -7,32 +7,17 @@ const storeName = 'onlooking.library.v2',
 function newLayerId() {
   return Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');
 }
-function sessionGet(k, alt = null) {
-  try {
-    return JSON.parse(sessionStorage.getItem(storeName + k)) ?? alt;
-  } catch {
-    return alt;
-  }
-}
-function sessionSet(k, v) {
-  try {
-    sessionStorage.setItem(storeName + k, JSON.stringify(v));
-  } catch {}
-}
 const uniqueKey = () => newLayerId();
 const blankTitle = '我的拼贴';
 function emptyWork(title = blankTitle, id = uniqueKey()) {
   return { id, title, layers: [], paper: '#fffefb', credits: [], updated: Date.now(), created: Date.now() };
 }
-const worksHistory = new Map();
-let workId = sessionGet('.focus', 'first'),
-  storeDB = null,
+let storeDB = null,
   writing = false,
   dirty = false,
   lastSaved,
   saved,
   syncLater = false;
-const work = () => saved.works[workId];
 const liveWorks = () =>
   Object.values(saved.works)
     .filter((x) => !x.removed)
@@ -45,47 +30,6 @@ function listedWorks() {
 function install(data) {
   saved = data;
   saved.favorites ??= {};
-  const initial = saved.works.first;
-  if (initial && !initial.version && !initial.layers.length && initial.title === '我的灵感板')
-    initial.title = blankTitle;
-  if (!work() || work().removed) {
-    workId = liveWorks()[0]?.id || 'first';
-    if (!work() || work().removed) {
-      workId = uniqueKey();
-      saved.works[workId] = emptyWork(blankTitle, workId);
-    }
-  }
-  sessionSet('.focus', workId);
-  Object.defineProperty(saved, 'board', {
-    configurable: true,
-    get() {
-      return work().layers;
-    },
-    set(layers) {
-      work().layers = layers;
-    },
-  });
-}
-function activateWork(id) {
-  if (!saved.works[id] || saved.works[id].removed) return false;
-  if (workId !== id) {
-    worksHistory.set(workId, { past, future, selected });
-    workId = id;
-    sessionSet('.focus', id);
-    ({ past, future, selected } = worksHistory.get(id) || { past: [], future: [], selected: -1 });
-    dragPiece = rangeStart = null;
-  }
-  return true;
-}
-function refreshSharedBoard(uid) {
-  const t = $('#thought');
-  if (t && view === 'show' && document.activeElement !== t)
-    t.value = saved.drafts[active().ids.join('-')] || '';
-  selected = saved.board.findIndex((l) => l.uid === uid);
-  past = [];
-  future = [];
-  dragPiece = rangeStart = null;
-  if (view === 'board') showBoard();
 }
 function openDB(name) {
   return new Promise((resolve) => {
@@ -171,13 +115,6 @@ function storageStatus(ok) {
   persistOK = ok;
   const bar = $('#saveNotice');
   if (bar) bar.hidden = ok;
-  if ($('.deskFoot')) $('.deskFoot').textContent = saveMessage();
-}
-function saveMessage() {
-  return (
-    (persistOK ? '自动保存在本机浏览器。' : '未能保存，请在关闭前导出。') +
-    '可导出 2400 × 1650 像素的 PNG 和本稿来源。'
-  );
 }
 async function startLibrary() {
   const [oldDB, db] = await Promise.all([openDB(storageKey), openDB(storeName)]);
@@ -221,9 +158,7 @@ async function startLibrary() {
     }
   }
   if (!storeDB) initial = importLegacy(initial, old);
-  const requested = sessionGet('.focus');
   install(initial);
-  if (!requested && listedWorks().length && !work().layers.length) activateWork(listedWorks()[0].id);
   lastSaved = copyState(saved);
   storageStatus(cache(saved) || !!storeDB);
 }
@@ -257,15 +192,10 @@ function mergeLayers(before, mine, other, conflict) {
 }
 function reconcile(other) {
   const conflict = () => toast('另一个标签页同时修改了这一项，两份修改都已保留。');
-  const uid = getSelected()?.uid,
-    oldID = workId;
-  let changed = false;
   for (const [id, r] of Object.entries(other.works)) {
     const b = lastSaved.works[id],
       l = saved.works[id];
     if (same(b, r) || same(l, r)) continue;
-    worksHistory.delete(id);
-    if (id === workId) changed = true;
     if (!l || !b || same(l, b)) saved.works[id] = copyState(r);
     else {
       const layers = mergeLayers(b.layers, l.layers, r.layers, conflict);
@@ -316,11 +246,8 @@ function reconcile(other) {
   if (refreshPins) refreshFavorites();
   saved.legacy = Math.max(saved.legacy, other.legacy);
   install(saved);
-  if (changed || workId !== oldID) refreshSharedBoard(uid);
   if (view === 'works' || view === 'records') renderShelfPage();
   if (view === 'favorites' && !refreshPins) showFavorites();
-  const field = $('#thought');
-  if (field && field !== document.activeElement) field.value = saved.drafts[active().ids.join('-')] || '';
 }
 function commitLibrary(remote) {
   const newer = currentVersion(readCache(), remote);
@@ -376,7 +303,7 @@ function flushLibrary() {
 }
 async function syncOtherTab() {
   if (!saved) return;
-  if (writing || dirty || dragPiece || rangeStart || popup.open) {
+  if (writing || dirty || popup.open) {
     syncLater = true;
     return;
   }
@@ -386,7 +313,7 @@ async function syncOtherTab() {
     try {
       incoming = currentVersion(incoming, await fromDB(storeDB));
     } catch {}
-  if (writing || dirty || dragPiece || rangeStart || popup.open) {
+  if (writing || dirty || popup.open) {
     syncLater = true;
     return;
   }

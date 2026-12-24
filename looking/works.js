@@ -1,8 +1,4 @@
 'use strict';
-function touchWork(w) {
-  w.updated = Date.now();
-  w.version = (w.version || 0) + 1;
-}
 const when = (ms) =>
   new Date(ms).toLocaleString('zh-CN', {
     year: 'numeric',
@@ -57,69 +53,55 @@ async function renderProof(c, doc, small = false) {
   const ctx = c.getContext('2d');
   ctx.scale(c.width / BW, c.height / BH);
   ctx.imageSmoothingQuality = 'high';
-  paintBoard(ctx, false, scale, doc, small);
+  paintBoard(ctx, doc, small);
   c.dataset.ready = 'yes';
 }
-// Only the main navigation follows the most recent save. Direct links and
-// the three notebook tabs always open the exact destination requested.
+// Never open an old composition before the user asks to see it.
 function recentShelf() {
   const pin = saved.favorites[favoriteKeys()[0]] || 0;
-  const note = allNotes()[0]?.time || 0,
-    art = listedWorks()[0]?.updated || 0;
-  if (note && note >= Math.max(pin, art)) return 'records';
-  return art > pin ? 'works' : 'favorites';
+  const note = allNotes()[0]?.time || 0;
+  return note && note >= pin ? 'records' : 'favorites';
+}
+function hasArchive() {
+  return !!(listedWorks().length || Object.values(saved.works).some((w) => w.removed));
 }
 function libraryNav(tab) {
   const rows = [
     ['favorites', '收藏', favoriteKeys().length + basketSize()],
     ['records', '观察笔记', allNotes().length],
-    ['works', '我的作品', listedWorks().length],
+    ...(hasArchive() ? [['works', '旧作品', listedWorks().length]] : []),
   ];
   return `<div class="notebook"><h1>我的手帐</h1><div class="inline">${btn('backup', '导出 JSON', 'save', '', 'plain')}</div></div><div class="workNav">${rows.map(([k, n, total]) => btn('go', n + (total ? `<span class="itemCount">${total}</span>` : ''), '', k, 'sectionLink', k === tab ? 'aria-current="page"' : '')).join('')}</div>`;
 }
 function openWork(id) {
-  const previous = workId;
-  if (!activateWork(id)) return toast('这份作品在最近删除中');
-  if (view === 'board' && previous !== id)
-    history.replaceState({ ...history.state, y: scrollY, work: previous }, '');
-  showPage('board');
-}
-function makeWork(title, source) {
-  const d = emptyWork(title);
-  if (source) {
-    d.paper = source.paper;
-    d.layers = copyState(source.layers).map((t) => {
-      delete t.book;
-      return { ...t, uid: newLayerId() };
-    });
-    d.credits = copyState(source.credits);
-    if (source.lesson) d.lesson = source.lesson;
-    if (source.study) d.study = copyState(source.study);
-  }
-  saved.works[d.id] = d;
-  save();
-  openWork(d.id);
-  return d;
-}
-function editName(id) {
-  const old = saved.works[id];
+  const doc = saved.works[id];
+  if (!doc || doc.removed) return;
+  if (popup.open) popup.close();
+  const keys = boardKeys(doc);
   modal(
-    old ? '作品改名' : '新建作品',
-    `<label class="field">作品名称<input maxlength="48" id="workInput" type="text" value="${esc(old?.title || '未命名作品 ' + (listedWorks().length + 1))}"></label><div class="formrow">${btn('closePopup', '取消')}${btn('confirmWork', old ? '保存' : '新建', 'check', id, 'action')}</div>`
+    '旧作品',
+    `<h3>${esc(doc.title)}</h3>
+   ${doc.layers.length ? previewCanvas(doc.title) : '<p>这份作品没有图层。</p>'}
+   <div class="inline">${doc.layers.length ? btn('exportWork', '导出 PNG', 'save', id, 'action') : ''}${btn('workData', '另存原始数据', 'save', id, 'plain')}</div>
+   ${
+     doc.recoveredDrafts
+       ? Object.values(doc.recoveredDrafts)
+           .map((s) => `<p class="recordText">${esc(s)}</p>`)
+           .join('')
+       : ''
+   }
+   ${keys.length ? `<details><summary>图像来源</summary><div class="sourceList">${keys.map(sourceLine).join('')}</div>${btn('workSources', '另存来源清单', 'save', id, 'plain')}</details>` : ''}`
   );
-  $('#workInput').select();
-  $('#workInput').onkeydown = (e) => {
-    if (e.key === 'Enter' && !e.isComposing) actions.confirmWork(id);
-  };
+  if (doc.layers.length) renderProof($('#popup canvas'), doc);
 }
 function cardActions(id, removed) {
   return removed
     ? btn('restoreWork', '恢复', 'undo', id)
-    : `${practiceRoom.resumeButton(saved.works[id])}${btn('workName', '改名', '', id, 'plain')}${btn('copyWork', '复制', 'copy', id, 'plain')}${reuseLink(saved.works[id])}${ib('trashWork', '删除作品', 'remove', id)}`;
+    : btn('openWork', '查看与导出', 'arrow', id, 'plain') + ib('trashWork', '移到最近删除', 'remove', id);
 }
 function workCard(d) {
   return `<article class="workCard"><button class="cover" data-act="${d.removed ? 'restoreWork' : 'openWork'}" data-id="${d.id}">${d.layers.length ? previewCanvas(d.title, 'proof little') : '<span class="emptyWork">空白作品</span>'}<strong>${esc(d.title)}</strong></button>
- <small>${d.id === workId ? '正在编辑 · ' : ''}${when(d.updated)} · ${d.layers.length} 层</small><div class="inline">${cardActions(d.id, d.removed)}</div></article>`;
+ <small>${when(d.updated)} · ${d.layers.length} 层</small><div class="inline">${cardActions(d.id, d.removed)}</div></article>`;
 }
 const artObserver = new IntersectionObserver(
   (items) =>
@@ -136,12 +118,6 @@ const allNotes = () =>
   Object.values(saved.notes)
     .filter((n) => !n.removed)
     .sort((a, b) => b.time - a.time);
-function returnInvitation() {
-  if (custom || sessionGet('.deferRevisit')) return '';
-  const old = allNotes().find((n) => DB[n.k] && Date.now() - n.time >= 7 * 86400000);
-  if (!old) return '';
-  return `<div id="returnInvite" class="inline"><p>还记得上次在哪里停下来吗？</p>${hasLesson(old.reading) ? btn('resumeReading', '回到这一课', 'left', old.reading, 'plain') : old.trail ? btn('fromObservation', '换一件再找找', 'arrow', old.id, 'plain') : btn(isPairNote(old) ? 'visitPair' : 'revisit', isPairNote(old) ? '再看这组' : '再看一次', 'arrow', old.id, 'plain')}${btn('later', '下次再说', '', '', 'plain')}</div>`;
-}
 function saveObservation(info) {
   const id = uniqueKey(),
     n = copyState({ id, time: Date.now(), ...info });
@@ -168,15 +144,20 @@ function recordPreview(n) {
   t.w *= Math.min(1, BH / ph(t));
   return { paper: '#efece6', layers: [{ ...t, x: BW / 2, y: BH / 2, deg: 0 }] };
 }
+function swatches(n) {
+  if (!Array.isArray(n.colors)) return '';
+  const colors = n.colors.filter((c) => /^#[a-f0-9]{6}$/i.test(c)).slice(0, 6);
+  return `<div class="noteColors">${colors.map((hex) => `<span><i style="background:${hex}"></i><code>${hex}</code></span>`).join('')}</div>`;
+}
 function noteCard(n) {
-  return `<article class="entry"><button class="cover" data-act="seeNote" data-id="${n.id}">${previewCanvas(n.title)}</button><div><small>${when(n.time)}${n.doc ? ' · 含当时画面' : ''}</small>
- <h2>${esc(n.title)}</h2>${n.question ? `<span class="muted">${esc(n.question)}</span>` : ''}<p>${esc(n.text || '')}</p>
- <div class="inline">${hasLesson(n.reading) ? btn('resumeReading', '回到这一课', 'left', n.reading, 'action') : n.trail ? btn('fromObservation', '换一件再找找', 'arrow', n.id, 'action') : isPairNote(n) ? btn('visitPair', '再看这组', 'fit', n.id, 'action') : DB[n.k] ? btn('revisit', '重新看', 'fit', n.id, 'action') : ''}${btn('seeNote', '看记录', '', n.id)}${btn('editObservation', '改写', 'note', n.id, 'plain')}${ib('removeNote', '删除观察', 'remove', n.id)}</div></div></article>`;
+  return `<article class="entry"><button class="cover" data-act="seeNote" data-id="${esc(n.id)}">${previewCanvas(n.title)}</button><div><small>${when(n.time)}${n.doc ? ' · 含当时画面' : ''}</small>
+ <h2>${esc(n.title)}</h2>${n.question ? `<span class="muted">${esc(n.question)}</span>` : ''}<p>${esc(n.text || '')}</p>${swatches(n)}
+ <div class="inline">${btn('seeNote', '看记录', '', n.id, 'action')}${ids.includes(n.k) && !isPairNote(n) ? btn('revisit', '重新看', 'fit', n.id, 'plain') : ''}${btn('editObservation', '改写', 'note', n.id, 'plain')}${ib('removeNote', '删除观察', 'remove', n.id)}</div></div></article>`;
 }
 function renderShelfPage() {
   artObserver.disconnect();
   const docs = view === 'works',
-    title = docs ? '我的作品' : '观察笔记',
+    title = docs ? '旧作品' : '观察笔记',
     trash = Object.values(saved.works).filter((v) => v.removed),
     list = allNotes();
   document.title = title + ' · 观物';
@@ -184,10 +165,10 @@ function renderShelfPage() {
     libraryNav(view) +
     notebookInfo() +
     (docs
-      ? `<div class="worksGrid">${listedWorks().map(workCard).join('') || `<div class="blank"><h2>从一张图开始拼贴</h2>${btn('go', '去创作室', 'arrow', 'create', 'action')}</div>`}</div>${trash.length ? `<details class="bin"><summary>最近删除（${trash.length}）</summary><div class="worksGrid">${trash.map(workCard).join('')}</div></details>` : ''}`
+      ? `<p class="archiveInfo">这里保留本机以前保存的作品，可以查看和导出。</p><div class="worksGrid">${listedWorks().map(workCard).join('')}</div>${trash.length ? `<details class="bin"><summary>最近删除（${trash.length}）</summary><div class="worksGrid">${trash.map(workCard).join('')}</div></details>` : ''}`
       : list.length
         ? list.map(noteCard).join('')
-        : `<div class="blank"><h2>留下一处让你停下的细节</h2><p>在藏品百科里点「记一笔」，写下你的发现。</p>${btn('go', '逛藏品百科', 'right', 'catalog', 'action')}</div>`);
+        : `<div class="blank"><h2>还没有观察笔记</h2><p>打开一件藏品，点「记一笔」写下你的发现，也可以放大后保存局部和色值。</p>${btn('go', '打开藏品百科', 'right', 'catalog', 'action')}</div>`);
   $$('.little').forEach((c) => artObserver.observe(c));
   $$('.entry canvas').forEach((c, i) => {
     const d = recordPreview(list[i]);
@@ -196,14 +177,12 @@ function renderShelfPage() {
 }
 function noteDialog(info, done) {
   modal(
-    '保存观察',
-    `<p class="muted">${esc(info.title)} · ${info.reading ? '保存原图和这一课的链接' : info.doc ? '保留一份当时的画面' : '留下此时看到的画面'}</p><textarea id="entryText" rows="3" maxlength="400" placeholder="我注意到……（可以不写）" aria-label="观察短句">${esc(info.text || '')}</textarea>
- ${info.doc && info.k && !info.trail ? '<label class="noteChoice"><input id="includeProof" type="checkbox" checked> 同时保存作品快照</label>' : ''}
- <div class="formrow">${btn('closePopup', '取消')}<button class="action" id="saveEntry">保存观察</button></div>`
+    '记一笔',
+    `<p class="muted">${esc(info.title)} · ${info.colors ? '画面和色值' : same(info.rect, full) ? '全图' : '局部'}</p>${swatches(info)}<textarea id="entryText" rows="3" maxlength="400" placeholder="我注意到……（可以不写）" aria-label="观察短句">${esc(info.text || '')}</textarea>
+ <div class="formrow">${btn('closePopup', '取消')}<button class="action" id="saveEntry">保存笔记</button></div>`
   );
   $('#saveEntry').onclick = () => {
     const text = $('#entryText').value.trim();
-    if ($('#includeProof') && !$('#includeProof').checked) delete info.doc;
     const n = saveObservation({ ...info, text });
     popup.close();
     if (done) done(n);
@@ -217,10 +196,13 @@ function seeNote(id) {
   modal(
     '观察笔记',
     `<h3>${esc(n.title)}</h3><small>${when(n.time)}</small>${d ? previewCanvas(n.title) : ''}
- <p class="recordText">${esc(n.text)}</p><div class="inline">
- ${n.doc ? btn('restoreSnapshot', '用快照新建', 'copy', id) : ''}${n.work && saved.works[n.work] && !saved.works[n.work].removed ? btn('returnWork', '打开原作', 'arrow', n.work) : ''}
+ <p class="recordText">${esc(n.text || '')}</p>${swatches(n)}<div class="inline">
+ ${n.work && saved.works[n.work] && !saved.works[n.work].removed ? btn('openWork', '查看旧作品', 'arrow', n.work) : ''}
  ${d ? btn('exportNote', '导出画面', 'save', id, 'plain') : ''}${btn('noteData', '另存记录', 'save', id, 'plain')}
- ${hasLesson(n.reading) ? btn('resumeReading', '回到这一课', 'left', n.reading, 'plain') : n.trail ? btn('resumeDetail', n.trail.practice ? '继续练习' : '回看这次探索', 'left', id, 'plain') + btn('fromObservation', '换一件再找找', 'arrow', id, 'plain') : n.keys?.length === 2 ? btn('visitPair', '再看这组', '', id, 'plain') : DB[n.k] ? btn('noteSource', '读藏品百科', 'right', n.k, 'plain') : ''}</div>`
+ ${[...new Set([n.k, ...(n.keys || [])])]
+   .filter((k) => ids.includes(k))
+   .map((k) => btn('noteSource', DB[k].title, 'right', k, 'plain'))
+   .join('')}</div>`
   );
   if (d) renderProof($('#popup canvas'), d);
 }
@@ -244,7 +226,7 @@ function revealPast() {
   const n = saved.notes[revisitId];
   const panel = $('#past');
   panel.innerHTML = `<div class="twice">${lookingAgain ? '<section><h3>今天</h3>' + previewCanvas('新取景') + '</section>' : ''}<section><h3>上次 · ${when(n.time)}</h3>${previewCanvas('原取景')}</section></div>
- <p class="recordText">${esc(n.text)}</p><div class="inline">${btn('logAgain', '另记一次', 'note', '', 'action')}${btn('seeNote', '查看旧记录', '', n.id)}</div>`;
+ <p class="recordText">${esc(n.text || '')}</p>${swatches(n)}<div class="inline">${btn('logAgain', '保存新笔记', 'note', '', 'action')}${btn('seeNote', '查看旧记录', '', n.id)}</div>`;
   const arr = $$('canvas', panel);
   renderProof(arr.at(-1), recordPreview(n));
   if (lookingAgain) renderProof(arr[0], recordPreview({ k: n.k, rect: lookingAgain }));
@@ -254,26 +236,13 @@ function jsonFile(value, name) {
   emitFile(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }), name + '.json');
 }
 Object.assign(actions, {
-  later: () => {
-    sessionSet('.deferRevisit', true);
-    $('#returnInvite')?.remove();
-  },
-  workName: (id) => editName(id || workId),
-  workNew: () => editName(''),
   openWork,
-  confirmWork: (id) => {
-    const title = $('#workInput').value.trim();
-    if (!title) return $('#workInput').focus();
-    popup.close();
-    if (!id) return makeWork(title);
-    const d = saved.works[id];
-    d.title = title;
-    touchWork(d);
-    save();
-    if (view === 'works') renderShelfPage();
-    else showBoard();
+  exportWork: (id) => exportBoard(saved.works[id]),
+  workData: (id) => jsonFile(saved.works[id], '观物-旧作品'),
+  workSources: (id) => {
+    const doc = saved.works[id];
+    downloadSources(boardKeys(doc), doc.credits || [], doc.title);
   },
-  copyWork: (id) => makeWork(saved.works[id].title + ' · 副本', saved.works[id]),
   trashWork: (id) =>
     modal(
       '删除这份作品？',
@@ -282,11 +251,6 @@ Object.assign(actions, {
   deleteWork: (id) => {
     popup.close();
     saved.works[id].removed = Date.now();
-    if (!liveWorks().length) {
-      const d = emptyWork();
-      saved.works[d.id] = d;
-    }
-    if (id === workId) activateWork(liveWorks()[0].id);
     save();
     renderShelfPage();
     toast('已移至最近删除，可在页底恢复');
@@ -312,48 +276,10 @@ Object.assign(actions, {
     popup.close();
     return exportBoard(lastExport);
   },
-  logPair: () =>
-    noteDialog({
-      k: active().ids[0],
-      title: active().title,
-      keys: active().ids,
-      question: active().question,
-      rect: $('.readingPair .frame')._rect || full,
-      pairRects: currentPairRects(),
-      freePair: !!custom,
-      match: (custom && matchPair) || null,
-      text: $('#thought')?.value || saved.drafts[active().ids.join('-')] || '',
-    }),
-  logWork: () => {
-    if (!saved.board.length) return toast('先在画板上放一些内容');
-    const t = getSelected()?.k ? getSelected() : saved.board.find((t) => t.k);
-    const layer =
-      getSelected()?.type === 'exercise' ? getSelected() : saved.board.find((t) => t.type === 'exercise');
-    noteDialog({
-      ...(layer ? { trail: safeExploration({ ...layer, practice: true }) } : {}),
-      k: t?.k,
-      title: work().title,
-      rect: t?.rect || full,
-      work: workId,
-      doc: copyState(work()),
-    });
-  },
   seeNote,
   noteSource: (k) => {
     popup.close();
     actions.read(k);
-  },
-  visitPair: (id) => {
-    if (popup.open) popup.close();
-    const { keys, freePair, match } = saved.notes[id];
-    if (freePair) return compareTwo(keys[0], keys[1], match ? copyState(match) : null);
-    const i = issues.findIndex((x) => same(x.ids, keys));
-    if (i >= 0) {
-      issue = i;
-      custom = null;
-      notesOpen = true;
-      showPage();
-    } else compareTwo(...keys);
   },
   editObservation: (id) => {
     const n = saved.notes[id];
@@ -370,8 +296,8 @@ Object.assign(actions, {
   },
   removeNote: (id) =>
     modal(
-      '删除这次观察？',
-      `<p>将移除「${esc(saved.notes[id].title)}」的取景、短句和当时的快照。独立作品保留。</p><div class="formrow">${btn('closePopup', '取消')}${btn('doRemoveNote', '删除观察', '', id, 'action')}</div>`
+      '删除这条笔记？',
+      `<p>这条笔记和其中保存的内容将一起删除。</p><div class="formrow">${btn('closePopup', '取消')}${btn('doRemoveNote', '删除观察', '', id, 'action')}</div>`
     ),
   doRemoveNote: (id) => {
     saved.notes[id] = { id, removed: true };
@@ -379,18 +305,8 @@ Object.assign(actions, {
     popup.close();
     renderShelfPage();
   },
-  returnWork: (id) => {
-    popup.close();
-    openWork(id);
-  },
-  restoreSnapshot: (id) => {
-    const d = saved.notes[id].doc;
-    popup.close();
-    makeWork(d.title + ' · 观察快照', d);
-  },
   exportNote: (id) => {
     const n = saved.notes[id];
-    popup.close();
     return exportBoard({ title: n.title, credits: [], ...recordPreview(n) });
   },
   noteData: (id) => jsonFile(saved.notes[id], '观物-观察笔记'),

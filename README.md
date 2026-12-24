@@ -1,76 +1,19 @@
 # 观物 · On Looking
 
-从一件藏品出发，在自然标本、绘画和工艺之间寻找创作灵感。
+[藏品百科](https://alfro6ull.github.io/on-looking/) · [我的手帐](https://alfro6ull.github.io/on-looking/#favorites)
 
-[先看一件](https://alfro6ull.github.io/on-looking/) · [对照看](https://alfro6ull.github.io/on-looking/#exhibit?n=1) · [自由探索](https://alfro6ull.github.io/on-looking/#explore?piece=shell) · [藏品百科](https://alfro6ull.github.io/on-looking/#catalog) · [创作室](https://alfro6ull.github.io/on-looking/#create) · [我的手帐](https://alfro6ull.github.io/on-looking/#favorites)
+首页收录 80 件藏品，包括 27 件绘画、18 件工艺品、12 件动物类藏品、8 件植物标本、7 件矿物、5 件织物和 3 件摄影。每件都能查到图像、简介、观察提示、馆藏资料和来源。
 
-亮处的头巾、灰墙、暗处的头巾，哪一个最暗？在[维米尔的画里](https://alfro6ull.github.io/on-looking/#lesson?piece=pitcher)点三个地方，去掉颜色，再用三档灰画一张小稿。
-
-### 从一件藏品学看画
-
-首页从北斋的[《神奈川冲浪里》](https://alfro6ull.github.io/on-looking/#lesson?piece=wave)开始。沿浪下的空隙看富士山。可以直接切换图解、在画外做一次取景练习或记下观察。首页箭头浏览全部 10 课，下方「审美基础」可以按主题筛选。
-
-- **明暗与色彩**涵盖维米尔的明度、[莫奈的色彩冷暖](https://alfro6ull.github.io/on-looking/#lesson?piece=lilies)和[闪蝶的结构色与对称](https://alfro6ull.github.io/on-looking/#lesson?piece=morpho)。可在画面上点击取样。灰度取站内原图局部的 RGB 加权值，仅用于观察数字图像。
-- **构图与空间**从浪下的负形、白鹭的轮廓、富士山的渐变和孔雀的视觉重心入手。
-- **形状与节奏**可以标出[莫里斯花布](https://alfro6ull.github.io/on-looking/#lesson?piece=thief)的重复位置、看梵高的笔触、把一片枫叶变成剪影。
-- 每课把藏品记录、知识参考和图像许可列在「作品、知识来源与图解说明」。看图解读、示意和练习由观物使用 AI 辅助编写。课堂笔记保存原图、问题和回到课程的入口。
-
-### 逛展和查资料
-
-- 「对照看」保留八个可选主题，可以分看两处局部、再看第三件，或者留下自己的观察。也可以从[莫奈的睡莲与明代的游鱼](https://alfro6ull.github.io/on-looking/#exhibit?n=5)开始。
-- 藏品百科收录 27 件绘画、18 件工艺、12 件动物类藏品、8 件植物标本、7 件矿物、5 件织物和 3 件摄影。点开[铁线蕨](https://alfro6ull.github.io/on-looking/#entry?piece=fern)或[自然铜](https://alfro6ull.github.io/on-looking/#entry?piece=copper)，可以读简介、核对来源与图像许可、看局部。每件都有可分享的网址。八组延伸阅读会单独说明两件藏品的关联。
-- 按名称、作者、学名、材料或馆藏号查找，在筛选结果里随机读一件，也可以自己选两件并排看。自由组合时，未编写专门解读的组合只分别介绍两件藏品。从「动物」可以查蝴蝶标本档案。两件蝴蝶藏品可以直接在百科阅读，另有 375 份档案可通过搜索找到，沿用各自的许可和使用范围。
-- 点「放大与取色」，可以拖动、缩放、框选或取 1 至 6 个颜色。键盘聚焦画布后用方向键移动光标，回车或空格取色。可以从最后一色找三件近色藏品，分享链接包含两处色值与位置。
-- 色彩索引取自每张站内图像展览范围的 48 × 32 个像素。排序以 OKLab 距离为主，结合相邻样点，降低连到画面边缘的平坦区域及大块纯色的权重。它不能精确分割主体。屏幕色值受拍摄和图像编码影响。
-
-### 自由探索
-
-从[鹦鹉螺](https://alfro6ull.github.io/on-looking/#explore?piece=shell)、[彩窗](https://alfro6ull.github.io/on-looking/#explore?piece=glass)、[自然铜](https://alfro6ull.github.io/on-looking/#explore?piece=copper)、[云下风景](https://alfro6ull.github.io/on-looking/#explore?piece=cloud)、[草莓小偷](https://alfro6ull.github.io/on-looking/#explore?piece=thief)或[铁线蕨](https://alfro6ull.github.io/on-looking/#explore?piece=fern)出发。每件有三处可点的细节。对照、问题与取景由编辑逐组选择。
-
-- 螺壳里，选弧线会遇见梵高画的云，选间隔会看见彩窗边框的黄格，选白光会碰到一只月亮罐。切换局部和全貌，点图放大取色。需要时可以展开提示。
-- 试试[把方格排得越来越疏](https://alfro6ull.github.io/on-looking/#explore?piece=shell&detail=rhythm&mode=try&level=86)。六种小练习分别改变转角、间距、亮面宽度、天际线高度、对称图形的距离或轮廓起伏。对照调整前后，下载当前练习图 SVG，或展开「换个地方试试」带走一道题。练习图是根据观察主题绘制的示意图。
-- 「带着原图去拼贴」会新建一份独立作品，保留练习图形和两张照片的取景。选中练习图层仍能调整参数，照片可分别换图、移动或重新取景。
-- 收藏后可以点「写下原因」。在自由探索中点「记一笔」，可直接保存或写一句观察。再从笔记点「换一件再找找」，先自己找，再按需展开上次的短句。每个问题有一组候选藏品。浏览器本地只用藏品编号记录最近看过的顺序，优先展示尚未看过的候选，选完后从较早看过的开始。分享探索链接不会带出笔记内容。
-
-### 从一处观察开始创作
-
-- [明度小稿](https://alfro6ull.github.io/on-looking/#sketch?piece=pitcher)可以从 80 件藏品中选一件作为参照，用深色、中灰、留白三支笔画大块明暗。可隐藏淡稿、看原图、撤销、下载不含底图的 PNG。
-- [手裁拼贴](https://alfro6ull.github.io/on-looking/#cutout)可以选米白纤维、牛皮纸、靛蓝纸。用手指或鼠标圈出轮廓，移动、旋转、缩放、复制和调整层次。可从任意主站藏品的百科直接点「手裁」。竖版导出为 1350 × 1518 PNG。个人照片在当前页面临时处理，含个人照片时只支持 PNG。
-- 从「我的作品」可以继续画小稿或继续手裁，保存新版本会保留原作。手裁分层保存后也可在横向画板编辑。混入其他图层或布局超出竖版范围后，请在画板继续编辑。切换参照会在本页保留各自的草稿，刷新前请主动保存。
-- 自由画板可以组合图片、文字与色卡。
-
-创作室另有八组设计示范。点「看第三件」可以先看图，再打开提示与题名。点「带去创作」进入试做。每组都有可编辑示范、对照版本、图层拆解和三条随试做参数变化的跨领域练习。
-
-| 入口 | 可以改变什么 | 可以保留什么 |
-| --- | --- | --- |
-| [花间](https://alfro6ull.github.io/on-looking/#studio?piece=lotus&method=frame&mode=demo&n=3) | 两个取景的主角和留白 | 同一幅画、独立取景框 |
-| [青屿](https://alfro6ull.github.io/on-looking/#studio?piece=pin&method=weight&mode=demo&n=1) | 书封色块的面积 | 三种颜色和原始取色点 |
-| [潮汐](https://alfro6ull.github.io/on-looking/#studio?piece=shell&method=rhythm&mode=demo&n=2) | 四格之间的三段留白 | 首尾位置、图宽、取景 |
-| [相望](https://alfro6ull.github.io/on-looking/#studio?piece=bird&method=gaze&mode=demo&n=4) | 两处眼斑在框内的偏移 | 两幅封面的尺寸与间距 |
-| [游白](https://alfro6ull.github.io/on-looking/#studio?piece=lilies&method=space&mode=demo&n=5) | 游鱼的左右位置 | 睡莲的取景和前景尺寸 |
-| [寸山](https://alfro6ull.github.io/on-looking/#studio?piece=fuji&method=scale&mode=demo&n=6) | 富士山与自然铜的相对大小 | 左右图的中心 |
-| [入夜](https://alfro6ull.github.io/on-looking/#studio?piece=lamp&method=light&mode=demo&n=7) | 右侧光窗的面积 | 两边的取景和左侧光窗 |
-| [回枝](https://alfro6ull.github.io/on-looking/#studio?piece=maple&method=turn&mode=demo&n=8) | 中间叶片的转角 | 三个圆窗的位置和取景 |
-
-80 件藏品都能从百科点「设计练习」。八种手法可以切换。取色多于三点时，书封先用最后三色。示范中的纸色和字色由编辑选定。面积和间距用于新构图，不代表藏品本身的统计分布。
-
-- 试试在《潮汐》的「自由试做」把间距调为 1 ∶ 3 ∶ 5。打开「找联想」，按这三个数字给诗句留空、安排快门或布置灯位。
-- 点「沿用这次间距」，对照铁线蕨的原稿和新排法。可单独决定是否带上题字、字色。选「沿用并试做」会新建独立试做，原稿保留。用色比例可将三种份数分别指给目标图中的颜色。要长期留存这次试做，可以存为作品。
-- 从作品页沿用手法会读取保存时的试做，后续改动的画板仍可编辑、复制。缺少完整参数的旧作可以重新选层。用观察快照新建时保留当时的画面和可核对的参数。
-- 「借用」先预览对自己素材的影响，确认后可以一步撤销。拼贴画板也可直接选择已有图层借用。双框会改变两图的裁切和排布，间距只挪动中间两格。
-- 「复制整件」把原版示范另存为独立作品，包含图像、文字、底色及来源。选中图片可以换图和重新取景，色卡可改色、换位与调份数。
-### 我的手帐
-
-- 从主导航进入时，手帐会打开最近保存内容的一栏。收藏、笔记和作品各自独立。旧版标本收藏会在手帐中显示，可直接打开原收藏篮。
-- 用两张图拼贴时，已有作品会先询问是新建还是追加。可将图片、色卡、文字和蝶翼轮廓自由摆放、旋转、复制、撤销，导出 2400 × 1650 像素的 PNG 和本稿来源。
-- [我的作品](https://alfro6ull.github.io/on-looking/#works) 支持改名、复制、删除与恢复。[观察笔记](https://alfro6ull.github.io/on-looking/#records) 保存主动记下的观察。双图笔记保留两张图的取景，可以从「再看这组」回到对照。保存的快照可以独立新建作品。重看时先看原图，再比较两次的取景。
-- 作品保存在本浏览器中。新版首次打开会读取已有单画板并保留旧数据。旧版标签页继续编辑时会保留恢复稿。不同设备、浏览器、网站与本地文件之间不会自动同步。建议另存 PNG 和来源。本机 JSON 备份包含本地作品与观察等私人内容，仅供归档，当前未提供导入界面。
+- 按类别筛选，或搜索题名、作者、学名和馆藏号。搜索「蝴蝶」还能查到 375 份独立的[蝴蝶标本档案](https://alfro6ull.github.io/on-looking/butterflies.html#book)。
+- 打开[《神奈川冲浪里》](https://alfro6ull.github.io/on-looking/#entry?piece=wave)，点图放大，框选局部或采集最多六个颜色。点「用最后一色找藏品」可以按近似颜色继续浏览。
+- 点书签收藏，或把文字、局部和色值存入[观察笔记](https://alfro6ull.github.io/on-looking/#records)。手帐只保存在当前浏览器，不跨设备同步。导出的 JSON 包含个人数据，可供归档，暂不支持导入。
+- 保存过作品的浏览器会在手帐中显示「旧作品」，可以查看和导出 PNG、来源清单或原始数据。旧展览及练习链接会尽量转到相应藏品，其他入口回到百科。
 
 ### 这 80 件图像的来源
 
-[逐图清单](looking/credits.csv)列出了馆藏号、档案、影像地址、许可依据与原始下载文件的 SHA-256。点击藏品百科中的图像，展开「原题、来源与图像许可」可以核对馆方记录。中文短题和观察文字为本站编辑。画面按比例编码为 WebP，展览会取景，近看可查看整张图。
+[逐图清单](looking/credits.csv)列出了馆藏号、档案、影像地址、许可依据与原始下载文件的 SHA-256。点击藏品百科中的图像，展开「原题、来源与图像许可」可以核对馆方记录。中文短题、简介和观察提示由观物用 AI 辅助编写。图像按比例编码为 WebP，点开缩略图即可查看全图。
 
-主站创作素材只收录根据馆方标记及其开放政策按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供的图像，可裁切、调色与再创作。请尊重馆名、商标、肖像等其他权利，建议保留署名和出处。
+主站百科只收录根据馆方标记及其开放政策按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供的图像，可裁切、调色与再创作。请尊重馆名、商标、肖像等其他权利，建议保留署名和出处。
 
 - [大都会艺术博物馆](https://www.metmuseum.org/policies/image-resources)依据开放政策和作品记录的 `isPublicDomain` 核对图像。[克利夫兰艺术博物馆](https://www.clevelandart.org/open-access)核对 `share_license_status`。
 - [史密森学会](https://www.si.edu/openaccess/faq)核对具体影像的 `usage.access`。[通过 GBIF 找到的照片](https://www.gbif.org/faq?question=can-i-use-the-images-i-find-via-gbif-org)逐张核对 `media[].license`。
@@ -82,13 +25,11 @@
 
 更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。更新蝴蝶标本专题数据后用 `python3 tools/index-special.py` 重建跨馆文字索引，加 `--check` 可校验。
 
-`check-lessons.py` 验证单件课程、取样、笔记、手绘、套索、导出、续作和自由组合。在安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器环境里复验创作流程。命令使用上面的本地服务。用 `--reading-only` 单独验证展览、百科、取景、拼贴和手帐。完整检查还包括八组示范和对照、换图撤销、快照复用以及 2400 × 1650 PNG 和来源清单。深度测试用空白上下文构造旧版画板并检查百科全量入口和跨标签编辑。可用 `--out` 将截图和导出存到仓库外。
+安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器里检查百科、收藏、取色、笔记、旧链接和本机数据兼容性。使用上面的本地服务运行以下命令。加 `--quick` 可以快速检查主要浏览流程。
 
 ```sh
-python3 tools/check-lessons.py --base http://127.0.0.1:8000/
-python3 tools/check-explore.py --base http://127.0.0.1:8000/
-python3 tools/check-looking.py --base http://127.0.0.1:8000/ --deep
-python3 tools/check-looking.py --base http://127.0.0.1:8000/ --engine webkit --size 320x680
+python3 tools/check-looking.py --base http://127.0.0.1:8000/
+python3 tools/check-looking.py --base http://127.0.0.1:8000/ --engine webkit --size 390x844
 ```
 
 ## 动物专题 · 蝴蝶标本

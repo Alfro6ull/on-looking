@@ -9,9 +9,6 @@ function pointer(e, c) {
     ((e.clientY - r.top) * c.clientHeight) / r.height,
   ];
 }
-function currentFrame(el) {
-  return el.classList.contains('frame') ? el : el.closest('figure')?.querySelector('.frame');
-}
 function sourceInfo(d) {
   return `<div class="byline">${esc(d.origin)}<br>${esc(d.number)} · ${link(d.licenseURL, d.license)}</div>
  <details><summary>原题与图像来源</summary><p>${esc(d.sourceTitle)}<br>${esc(d.credit)}</p><div class="inline">${link(d.url, '馆藏记录 ↗')}${link(d.original, '原始图像 ↗')}${link(d.proof, '影像标识 ↗')}${link(d.policy, '开放说明 ↗')}</div><p>保留原图比例。取色基于站内 WebP 图像，可能与原文件或实物存在色差。</p></details>`;
@@ -27,7 +24,7 @@ async function openViewer(k, el, r = null, restoring = false) {
   }
   if (!el.isConnected || viewer.open || popup.open || (restoring && history.state?.preview?.k !== k))
     return;
-  const rect = r || currentFrame(el)?._rect || box(k, d.fr, 1.38);
+  const rect = r || full;
   if (!restoring) {
     rememberPage();
     history.pushState({ ...history.state, preview: { k, rect } }, '');
@@ -35,7 +32,7 @@ async function openViewer(k, el, r = null, restoring = false) {
   lens = {
     k,
     base: location.href,
-    original: rect,
+    original: box(k, d.fr, 1.38),
     sel: rect.slice(),
     mode: 'move',
     z: 1,
@@ -47,7 +44,7 @@ async function openViewer(k, el, r = null, restoring = false) {
   viewer.innerHTML = `<div class="lensHead"><div><h2 id="viewTitle">${d.title}</h2><span>${d.sub}</span></div>${ib('closeViewer', '关闭近看', 'close', '', 'icon', 'autofocus')}</div>
  <div class="lensLayout"><div class="field">
  <div class="photoBg"><canvas id="photo" tabindex="0" aria-label="作品细节，可用方向键平移，加减键缩放，框选模式用方向键移动选区，取色模式用方向键移动光标，按回车或空格取色"></canvas></div>
- <div class="zoomBar">${ib('zminus', '缩小', 'minus')}<input type="range" id="range" aria-label="放大倍数" min="1" max="12" step=".01">${ib('zplus', '放大', 'plus')}<output id="multiple" for="range"></output>${btn('fit', '看全图', '', '', 'plain')}${btn('refocus', '展览局部', '', '', 'plain')}</div></div>
+ <div class="zoomBar">${ib('zminus', '缩小', 'minus')}<input type="range" id="range" aria-label="放大倍数" min="1" max="12" step=".01">${ib('zplus', '放大', 'plus')}<output id="multiple" for="range"></output>${btn('fit', '看全图', '', '', 'plain')}${btn('refocus', '看局部', '', '', 'plain')}</div></div>
  <aside class="inspector">
  <div class="tabs tools">${[
    ['move', '移动', 'move'],
@@ -58,7 +55,7 @@ async function openViewer(k, el, r = null, restoring = false) {
    .join('')}</div>
  <p id="hint" class="muted"></p>
  <div id="colorArea" hidden></div><div id="bridge" hidden></div>
- <div class="addTools"><div class="muted destination">收进「${esc(work().title)}」</div>${btn('keepView', '把这部分放进拼贴', 'plus', '', 'action', 'id="take"')}${d.outline ? btn('keepOutline', '收下蝶翼轮廓', '', '', 'action line') : ''}${btn('inspireLens', '用它创作', 'arrow', '', 'action line')}${btn('toDesk', '打开拼贴画板', 'right', '', 'plain')}</div>
+ <div class="addTools">${btn('keepView', '记下这个局部', 'note', '', 'action', 'id="take"')}</div>
  <div class="info">${d.hall ? link('butterflies.html#study?id=' + d.hall + '&photo=1&hall=cabinet', '查看蝶翼细节与配色 ↗') : ''}<h3>${d.material}</h3>${d.year ? `<p>${d.year}</p>` : ''}${sourceInfo(d)}</div>
  </aside></div><div role="status" class="viewerToast"></div>`;
   viewer.showModal();
@@ -181,7 +178,7 @@ function lensMode(mode) {
   l.canvas.style.cursor = mode === 'move' ? 'grab' : 'crosshair';
   $('#hint').textContent =
     mode === 'move'
-      ? '拖动画面，用滑杆放大。收下画面时会略去空白边。'
+      ? '拖动画面或使用滑杆放大。可以把正在看的部分存进观察笔记。'
       : mode === 'crop'
         ? '在图上拖出一个框。拖角点调整大小，拖框内移动选区。'
         : '点图取 1 至 6 色，点色块移除。也可聚焦图像，用方向键移动，按回车取色。';
@@ -195,7 +192,7 @@ function lensMode(mode) {
   $('#bridge').hidden = mode !== 'pickColor';
   if (mode === 'pickColor') colorList();
   $('#take').innerHTML =
-    icon('plus') + { move: '把这部分放进拼贴', crop: '收下选区', pickColor: '收下色卡' }[mode];
+    icon('note') + { move: '记下当前画面', crop: '记下选区', pickColor: '记下色值' }[mode];
   $('#take').disabled = mode === 'pickColor' && !l.picks.length;
   drawViewer();
 }
@@ -382,21 +379,11 @@ function lensEnd(e) {
   if (lens.mode === 'move') lens.canvas.style.cursor = 'grab';
 }
 function keepView() {
-  const l = lens;
-  if (l.mode === 'pickColor') {
-    if (!l.picks.length) return;
-    addPiece({
-      type: 'palette',
-      k: l.k,
-      colors: l.picks.map((p) => p.hex),
-      samples: l.picks.slice(),
-      w: Math.min(490, 88 * l.picks.length),
-    });
-  } else {
-    let rect = l.mode === 'crop' ? l.sel.slice() : visibleRect();
-    addPiece(photo(l.k, rect));
-  }
-  toast('已收进「' + work().title + '」');
+  const { k, mode, sel, picks } = lens;
+  const colors = mode === 'pickColor' ? picks.map((p) => p.hex) : [];
+  if (mode === 'pickColor' && !colors.length) return;
+  const rect = mode === 'crop' ? sel.slice() : visibleRect();
+  noteDialog({ k, title: DB[k].title, rect, ...(colors.length ? { colors } : {}) });
 }
 Object.assign(actions, {
   zoom: (k, el) => openViewer(k, el),
@@ -418,12 +405,114 @@ Object.assign(actions, {
     lensMode('move');
   },
   keepView,
-  keepOutline: () => {
-    addPiece({ type: 'outline', k: lens.k, w: 320 });
-    toast('蝶翼轮廓已收进拼贴画板');
-  },
-  toDesk: () => {
-    viewer.close();
-    showPage('board');
-  },
 });
+
+function firstRect(k, aspect = 1) {
+  if (k === 'shell') return box(k, [0.245, 0.332, 0.162], aspect);
+  return box(k, DB[k].fr, aspect);
+}
+function cropControl(label, key, min, max, value, step = 0.001) {
+  return `<label class="dial">${label}<input type="range" id="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
+}
+// Express all positions in original image coordinates, never in viewport pixels.
+function chooseCrop(k, original, aspect, onAccept) {
+  let rect = original.slice(),
+    drag = null,
+    seq = 0;
+  modal(
+    '调整取景',
+    `<div class="cropStage"><canvas id="cropView" aria-label="点击或拖动取景框，也可用下方滑块调节"></canvas><figure class="cropPreview"><canvas id="cropResult" aria-label="取景预览"></canvas><figcaption>取景预览</figcaption></figure></div>
+ <p class="muted" id="cropMessage" role="status">拖动取景框，也可以轻点想看的地方。</p>
+ ${cropControl('放大倍数', 'zoomCrop', 1, 16, 1, 0.01)}${cropControl('左右', 'panX', 0, 1, 0.5)}${cropControl('上下', 'panY', 0, 1, 0.5)}
+ <div class="formrow"><button class="plain" id="cropReset">重置</button>${btn('closePopup', '取消')}<button id="confirmCrop" class="action">确认取景</button></div>`
+  );
+  const c = $('#cropView'),
+    submit = $('#confirmCrop'),
+    text = $('#cropMessage');
+  const area = () => box(k, [0.5, 0.5, 1], aspect);
+  function draw() {
+    const [x, y, w, h] = rect,
+      ctx = c.getContext('2d'),
+      W = c.width,
+      H = c.height;
+    if (!images[k]?.naturalWidth) return;
+    paint(ctx, k, full, 0, 0, W, H);
+    ctx.fillStyle = 'rgba(10,9,6,.55)';
+    ctx.fillRect(0, 0, W, H);
+    paint(ctx, k, rect, x * W, y * H, w * W, h * H);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = (2 * W) / (c.clientWidth || 400);
+    ctx.strokeRect(x * W, y * H, w * W, h * H);
+    const preview = $('#cropResult');
+    preview.width = Math.round(560 * Math.min(1, aspect));
+    preview.height = Math.round(560 * Math.min(1, 1 / aspect));
+    paint(preview.getContext('2d'), k, rect, 0, 0, preview.width, preview.height);
+    $('#zoomCrop').value = area()[2] / w;
+    $('#panX').value = x + w / 2;
+    $('#panY').value = y + h / 2;
+  }
+  async function change() {
+    submit.disabled = true;
+    const token = ++seq;
+    try {
+      await ready(k);
+    } catch {
+      if (token === seq) {
+        text.textContent = '《' + DB[k].title + '》载入失败，请点重置重试';
+        c.hidden = true;
+        $('#cropResult').hidden = true;
+      }
+      return;
+    }
+    if (!c.isConnected || token !== seq) return;
+    c.hidden = false;
+    $('#cropResult').hidden = false;
+    submit.disabled = false;
+    text.textContent = '拖动或轻点画面移动取景框。';
+    c.width = 1200;
+    c.height = Math.round(1200 / ratio(k));
+    draw();
+  }
+  function move(x, y, w = rect[2]) {
+    rect = box(k, [x, y, w], aspect);
+    draw();
+  }
+  $('#zoomCrop').max = Math.max(16, Math.ceil(area()[2] / rect[2]));
+  $('#zoomCrop').oninput = (e) =>
+    move(rect[0] + rect[2] / 2, rect[1] + rect[3] / 2, area()[2] / +e.target.value);
+  $('#panX').oninput = (e) => move(+e.target.value, rect[1] + rect[3] / 2);
+  $('#panY').oninput = (e) => move(rect[0] + rect[2] / 2, +e.target.value);
+  function point(e) {
+    const a = c.getBoundingClientRect();
+    return [(e.clientX - a.x) / a.width, (e.clientY - a.y) / a.height];
+  }
+  c.onpointerdown = (e) => {
+    if (submit.disabled) return;
+    c.setPointerCapture(e.pointerId);
+    const [x, y] = point(e),
+      dx = x - rect[0] - rect[2] / 2,
+      dy = y - rect[1] - rect[3] / 2;
+    if (Math.abs(dx) > rect[2] / 2 || Math.abs(dy) > rect[3] / 2) {
+      drag = [0, 0];
+      move(x, y);
+    } else drag = [dx, dy];
+  };
+  c.onpointermove = (e) => {
+    if (drag) {
+      const [x, y] = point(e);
+      move(x - drag[0], y - drag[1]);
+    }
+  };
+  c.onpointerup = c.onpointercancel = () => {
+    drag = null;
+  };
+  $('#cropReset').onclick = () => {
+    rect = original.slice();
+    change();
+  };
+  submit.onclick = () => {
+    popup.close();
+    onAccept(k, rect.slice());
+  };
+  change();
+}

@@ -55,14 +55,9 @@ const images = {},
   full = [0, 0, 1, 1],
   storageKey = 'onlooking.desk.v1';
 let routing = false,
-  view = 'show',
-  issue = 0,
-  custom = null,
-  matchPair = null,
+  view = 'catalog',
   query = '',
-  manual = [],
   filter = '全部',
-  notesOpen = false,
   persistOK = true;
 
 let toastId;
@@ -122,10 +117,6 @@ function canvasFit(c, cap = 2) {
   ctx.imageSmoothingQuality = 'high';
   return { ctx, w, h };
 }
-function frame(k, fr, act = 'zoom') {
-  const label = act === 'read' ? `阅读${DB[k].title}百科` : `近看${DB[k].title}，可框选与取色`;
-  return `<button class="frame" data-act="${act}" data-open="${act}" data-id="${k}" data-fr="${fr || DB[k].fr}" aria-label="${label}"><canvas aria-hidden="true"></canvas></button>`;
-}
 const previews = {};
 async function thumbnail(k) {
   let im = previews[k];
@@ -137,93 +128,29 @@ async function thumbnail(k) {
   if (!im.complete || !im.naturalWidth) await im.decode();
   return im;
 }
-async function fillFrame(el) {
-  const k = el.dataset.id;
-  if (!el.isConnected || !el.clientWidth) return;
-  const entire = k === 'silk' && !custom && el.closest('.readingPair');
-  const rect = entire
-    ? full.slice()
-    : box(k, el.dataset.fr.split(',').map(Number), el.clientWidth / el.clientHeight);
-  el._rect = rect;
-  const display = (im) => {
-    if (!el.isConnected || el._rect !== rect) return;
-    const b = canvasFit($('canvas', el));
-    if (!b) return;
-    if (entire) {
-      const w = Math.min(b.w, b.h * ratio(k)),
-        h = w / ratio(k);
-      b.ctx.fillStyle = '#dfddd8';
-      b.ctx.fillRect(0, 0, b.w, b.h);
-      paint(b.ctx, k, rect, (b.w - w) / 2, (b.h - h) / 2, w, h, im);
-    } else paint(b.ctx, k, rect, 0, 0, b.w, b.h, im);
-    el.classList.add('loaded');
-  };
-  try {
-    if (!images[k]?.naturalWidth)
-      thumbnail(k)
-        .then((im) => {
-          if (!el.classList.contains('loaded')) display(im);
-        })
-        .catch(() => {});
-    display(await ready(k));
-  } catch {
-    if (!el.isConnected || el._rect !== rect) return;
-    el.classList.add('retry');
-    el.title = '点按重新加载';
-    el.dataset.act = 'retry';
-  }
-}
-actions.retry = (_, el) => {
-  el.classList.remove('retry');
-  el.dataset.act = el.dataset.open;
-  el.removeAttribute('title');
-  fillFrame(el);
+const pages = {
+  catalog: () => showCatalog(),
+  entry: () => readEntry(),
+  favorites: () => showFavorites(),
+  records: () => renderShelfPage(),
+  works: () => renderShelfPage(),
+  revisit: () => showRevisit(),
 };
-const ro = new ResizeObserver((entries) => entries.forEach((e) => fillFrame(e.target)));
-function frames() {
-  ro.disconnect();
-  $$('.frame', main).forEach((el) => ro.observe(el));
-}
-
-function showPage(next = 'show', top = true) {
-  if (!routing && !(view === 'board' && next === 'board' && history.state?.work !== workId)) rememberPage();
-  view = next;
+function showPage(next = 'catalog', top = true) {
+  if (!routing) rememberPage();
+  view = Object.hasOwn(pages, next) ? next : 'catalog';
+  if (view === 'works' && !hasArchive()) view = 'favorites';
   if (!routing) storeRoute();
   clearTimeout(toastId);
   $('#live').textContent = '';
-  ro.disconnect();
-  if (typeof boardObserver !== 'undefined') boardObserver.disconnect();
-  const section =
-    ['board', 'studio', 'create', 'sketch', 'cutout'].includes(view) ||
-    (view === 'explore' && exploration.practice)
-      ? 'create'
-      : ['works', 'records', 'favorites', 'revisit'].includes(view)
-        ? 'favorites'
-        : ['catalog', 'entry'].includes(view)
-          ? 'catalog'
-          : 'discover';
+  artObserver.disconnect();
+  const section = ['entry', 'catalog'].includes(view) ? 'catalog' : 'favorites';
   for (const el of $$('header nav button')) {
     if (el.dataset.id === section) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
   }
   main.className = 'wrap ' + view;
-  document.title =
-    (view === 'catalog' ? '藏品百科' : view === 'board' ? '拼贴画板' : active().title) +
-    ' · 观物 On Looking';
-  if (view === 'discover') showOne();
-  else if (view === 'lesson') showCourse(lessonKey);
-  else if (view === 'sketch' || view === 'cutout') practiceRoom.show(view, sketchKey);
-  else if (view === 'explore') showExploration();
-  else if (view === 'entry') readEntry();
-  else if (view === 'favorites') showFavorites();
-  else if (view === 'create') showCreate();
-  else if (view === 'show') showPair();
-  else if (view === 'catalog') showCatalog();
-  else if (view === 'board') showBoard();
-  else if (view === 'studio') showStudio();
-  else if (view === 'observe') showObservation();
-  else if (view === 'revisit') showRevisit();
-  else renderShelfPage();
+  pages[view]();
   if (top) {
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
@@ -235,65 +162,16 @@ document.addEventListener('click', (e) => {
   let fn = actions[el.dataset.act];
   if (fn) Promise.resolve(fn(el.dataset.id, el, e)).catch(loadError);
 });
-function nextIssue(step) {
-  if (custom) custom = null;
-  else issue = (issue + step + issues.length) % issues.length;
-  notesOpen = false;
-  showPage();
-}
-function compareTwo(a, b, m = null) {
-  matchPair = m;
-  custom = [a, b];
-  notesOpen = false;
-  showPage();
-  manual = [];
-}
 function randomEntry() {
   const group = matches();
   if (!group.length) return toast('清空筛选后再试试');
   actions.read(group[Math.floor(Math.random() * group.length)]);
 }
 Object.assign(actions, {
-  go: (id) => {
-    if (id === 'show' && view === 'show' && custom) {
-      custom = null;
-      notesOpen = false;
-    }
-    showPage(id);
-  },
-  home: () => {
-    custom = null;
-    notesOpen = false;
-    issue = 0;
-    featureIndex = 0;
-    showPage('discover');
-  },
+  go: (id) => showPage(id),
+  home: () => actions.visit('catalog'),
   shuffle: randomEntry,
-  prev: () => nextIssue(-1),
-  next: () => nextIssue(1),
-  again: () => {
-    custom = null;
-    notesOpen = false;
-    showPage();
-  },
   closePopup: dismissPopup,
-});
-document.addEventListener('keydown', (e) => {
-  if (
-    !saved ||
-    viewer.open ||
-    popup.open ||
-    e.defaultPrevented ||
-    e.target.matches('textarea,input,select') ||
-    e.ctrlKey ||
-    e.metaKey ||
-    e.altKey
-  )
-    return;
-  if (view === 'discover' && ['ArrowLeft', 'ArrowRight'].includes(e.key))
-    return singleStep(e.key === 'ArrowRight' ? 1 : -1);
-  if (view === 'show' && ['ArrowLeft', 'ArrowRight'].includes(e.key))
-    nextIssue(e.key === 'ArrowLeft' ? -1 : 1);
 });
 function dismissPopup() {
   if (history.state?.candidates) history.back();

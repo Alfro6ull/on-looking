@@ -21,51 +21,20 @@ header.wrap .logo {
   padding: 0 0 48px;
 }
 #main.catalog,
-#main.discover,
-#main.show,
-#main.favorites,
-#main.create {
+#main.favorites {
   padding-bottom: 78px;
 }
-:is(
-  .visitBar,
-  .modesExplore,
-  .cycle,
-  .shortActions,
-  .catalogHead,
-  .catRow,
-  .catList,
-  .catalogTips,
-  .cardFoot,
-  .notebook,
-  .entryNav,
-  .entryNav > div,
-  .followPrompt,
-  .deskPath,
-  .objectLine
-) {
+:is(.shortActions, .catalogHead, .catRow, .catList, .cardFoot, .notebook, .entryNav, .entryNav > div) {
   display: flex;
   align-items: center;
   gap: clamp(14px, 1.6vw, 30px);
 }
-:is(
-  .visitBar,
-  .catalogHead,
-  .catRow,
-  .catalogTips,
-  .cardFoot,
-  .notebook,
-  .entryNav,
-  .followPrompt,
-  .deskPath
-) {
+:is(.catalogHead, .catRow, .cardFoot, .notebook, .entryNav) {
   justify-content: space-between;
 }
-.visitBar,
 .entryNav {
   margin: clamp(15px, 1.65vw, 30px) 0;
 }
-.editionTab,
 .catButton {
   font-weight: 500;
   font-size: clamp(17px, 1.36vw, 24px);
@@ -74,37 +43,16 @@ header.wrap .logo {
   color: var(--muted);
   min-height: 42px;
 }
-.editionTab[aria-pressed='true'],
 .catButton[aria-pressed='true'] {
   font-weight: 650;
   border-color: currentColor;
   color: var(--ink);
 }
-.cycle {
-  gap: 12px;
-}
-.cycle i {
-  font: italic clamp(18px, 1.65vw, 31px) var(--latin);
-  margin-right: 10px;
-}
-.cycle .round {
-  height: clamp(38px, 3.1vw, 55px);
-  border-width: 1px;
-  box-shadow: none;
-}
-.cycle .round svg {
-  width: 58%;
-}
-.oneLook,
-.reader,
-.readingPair {
+.reader {
   display: grid;
   gap: clamp(32px, 4.6vw, 80px);
   grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr);
   align-items: center;
-}
-.oneLook section {
-  padding-right: 2.25vw;
 }
 .whole {
   display: block;
@@ -112,24 +60,17 @@ header.wrap .logo {
   background: #eeeae2;
   cursor: zoom-in;
 }
-.oneLook .whole {
-  cursor: pointer;
-}
 .whole img {
   display: block;
   width: 100%;
   max-height: 65svh;
   object-fit: contain;
 }
-.oneLook figure,
-.reader figure,
-.readingPair figure {
+.reader figure {
   min-width: 0;
   align-self: start;
 }
-.oneLook figcaption,
-.reader figcaption,
-.readingPair figcaption {
+.reader figcaption {
   display: flex;
   gap: 0 14px;
   align-items: center;
@@ -138,22 +79,8 @@ header.wrap .logo {
   color: var(--muted);
   flex-wrap: wrap;
 }
-.oneLook figcaption .plain,
-.readingPair .saveOne,
 .reader figcaption .plain:last-child {
   margin-left: auto;
-}
-.readingPair {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(12px, 1.5vw, 30px);
-}
-.readingPair .frame {
-  height: min(51svh, 31vw);
-}
-.readingPair figcaption span,
-.oneLook figcaption span {
-  overflow-wrap: anywhere;
-  min-width: 0;
 }
 .objectName {
   font: bold clamp(20px, 1.7vw, 30px) / 1.38 var(--serif);
@@ -166,23 +93,14 @@ header.wrap .logo {
   width: 0.8em;
   height: 0.8em;
 }
-.oneLook h1,
 .reader h1,
 .notebook h1,
-.catalogHead h1,
-.followPrompt h1 {
+.catalogHead h1 {
   font: 700 clamp(37px, 3.65vw, 74px) / 1.32 var(--serif);
   letter-spacing: 0.025em;
   text-wrap: balance;
 }
-.oneLook h1 {
-  font-size: clamp(38px, 4vw, 72px);
-  line-height: 1.27;
-}
-.oneLook p,
-.reader p,
-.cross p,
-.followPrompt p {
+.reader p {
   font-size: clamp(17px, 1.34vw, 23px);
   line-height: 1.85;
   letter-spacing: 0.012em;
@@ -200,56 +118,12 @@ header.wrap .logo {
 .shortActions .plain {
   font-size: clamp(16px, 1.23vw, 23px);
 }
-.sideLook {
-  margin-top: clamp(25px, 3.65vw, 68px);
-  border-top: 1px solid var(--hair);
-  padding-top: clamp(15px, 1.7vw, 30px);
-  width: 100%;
-  display: flex;
-  gap: 18px;
-  white-space: normal;
-  text-align: left;
-  justify-content: flex-start;
-}
-.sideLook img {
-  width: 23%;
-  aspect-ratio: 1.38;
-  object-fit: cover;
-}
-.sideLook small,
-.cross small,
 .entryCard small,
-.personalHint,
-.catalogTips {
+.personalHint {
   display: block;
   color: var(--muted);
   font-size: clamp(14px, 1.05vw, 19px);
   line-height: 1.65;
-}
-.sideLook strong {
-  font: bold clamp(18px, 1.52vw, 30px) / 1.5 var(--serif);
-  display: block;
-  margin-top: 3px;
-}
-.sideLook > svg {
-  margin-left: auto;
-  flex: none;
-}
-.followPrompt {
-  align-items: baseline;
-  border-top: 1px solid var(--hair);
-  margin-top: 17px;
-  padding-top: 24px;
-  flex-wrap: wrap;
-}
-.followPrompt p {
-  margin-top: 9px;
-}
-.followPrompt h1 {
-  font-size: clamp(28px, 2.55vw, 52px);
-}
-.followPrompt .disclose {
-  font-size: clamp(16px, 1.35vw, 20px);
 }
 .reader {
   align-items: start;
@@ -288,12 +162,10 @@ header.wrap .logo {
   margin-top: 20px;
 }
 .closeRead h2,
-.cross h2,
 .emptyPocket h2 {
   font: 700 clamp(23px, 1.9vw, 36px) / 1.35 var(--serif);
 }
-.closeRead p,
-.cross p {
+.closeRead p {
   margin: 7px 0 0;
 }
 .reader .shortActions {
@@ -304,30 +176,6 @@ header.wrap .logo {
 }
 .entryNav span {
   color: #928a81;
-}
-.cross {
-  margin: 36px 0 0;
-  padding: 25px 0 0;
-  border-top: 1px solid var(--line);
-  display: grid;
-  grid-template-columns: minmax(120px, 16vw) 1fr auto;
-  align-items: center;
-  gap: 2.5vw;
-}
-.cross img {
-  width: 100%;
-  aspect-ratio: 1.6;
-  object-fit: cover;
-}
-.cross h2 {
-  margin: 4px 0;
-}
-.cross p {
-  font-size: clamp(16px, 1.22vw, 21px);
-}
-.crossActions {
-  display: grid;
-  gap: 5px;
 }
 .catalogHead,
 .notebook {
@@ -345,17 +193,52 @@ header.wrap .logo {
   font-style: normal;
   color: var(--muted);
 }
-.catalogTips {
+
+.catalogTools,
+.catalogMeta,
+.noteColors,
+.noteColors span {
   display: flex;
-  gap: 10px;
-  margin: 16px 0 24px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 42px);
 }
-.catalogTips a {
+.catalogTools .plain {
   white-space: nowrap;
 }
-.entryGrid,
-.studioIndex {
+.catalogMeta {
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  font-size: var(--tiny);
+}
+.catalogMeta a,
+.catalogMeta #total {
+  white-space: nowrap;
+}
+#grid {
+  margin: clamp(20px, 2vw, 38px) 0 44px;
+}
+.noteColors {
+  gap: 7px 14px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.noteColors span {
+  gap: 6px;
+}
+.noteColors i {
+  width: 1.5em;
+  height: 1.5em;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+.noteColors code {
+  font-size: 14px;
+}
+.archiveInfo {
+  margin: 20px 0;
+  color: var(--muted);
+}
+.entryGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(26px, 3vw, 48px) clamp(12px, 1.55vw, 29px);
@@ -377,7 +260,28 @@ header.wrap .logo {
   display: block;
   object-fit: cover;
 }
+.memoLine {
+  display: block;
+  max-width: 100%;
+  margin-top: 12px;
+  border-left: 2px solid var(--hair);
+  padding-left: 9px;
+  color: var(--muted);
+  text-align: left;
+  font-size: var(--tiny);
+}
+.memoLine span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.5;
+  max-height: 3em;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .entryCard .objectName {
+  text-wrap: balance;
   font-size: clamp(18px, 1.4vw, 26px);
   overflow-wrap: anywhere;
 }
@@ -392,23 +296,12 @@ header.wrap .logo {
   margin-top: 4px;
   overflow-wrap: anywhere;
 }
-.entryCard [data-act='pick'] {
-  font-size: 14px;
-  min-height: 35px;
-  margin-top: 2px;
-}
 .entryCard .icon {
   width: 35px;
   height: 35px;
 }
 .saveOne[aria-pressed='true'] {
   color: #87412e;
-}
-#popup:has(#itemPicker) {
-  width: min(940px, 94vw);
-}
-#itemPicker {
-  margin-top: 15px;
 }
 #popup .entryCard .objectName {
   font-size: 16px;
@@ -433,29 +326,6 @@ header.wrap .logo {
 .specialRecords span {
   font-size: var(--tiny);
   color: var(--muted);
-}
-.studioIndex button {
-  display: block;
-  text-align: left;
-  min-width: 0;
-  white-space: normal;
-}
-.studioIndex strong {
-  font: 700 clamp(21px, 1.8vw, 32px) / 1.5 var(--serif);
-}
-.studioIndex span {
-  display: block;
-  margin-top: 10px;
-  font-size: var(--tiny);
-}
-.studioIndex svg {
-  float: right;
-  margin-top: 6px;
-}
-.introCreate {
-  font-size: clamp(16px, 1.28vw, 22px);
-  margin: -8px 0 28px;
-  line-height: 1.6;
 }
 .personalHint {
   margin: 18px 0 24px;
@@ -510,38 +380,23 @@ header.wrap .logo {
     font-size: clamp(14px, 4vw, 16px);
   }
 }
-.deskPath {
-  margin: 14px 0;
-}
 #main.entry .whole img {
   height: auto;
   max-height: 68svh;
 }
 @media (max-width: 1050px) {
-  .entryGrid,
-  .studioIndex {
+  .entryGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .oneLook,
   .reader {
     grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
     gap: 3.4vw;
   }
-  .oneLook section {
-    padding-right: 0;
-  }
   header .logo i {
     display: none;
   }
-  .oneLook h1 {
-    font-size: 34px;
-  }
   .reader h1 {
     font-size: 36px;
-  }
-  .readingPair figcaption,
-  .oneLook figcaption {
-    gap: 0 8px;
   }
   .catalogHead .search {
     width: 48%;
@@ -562,37 +417,23 @@ header.wrap .logo {
   header nav button {
     font-size: clamp(13px, 3.75vw, 17px);
   }
-  .oneLook,
   .reader {
     grid-template-columns: 1fr;
     gap: 20px;
   }
-  .oneLook .whole img,
   #main.entry .whole img {
     max-height: 44svh;
   }
-  .oneLook section {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .oneLook .shortActions {
-    margin-top: 12px;
-  }
-  .oneLook h1,
   .reader h1,
   .catalogHead h1,
   .notebook h1 {
     font-size: clamp(29px, 7vw, 38px);
   }
-  .oneLook p,
-  .reader p,
-  .followPrompt p {
+  .reader p {
     font-size: 16px;
     line-height: 1.72;
     margin-top: 8px;
   }
-  .visitBar,
   .entryNav {
     margin: 9px 0;
   }
@@ -602,128 +443,65 @@ header.wrap .logo {
   .entryNav .plain {
     font-size: 14px;
   }
-  .cycle {
-    gap: 7px;
-  }
-  .cycle i {
-    margin-right: 3px;
-  }
-  .editionTab {
-    font-size: 16px;
-  }
-  .readingPair .frame {
-    height: clamp(170px, 49vw, 300px);
-  }
-  .readingPair {
-    gap: 10px;
-  }
-  .readingPair figcaption {
-    padding: 6px 0;
-    display: grid;
-    gap: 4px;
-    align-items: start;
-  }
-  .readingPair figcaption .objectName {
-    font-size: clamp(16px, 4vw, 20px);
-  }
-  .readingPair figcaption span {
-    font-size: 13px;
-  }
-  .followPrompt {
-    margin-top: 12px;
-    padding-top: 14px;
-    gap: 16px;
-  }
-  .followPrompt h1 {
-    font-size: 25px;
-  }
-  .followPrompt .journey {
-    display: flex;
-    gap: 0 14px;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-  }
-  .followPrompt .journey .action {
-    font-size: 14px;
-    padding: 6px;
-  }
-  .followPrompt .journey button svg {
-    display: none;
-  }
-  .oneLook figcaption,
   .reader figcaption {
     padding-top: 2px;
   }
-  .oneLook figcaption .objectName {
-    font-size: 18px;
-  }
-  .oneLook figcaption span {
-    font-size: 13px;
-  }
-  .sideLook {
-    margin-top: 20px;
-    gap: 12px;
-  }
-  .entryGrid,
-  .studioIndex {
+  .entryGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 22px 12px;
   }
-  .catalogHead {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
-    margin: 20px 0;
+
+  #main .catalogHead {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    margin: 20px 0 10px;
+  }
+  .catalogTools {
+    display: contents;
+  }
+  .catalogTools .plain {
+    grid-row: 1;
+    grid-column: 2;
   }
   .catalogHead .search {
     width: 100%;
     min-width: 0;
+    grid-column: 1/-1;
+    grid-row: 2;
   }
-  .catRow {
-    align-items: flex-start;
+  #main .catRow {
     flex-direction: column;
-    gap: 7px;
+    align-items: stretch;
+    gap: 8px;
+    padding: 0;
+    border: none;
   }
-  .catList {
-    gap: 0 17px;
-    flex-wrap: wrap;
+  #main .catList {
+    justify-content: space-between;
+    gap: 0;
+    border-bottom: 1px solid var(--hair);
   }
   .catButton {
-    font-size: 15px;
-    min-height: 34px;
+    font-size: clamp(14px, 3.9vw, 17px);
+    min-height: 42px;
   }
-  .catalogTips {
-    margin: 10px 0 18px;
+  .catalogMeta {
+    justify-content: space-between;
+  }
+  #grid {
+    margin-top: 14px;
   }
   .cardFoot .objectName {
-    font-size: 17px;
+    font-size: clamp(15px, 4.5vw, 17px);
   }
   .cardFoot .icon {
     width: 27px;
     height: 27px;
   }
-  .introCreate {
-    margin: 10px 0 16px;
-  }
   .specialRecords {
     grid-template-columns: 1fr;
   }
-  .cross {
-    grid-template-columns: 90px minmax(0, 1fr);
-    gap: 16px;
-  }
-  .crossActions {
-    grid-column: 1/-1;
-    display: flex;
-    gap: 12px;
-  }
-  .cross img {
-    aspect-ratio: 1;
-  }
-  .cross h2 {
-    font-size: 21px;
-  }
-  .catalogTips,
   .personalHint {
     font-size: 13px;
   }
@@ -738,16 +516,6 @@ header.wrap .logo {
   .notebook {
     margin: 18px 0;
   }
-
-  .studioIndex span {
-    font-size: 14px;
-  }
-  .studioIndex strong {
-    display: block;
-  }
-  .studioIndex svg {
-    display: none;
-  }
 }
 @media (max-width: 367px) {
   header nav {
@@ -756,70 +524,13 @@ header.wrap .logo {
   header nav button {
     font-size: 13px;
   }
-  .cycle .round {
-    height: 33px;
-  }
   .entryNav .plain {
     font-size: 13px;
   }
-  .oneLook figcaption span {
-    max-width: 39%;
-    overflow-wrap: anywhere;
-  }
-  .oneLook figcaption .objectName {
-    max-width: 57%;
-    font-size: 16px;
-  }
-  .oneLook .plain svg {
-    display: none;
-  }
-}
-
-.readingPair .frame,
-.oneLook .whole {
-  cursor: pointer;
-}
-.readingPair .saveOne {
-  margin: 0;
-}
-.readingPair figcaption .icon:not(.saveOne) {
-  margin-left: auto;
 }
 @media (max-width: 760px) {
-  .readingPair figcaption {
-    grid-template-columns: minmax(0, 1fr) 30px;
-    align-items: center;
-  }
-  .readingPair figcaption .icon {
-    width: 30px;
-    height: 32px;
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .readingPair figcaption .saveOne {
-    display: inline-flex;
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .readingPair figcaption span {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .visitBar .inline {
-    gap: 10px;
-  }
-  .visitBar .plain {
-    white-space: normal;
-    font-size: 14px;
-  }
-  .visitBar .inline .plain svg {
-    display: none;
-  }
   .catalogHead:has(.inline) {
     align-items: flex-start;
-  }
-  .oneLook .shortActions {
-    justify-content: flex-start;
   }
 }
 
@@ -863,5 +574,18 @@ header.wrap .logo {
   }
   .cropStage #cropView {
     max-height: 25svh;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1050px) {
+  .catList {
+    gap: clamp(10px, 1.8vw, 18px);
+  }
+  .catButton {
+    font-size: 16px;
+  }
+  .catRow {
+    flex-wrap: wrap;
+    gap: 4px;
   }
 }

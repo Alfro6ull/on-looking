@@ -17,70 +17,24 @@ function paintFavorite(el, k) {
 }
 const museumHref = 'butterflies.html#book';
 const visitNote = (k) => observations[k] || DB[k].observe;
-// Only include pairs for which the second object answers a specific question.
-// Selection in the catalogue remains open, with no assumed relationship.
-const allLinks = [
-  [
-    'wave',
-    'fuji',
-    '同一座山，两种尺度',
-    '北斋在一幅画里让富士山占满画面，在另一幅里让它缩进浪下的空隙。先找山尖，再看画框留下了多少天空。',
-  ],
-  [
-    'heron',
-    'silk',
-    '白鹭从纸上到了衣摆上',
-    '把鸟背和芦苇的交界放大。白鹭的形状在版画和衣料上各靠哪一块底色显出来？',
-  ],
-  [
-    'irisPlate',
-    'blueIris',
-    '同一朵鸢尾的边缘',
-    '沿着花瓣边缘走一遍，看着色版画里的细线和油画里的色块各自怎样收住花瓣。',
-  ],
-  [
-    'moonBamboo',
-    'wind',
-    '竹叶如何暗示风向',
-    '找三片相邻的竹叶。叶尖是否朝向同一边？再看两张画怎样安排枝条的倾斜。',
-  ],
-  [
-    'chinaRose',
-    'roses',
-    '枝上的花，瓶中的花',
-    '标本纸保留了分枝，画家让花朵互相遮挡。找找第一处看不见茎、却能猜到枝条走向的地方。',
-  ],
-  ['ink', 'dragon', '孔雀尾羽如何变成纹样', '沿画上的尾羽描一根长线，再在织物上找重复出现的同形尾羽。'],
-  [
-    'thief',
-    'honey',
-    '同一位设计师的两种卷枝',
-    '莫里斯在两块花布上都用卷枝连接花朵。找相同的一朵花再次出现的位置，看看枝条是怎样接上的。',
-  ],
-  [
-    'blueVase',
-    'porcelain',
-    '青花如何绕过器身',
-    '在方瓶上看枝条怎样经过转角，在圆壶上看它怎样消失在弧面后面。',
-  ],
-];
-// Keep the first eight shared URLs stable while letting new lessons stand alone.
-const featured = [
-  'wave',
-  'wheat',
-  'heron',
-  'bird',
-  'lilies',
-  'fuji',
-  'pitcher',
-  'maple',
-  'morpho',
-  'thief',
-];
-let featureIndex = 0;
+const observations = {
+  wave: '顺着浪尖朝右看，远处富士山的轮廓也在近处的白浪里出现了一次。',
+  morpho: '找出一根从翅根伸向边缘的暗线，看看它两边的蓝有没有变化。',
+  wheat: '让视线沿着麦田的上沿走。走到右边时，柏树把这条横线截在了哪里？',
+  shell: '从最小的螺室向外数，看看哪一处的间隔开始明显变大。',
+  lotus: '用手遮住大片的红，再放开。小鸟的分量跟着变了吗？',
+  ginkgo: '一张标本纸上放了好几枚扇形。先看它们指向哪里，再看叶柄之间的空隙。',
+  fern: '顺着细长的叶轴往上走，试着数一数，叶片在哪儿突然变稀了？',
+  bird: '从孔雀头顶的小羽毛看向左上角，试着找一处和它方向相同的细线。',
+  eye: '找出大圆斑的中心。再看一次，圆心和里面最亮的点重合吗？',
+  pin: '沿着金色的边缘走一圈。在哪些地方，蓝色像是从边缘溢了出来？',
+  ink: '沿着尾羽向上看，试着分清哪一笔是羽毛，哪一笔是竹叶。',
+  heron: '先看横向伸出的喙，再看向上长的芦苇。把其中一种方向遮住，画面会怎样？',
+  silk: '找到白鹭之后拉远，看看它上面留了多少没有图案的黑。',
+};
 const shorts = {
   wave: '葛饰北斋把富士山放在船与浪之间。这张木版画出自《富岳三十六景》。近处白浪翻起的形状，和远处的雪顶相互呼应。',
-  fuji: '同样画富士山，北斋这次让山体占据大片画面。山顶的细线、斜坡上的色块与横向的云，给了这幅木版画不同的方向。',
+  fuji: '北斋让富士山占据了大片画面。山顶的细线、斜坡上的色块与横向的云，给了这幅木版画不同的方向。',
   morpho:
     '这是欢乐女神闪蝶的一件馆藏标本。蓝色翅面上有一束束从翅根向外散开的暗线。放大看，蓝色被它们分成了许多小块。',
   bird: '这是蓝孔雀的馆藏影像。头顶短短的冠羽和长尾上的眼状斑纹，分别把视线带向了两个方向。',
@@ -166,7 +120,6 @@ const shorts = {
   deer: '这件日本印笼采用金漆和螺钿装饰。几条横向的缝把器物分成数段，鹿的轮廓穿过分界线。',
   beauty: '这件日本江户时代的纸本立轴以水墨、设色和金彩画出人物。衣摆的长弧线牵着画面的重心。',
 };
-const related = (k) => allLinks.find(([l, r]) => l === k || r === k);
 function favorite(k, small = false) {
   const on = !!saved.favorites[k];
   return btn(
@@ -178,52 +131,18 @@ function favorite(k, small = false) {
     `title="${on ? '取消收藏' : '收藏'}" aria-pressed="${on}" aria-label="${on ? '取消收藏' : '收藏'}${DB[k].title}"`
   );
 }
-function exhibitionBar(pair = false, start = '') {
-  const modes = [
-    ['solo', '看一件'],
-    ['duet', '对照看'],
-    ['depart', '自由探索'],
-  ];
-  const activeTab = start ? 2 : pair ? 1 : 0;
-  const number = start ? departureIds.indexOf(start) : pair ? issue : featureIndex;
-  const total = start ? departureIds.length : pair ? issues.length : featured.length;
-  const prev = pair ? 'prev' : start ? 'stepDeparture' : 'soloPrev';
-  const next = pair ? 'next' : start ? 'stepDeparture' : 'soloNext';
-  return `<div class="visitBar"><div class="modesExplore">${modes.map(([act, label], i) => btn(act, label, '', i === 2 ? start || 'shell' : '', 'editionTab', `aria-pressed="${activeTab === i}"`)).join('')}</div>
- <div class="cycle"><i>${u2(number + 1)} / ${u2(total)}</i>${ib(prev, pair ? '上一组' : '上一件', 'left', start ? '-1' : '', 'round') + ib(next, pair ? '下一组' : '下一件', 'right', start ? '1' : '', 'round')}</div></div>`;
-}
-function customBar() {
-  return `<div class="visitBar"><div>${btn('go', '返回百科', 'left', 'catalog', 'plain')}</div><div class="inline">${matchPair ? btn('moreContext', matchPair.local ? '看展览取景' : '看取色局部', 'fit', '', 'plain') : ''}${btn('duet', '回到主题展', 'right', '', 'plain')}</div></div>`;
-}
-function itemImage(k) {
-  const d = DB[k],
-    hit = custom && matchPair?.[k],
-    close = hit && matchPair.local ? hit.fr : k === 'silk' && !custom ? [0.5, 0.5, 1] : d.fr;
-  const color = hit
-    ? `<div class="selectedHex"><span style="background:${hit.hex}"></span><code>${hit.hex}</code>　${matchPair.local ? '取色局部' : '展览取景'}</div>`
-    : '';
-  return `<figure>${frame(k, close, 'read')}<figcaption>${btn('read', d.title, '', k, 'objectName')}<span>${d.sub}</span>${ib('zoom', '放大与取色 · ' + d.title, 'zoom', k)}${favorite(k, true)}</figcaption>${color}</figure>`;
-}
-function showOne() {
-  showCourse(featured[featureIndex], true);
-}
-function singleStep(n) {
-  featureIndex = (featureIndex + n + featured.length) % featured.length;
-  showPage('discover');
-}
 function favoriteMemo(k) {
   const note = allNotes().find((n) => n.pin === k && n.text);
   return note
-    ? btn('seeNote', esc(note.text), '', note.id, 'memoLine')
+    ? btn('seeNote', `<span>${esc(note.text)}</span>`, '', note.id, 'memoLine')
     : btn('writeEntry', '记一笔', 'note', k, 'plain');
 }
 function entryCard(k, mode = 'catalog') {
   const d = DB[k];
   return `<article class="entryCard">
- <button class="cardThumb" data-act="${mode === 'picker' ? 'placeEntry' : 'read'}" data-id="${k}" aria-label="${mode === 'picker' ? '放入拼贴' : '阅读'}${d.title}"><img loading="lazy" alt="${d.title}" src="${d.thumb}"></button>
- <div class="cardFoot"><div>${btn(mode === 'picker' ? 'placeEntry' : 'read', d.title, '', k, 'objectName')}<small>${d.sub}</small></div>
- ${mode === 'picker' ? '' : favorite(k, true)}</div>
- ${mode === 'catalog' ? btn('pick', '对照', 'plus', k, 'plain') : mode === 'favorites' ? favoriteMemo(k) : ''}</article>`;
+ <button class="cardThumb" data-act="read" data-id="${k}" aria-label="阅读${d.title}"><img loading="lazy" alt="${d.title}" src="${d.thumb}"></button>
+ <div class="cardFoot"><div>${btn('read', d.title, '', k, 'objectName')}<small>${d.sub}</small></div>${favorite(k, true)}</div>
+ ${mode === 'favorites' ? favoriteMemo(k) : ''}</article>`;
 }
 function specialistResults(more) {
   return `<div class="specialRecords">${more.map(([id, name, latin, num, fam, museum]) => `<a target="_blank" rel="noopener" href="${museumHref}?id=${encodeURIComponent(id)}"><strong>${esc(name)}</strong><i>${esc(latin)}</i><span>${esc(fam)} · ${esc(museum)} · ${esc(num)} ↗</span></a>`).join('')}</div>`;
@@ -247,27 +166,22 @@ function drawCatalog() {
     ? '<h2>相关蝴蝶标本</h2><p class="muted">点开标本可查阅采集记录、原图和使用许可。</p>' +
       specialistResults(more)
     : '';
-  shelf();
+  $('[data-act=shuffle]').disabled = !keys.length;
 }
 function showCatalog() {
   document.title = '藏品百科 · 观物';
-  main.innerHTML = `<div class="catalogHead"><h1>藏品百科</h1><label class="search">${icon('zoom')}<input id="query" type="search" placeholder="名称、作者、学名或馆藏号" value="${esc(query)}" aria-label="搜索藏品百科"></label></div>
- <div class="catRow"><div class="catList">${categories.map((c) => btn('filter', c, '', c, 'catButton', `aria-pressed="${filter === c}"`)).join('')}</div><div id="total" aria-live="polite"></div></div>
- <div class="catalogTips"><span>点图读百科。 ${btn('shuffle', '随机读一件', 'shuffle', '', 'plain')}</span>${filter === '动物' ? link(museumHref, '蝴蝶标本档案 ↗') : ''}</div>
- <div class="entryGrid" id="grid"></div><div id="extra"></div><div class="inline">${btn('rights', '图像来源与许可', 'arrow', '', 'plain')}</div><div id="shelf" hidden></div>`;
+  main.innerHTML = `<div class="catalogHead"><h1>藏品百科</h1>
+ <div class="catalogTools"><label class="search">${icon('zoom')}<input id="query" type="search" maxlength="150" placeholder="名称、作者、学名或馆藏号" value="${esc(query)}" aria-label="搜索藏品百科"></label>
+ ${btn('shuffle', '随机读一件', 'shuffle', '', 'plain')}</div></div>
+ <div class="catRow"><div class="catList" role="group" aria-label="按类别筛选">${categories.map((c) => btn('filter', c, '', c, 'catButton', `aria-pressed="${filter === c}"`)).join('')}</div>
+ <div class="catalogMeta"><span id="total" aria-live="polite"></span>${filter === '动物' ? link(museumHref, '蝴蝶标本档案 ↗') : ''}</div></div>
+ <div class="entryGrid" id="grid"></div><div id="extra"></div><div class="inline">${btn('rights', '图像来源与许可', 'arrow', '', 'plain')}</div>`;
   $('#query').oninput = (e) => {
     query = e.target.value;
     storeRoute(true);
     drawCatalog();
   };
   drawCatalog();
-}
-function relatedReading(k) {
-  const pair = related(k);
-  if (!pair) return '';
-  const [u, v, label, reason] = pair,
-    other = k === u ? v : u;
-  return `<details class="optionalPair"><summary>延伸阅读 · ${label}</summary> <section class="cross"><button data-act="read" data-id="${other}"><img src="${DB[other].thumb}" alt="${DB[other].title}"></button><div><small>关联藏品　/　${DB[other].title}</small><h2>${label}</h2><p>${reason}</p></div><div class="crossActions">${btn('entryDuet', '并排看', 'right', other, 'action line') + btn('read', '读它的百科', '', other, 'plain')}</div></section></details>`;
 }
 function readEntry() {
   const k = readingKey,
@@ -293,10 +207,9 @@ function readEntry() {
     ['收藏机构', d.origin],
     ['馆藏号', d.number],
   ];
-  markSeen(k);
   document.title = d.title + ' · 藏品百科 · 观物';
   main.innerHTML = `<div class="entryNav"><div>${btn('go', '藏品百科', 'left', 'catalog', 'plain')}<span>/</span>${btn('entryCategory', d.cat, '', d.cat, 'plain')}</div><div>${btn('stepRead', '上一篇', 'left', '-1', 'plain') + btn('stepRead', '下一篇', 'right', '1', 'plain')}</div></div>
- <div class="reader"><figure><button class="whole" data-act="zoom" data-id="${k}" aria-label="放大《${d.title}》与取色"><img src="${d.src}" alt="${d.title}"></button><figcaption>${btn('zoom', '放大与取色', 'zoom', k, 'plain')}${btn('sketch', '画小稿', 'note', k, 'plain') + btn('cutFrom', '手裁', '', k, 'plain') + btn('createFrom', '设计练习', 'arrow', k, 'plain')}</figcaption></figure>
+ <div class="reader"><figure><button class="whole" data-act="zoom" data-id="${k}" aria-label="放大《${d.title}》与取色"><img src="${d.src}" alt="${d.title}"></button><figcaption>${btn('zoom', '放大与取色', 'zoom', k, 'plain')}</figcaption></figure>
  <article><h1>${d.title}</h1>
  ${shorts[k] ? `<p class="entryIntro">${shorts[k]}</p>` : ''}
  <dl>${lines
@@ -304,9 +217,8 @@ function readEntry() {
    .map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`)
    .join('')}</dl>
  <details class="recordSource"><summary>原题、来源与图像许可 · CC0</summary><p>${esc(d.sourceTitle)}</p><p>${esc(d.credit)}</p><p>中文短题、简介和观察提示由观物用 AI 辅助编写。馆方原文见下方链接。</p><div class="inline">${link(d.url, '馆方记录 ↗') + link(d.original, '原始图像 ↗') + link(d.proof, '影像标识 ↗') + link(d.policy, '开放说明 ↗') + link(d.licenseURL, d.license + ' ↗')}</div></details>
- <section class="closeRead"><h2>看哪里</h2><p>${visitNote(k)}</p></section>
- <div class="shortActions">${favorite(k)}${btn('writeEntry', '记一笔', 'note', k, 'plain')}${d.hall ? `<a href="${museumHref}?id=${d.hall}" target="_blank" rel="noopener">标本档案 ↗</a><a href="butterflies.html#gallery?id=${d.hall}" target="_blank" rel="noopener">看标本展厅 ↗</a>` : ''}</div>${lessonEntry(k)}${entryDeparture(k)}</article></div>
- ${relatedReading(k)}`;
+ <section class="closeRead"><h2>观察提示</h2><p>${visitNote(k)}</p></section>
+ <div class="shortActions">${favorite(k)}${btn('writeEntry', '记一笔', 'note', k, 'plain')}${d.hall ? `<a href="${museumHref}?id=${d.hall}" target="_blank" rel="noopener">标本档案 ↗</a><a href="butterflies.html#gallery?id=${d.hall}" target="_blank" rel="noopener">标本详情 ↗</a>` : ''}</div></article></div>`;
 }
 const basketKey = 'butterfly-museum-specimen-basket-v1';
 function basketSize() {
@@ -347,20 +259,7 @@ function showFavorites() {
     notebookInfo() +
     (shelf || gallery
       ? shelf + gallery
-      : `<div class="emptyPocket"><h2>把想再看的藏品留在这里</h2><p>在百科里点收藏，就能从这里找回它。</p>${btn('go', '逛藏品百科', 'right', 'catalog', 'action')}</div>`);
-}
-function showCreate() {
-  document.title = '创作室 · 观物';
-  main.innerHTML = `<div class="catalogHead"><h1>创作室</h1><div class="inline">${btn('go', '我的作品', 'book', 'works', 'plain')}${work().layers.length ? btn('go', '继续编辑', 'right', 'board', 'plain') : ''}</div></div>
- ${creativeChoices()}<h2 class="studyHeading">八种设计手法</h2>
- <div class="introCreate">可以换上自己的素材，也可以复制整件示范再改。</div>
- <div class="studioIndex">${methodsList
-   .map((id) => {
-     const m = methods[id];
-     return `<button data-act="openStudy" data-id="${id}">${previewCanvas(m.title)}<span><strong>${m.title}</strong>　${m.name} ${icon('right')}</span></button>`;
-   })
-   .join('')}</div>${studioExercises()}`;
-  $$('.studioIndex canvas').forEach((c, i) => renderProof(c, template(methodsList[i]), true));
+      : `<div class="emptyPocket"><h2>把想再看的藏品留在这里</h2><p>点藏品旁的书签，就能从这里找回它。</p>${btn('go', '打开藏品百科', 'right', 'catalog', 'action')}</div>`);
 }
 Object.assign(actions, {
   visit: (view) => {
@@ -369,28 +268,8 @@ Object.assign(actions, {
       filter = '全部';
       query = '';
     }
-    if (view === 'discover') custom = null;
     showPage(view);
   },
-  solo: () => {
-    if (view === 'show' && !custom && !issues[issue].ids.includes(featured[featureIndex]))
-      featureIndex = featured.indexOf(issues[issue].ids[0]);
-    custom = null;
-    notesOpen = false;
-    showPage('discover');
-  },
-  duet: () => {
-    if (view === 'discover') {
-      const pair = issues.findIndex((x) => x.ids.includes(featured[featureIndex]));
-      if (pair >= 0) issue = pair;
-    }
-    custom = null;
-    matchPair = null;
-    notesOpen = false;
-    showPage('show');
-  },
-  soloNext: () => singleStep(1),
-  soloPrev: () => singleStep(-1),
   read: (k) => {
     readingKey = k;
     showPage('entry');
@@ -404,13 +283,6 @@ Object.assign(actions, {
     filter = cat;
     query = '';
     showPage('catalog');
-  },
-  entryDuet: (k) => {
-    const pair = issues.findIndex((s) => s.ids.includes(k) && s.ids.includes(readingKey));
-    if (pair >= 0) {
-      issue = pair;
-      actions.duet();
-    } else compareTwo(readingKey, k);
   },
   writeEntry: (k) =>
     noteDialog(
@@ -427,10 +299,8 @@ Object.assign(actions, {
     ),
   pinReason: (k) => {
     $('#live').textContent = '';
-    if (view === 'explore' && exploration.detail) recordDetail(k);
-    else actions.writeEntry(k);
+    actions.writeEntry(k);
   },
-  createFrom: (k) => launchStudio(k, methodFor(k) || 'frame', null),
   pinItem: (k, el) => {
     const on = !saved.favorites[k];
     saved.favorites[k] = on ? Date.now() : 0;
@@ -445,42 +315,62 @@ Object.assign(actions, {
       live.textContent = '';
     }, 5000);
   },
-  blankDesk: () => {
-    if (!work().layers.length && workId === 'first') showPage('board');
-    else actions.workNew();
-  },
-  chooseBoardItem: () => {
-    modal(
-      '添加图片',
-      `<label class="search">${icon('zoom')}<input type="search" id="deskQuery" placeholder="搜索藏品"></label><div class="entryGrid" id="itemPicker"></div>`
-    );
-    const draw = () => {
-      $('#itemPicker').innerHTML =
-        ids
-          .filter((k) => indexText[k].includes($('#deskQuery').value.toLowerCase().trim()))
-          .map((k) => entryCard(k, 'picker'))
-          .join('') || '暂时没有找到';
-    };
-    $('#deskQuery').oninput = draw;
-    draw();
-  },
-  placeEntry: async (k, el) => {
-    await ready(k);
-    if (el.isConnected && popup.open) {
-      popup.close();
-      addPiece(photo(k, full));
-      loadPieces();
-    }
-  },
 });
 
-for (const [k, r] of Object.entries(DB))
-  indexText[k] +=
-    ' ' +
-    [
-      shorts[k],
-      hasLesson(k) ? lessons[k].topic + ' ' + lessons[k].title : '',
-      r.hall ? ['蝴蝶', r.hall, ...Object.values(r.archive)].join(' ') : '',
-    ]
-      .join(' ')
-      .toLowerCase();
+const categories = ['全部', '绘画', '工艺', '织物', '摄影', '动物', '植物', '矿物'];
+const indexText = Object.fromEntries(
+  ids.map((k) => {
+    const r = DB[k];
+    return [
+      k,
+      [
+        r.title,
+        r.sub,
+        r.cat,
+        r.sourceTitle,
+        r.material,
+        r.year,
+        r.origin,
+        r.credit,
+        r.number,
+        shorts[k],
+        visitNote(k),
+        ...(r.hall ? ['蝴蝶', r.hall, ...Object.values(r.archive)] : []),
+      ]
+        .join(' ')
+        .toLowerCase(),
+    ];
+  })
+);
+function matches() {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return ids.filter(
+    (k) => (filter === '全部' || DB[k].cat === filter) && words.every((word) => indexText[k].includes(word))
+  );
+}
+actions.resetCatalog = () => {
+  filter = '全部';
+  query = '';
+  showCatalog();
+  storeRoute(true);
+};
+
+function showRights() {
+  modal(
+    '图像来源与许可',
+    `<p class="muted">本册的 ${ids.length} 张图像均按 CC0 开放，逐张核对影像标记或馆方开放政策。更多蝴蝶档案的图像许可请逐件查看。题名有中文简译。打开藏品条目可查看全图、馆藏编号和许可依据。取色基于站内图像。</p><div class="sourceList">${ids.map((k) => sourceLine(k)).join('')}</div><div class="formrow">${link(DB.wave.licenseURL, 'CC0 1.0 说明')}${btn('allSources', '下载来源清单', 'save')}</div>`
+  );
+}
+function sourceLine(k) {
+  let d = DB[k];
+  return `<p>${link(d.url, d.title + ' ↗')}　${d.sub}<br><small>${d.origin} · ${d.number} · CC0</small></p>`;
+}
+Object.assign(actions, {
+  filter: (t) => {
+    filter = t;
+    showCatalog();
+    storeRoute(true);
+  },
+  rights: showRights,
+  allSources: () => downloadSources(ids),
+});
