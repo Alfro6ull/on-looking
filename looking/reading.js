@@ -147,10 +147,10 @@ function favorite(k, small = false) {
   );
 }
 function favoriteMemo(k) {
-  const note = allNotes().find((n) => n.pin === k && n.text);
-  return note
-    ? btn('seeNote', `<span>${esc(note.text)}</span>`, '', note.id, 'memoLine')
-    : btn('writeEntry', '记一笔', 'note', k, 'plain');
+  const notes = itemNotes(k);
+  const note = notes.find(n => n.text);
+  return btn('writeEntry', notes.length ? '笔记 ' + notes.length : '笔记', 'note', k, 'plain') +
+    (note ? btn('seeNote', `<span>${esc(note.text)}</span>`, '', note.id, 'memoLine') : '');
 }
 
 function entryCard(k, mode = 'catalog') {
@@ -177,9 +177,34 @@ const repeatedTitles = new Set();
 }
 
 let browseLayout = 'grid';
+function browseParams(args = new URLSearchParams()) {
+  if (category !== '全部') args.set('type', category);
+  if (query) args.set('q', query);
+  return args;
+}
 function browseLink() {
   if (browseLayout !== 'grid') return MuseumHall.galleryFragment();
-  return '#catalog' + (query ? '?' + new URLSearchParams({q:query}) : '');
+  const args = browseParams();
+  return '#catalog' + (args.size ? '?' + args : '');
+}
+const { categories } = MuseumCollection;
+const categoryFilters = $('#categoryFilters');
+categoryFilters.innerHTML = categories.map(cat =>
+  `<button type="button" data-category="${cat}">${cat}<span></span></button>`
+).join('');
+function syncCategories() {
+  const results = matches(query, '全部');
+  const totals = {全部: results.length};
+  for (const k of results) {
+    const cat = DB[k].cat;
+    totals[cat] = (totals[cat] || 0) + 1;
+  }
+  for (const b of categoryFilters.children) {
+    const cat = b.dataset.category;
+    b.setAttribute('aria-pressed', cat === category);
+    b.firstElementChild.textContent = totals[cat] || 0;
+  }
+  return totals[category] || 0;
 }
 function syncBrowse() {
   const browsing = view === 'catalog' || view === 'gallery';
@@ -189,15 +214,15 @@ function syncBrowse() {
     for (const b of $$('[data-layout]')) b.setAttribute('aria-pressed', b.dataset.layout === browseLayout);
     if ($('#query').value !== query) $('#query').value = query;
     $('.collection-search button').hidden = !query;
-    const count = matches().length;
-    $('#collectionTitle').textContent = query.trim() ? '搜索结果' : '全部藏品';
+    const count = syncCategories();
+    $('#collectionTitle').textContent = query.trim() ? '搜索结果' : category === '全部' ? '全部藏品' : category + '藏品';
     $('#total').textContent = count + ' 件';
     $('.shuffle-item').disabled = !count;
   }
   $('.museum-brand').href = browseLink();
 }
 function emptyResults() {
-  return `<div class="emptySearch"><h2>没有找到这件藏品</h2>${btn('resetCatalog', '清空搜索', 'left', '', 'plain')}</div>`;
+  return `<div class="emptySearch"><h2>没有符合条件的藏品</h2>${btn('resetFilters', '清空筛选', 'left', '', 'plain')}</div>`;
 }
 function showCatalog() {
   document.title = '全部藏品 · 观物';
@@ -235,6 +260,12 @@ $('#query').onkeydown = e => {
   }
 };
 $('#browse').onclick = e => {
+  const cat = e.target.closest('[data-category]')?.dataset.category;
+  if (cat && cat !== category) {
+    category = cat;
+    searchCollection(query);
+    return;
+  }
   const layout = e.target.closest('[data-layout]')?.dataset.layout;
   if (!layout || layout === browseLayout) return;
   if (layout === 'grid') {
@@ -286,39 +317,34 @@ function showFavorites() {
       ? `<div class="entryGrid">${items.map((k) => entryCard(k, 'favorites')).join('')}</div>`
       : `<div class="emptyPocket"><h2>把想再看的藏品留在这里</h2><p>点藏品旁的书签，就能从这里找回它。</p>${btn('go', '打开全部藏品', 'right', 'catalog', 'action')}</div>`);
 }
+function openReading(k, options) {
+  if (view !== 'entry') entryOrigin = ['catalog','gallery','favorites'].includes(view) ? view : '';
+  if (view === 'gallery') options.photoKey = MuseumHall.selected(k).key;
+  readingKey = k;
+  showPage('entry', true, options);
+}
 Object.assign(actions, {
   visit: (target) => showPage(target),
   returnToList: (target) => {
     showPage(target);
     if (target !== 'palettes') seekCard(readingKey);
   },
-  read: (k) => {
-    entryOrigin = view === 'entry' ? entryOrigin : view === 'catalog' || view === 'gallery' || view === 'favorites' ? view : '';
-    readingKey = k;
-    showPage('entry');
-  },
+  read: (k, el) => openReading(k, {tab: el?.dataset.tab}),
   stepRead: (n) => {
     if (MuseumFinder.returning) return MuseumFinder.step(n);
     let group = matches();
     if (entryOrigin === 'favorites') group = favoriteKeys();
     if (!group.includes(readingKey)) group = ids;
     if (group.length < 2) return toast('当前只有一件藏品');
-    actions.read(group[(group.indexOf(readingKey) + Number(n) + group.length) % group.length]);
+    const next = (group.indexOf(readingKey) + Number(n) + group.length) % group.length;
+    openReading(group[next], MuseumHall.viewOptions());
   },
-  writeEntry: (k) =>
-    noteDialog(
-      {
-        k,
-        title: DB[k].title,
-        photoKey: MuseumHall.selected(k).key,
-        question: visitNote(k) || '',
-        rect: full,
-        ...(pinned(k) ? { pin: k } : {}),
-      },
-      () => {
-        if (view === 'favorites') showFavorites();
-      }
-    ),
+  writeEntry: (k) => {
+    if (view === 'entry' && readingKey === k) {
+      $('#itemTab-notes').click();
+      $('#itemNote').focus();
+    } else openReading(k, {tab:'notes'});
+  },
   pinReason: (k) => {
     $('#live').textContent = '';
     actions.writeEntry(k);
@@ -382,11 +408,16 @@ const indexText = Object.fromEntries(
     ];
   })
 );
-function matches(text = query) {
+function matches(text = query, subject = category) {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-  return words.length ? ids.filter(k => words.every(word =>
-    subjects.has(word) ? DB[k].cat === word : indexText[k].includes(word))) : ids;
+  if (!words.length && subject === '全部') return ids;
+  return ids.filter(k => (subject === '全部' || DB[k].cat === subject) &&
+    words.every(word => subjects.has(word) ? DB[k].cat === word : indexText[k].includes(word)));
 }
+actions.resetFilters = () => {
+  category = '全部';
+  actions.resetCatalog();
+};
 actions.resetCatalog = () => {
   searchCollection('');
   $('#query').focus({preventScroll:true});

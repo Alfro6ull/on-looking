@@ -7,7 +7,7 @@ const imageOf = (k) => holding(k).photos[0];
 
 function previewStrip(k) {
   const points = window.FIELD_SWATCHES[imageOf(k).key].points;
-  return `<button class="previewStrip" data-act="read" data-id="${k}" aria-label="查看${esc(DB[k].title)}的五色色卡">
+  return `<button class="previewStrip" data-act="read" data-tab="colors" data-id="${k}" aria-label="查看${esc(DB[k].title)}的五色色卡">
     ${points.map(([hex]) => `<i style="background:${hex}"></i>`).join('')}</button>`;
 }
 

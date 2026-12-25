@@ -7,7 +7,7 @@
   const groups = {place:"自然意境", mood:"情绪与气质", style:"艺术与设计风格", tone:"色彩特征", hue:"配色用色"};
   const filters = Object.fromEntries(Object.keys(groups).map(key => [key,new Set()]));
   const wingGroups = window.MuseumColorDirectory.groups;
-  const {records} = window.MuseumCollection;
+  const {records, categories} = window.MuseumCollection;
   const archive = document.createElement("dialog");
   archive.className = "color-finder";
   archive.setAttribute("aria-labelledby","finder-title");
@@ -47,6 +47,9 @@
           ${button("tab","moods","按灵感找")}${button("tab","wings","按原色找")}
         </div>
         <input class="finder-search" type="search" maxlength="150" autocomplete="off" aria-label="搜索配色来源" placeholder="搜索藏品、作者或馆藏号">
+        <fieldset><legend>藏品类别</legend><div>
+          ${categories.map(cat => button("subject",cat,cat)).join("")}
+        </div></fieldset>
         <div class="by-mood">
           <p>同类任选，跨类同时满足</p>
           ${Object.entries(groups).map(([g,label])=>`<fieldset><legend>${label}</legend><div>
@@ -76,7 +79,7 @@
   </section>`;
   let tab = "moods";
   const finderInput = q(".finder-search");
-  let lastQuery = "";
+  let lastScope, subject = "全部";
   function searchChanged() {
     trail.length = 0;
     special = lastOpened = null;
@@ -99,6 +102,7 @@
     for (const values of Object.values(filters)) values.clear();
     source = "all";
     imageHues.clear();
+    subject = "全部";
     finderInput.value = "";
     trail.length = 0;
     special = null;
@@ -108,6 +112,7 @@
     q(".by-wing").hidden = tab !== "wings";
     q(".by-mood").hidden = tab !== "moods";
     const tags = [];
+    if (subject !== "全部") tags.push(`<button data-subject="全部" aria-label="移除${subject}筛选">${subject} ×</button>`);
     for (const b of archive.querySelectorAll(".by-mood [data-filter]")) {
       const [g,i] = b.dataset.filter.split("-");
       const active = filters[g].has(lib.groups[g][i]);
@@ -121,7 +126,7 @@
       if (on) tags.push(`<button data-wing="${hue}">原色 · ${b.textContent} ×</button>`);
     }
     if (finderInput.value.trim()) tags.push(`<button data-reset-search>${esc(finderInput.value)} ×</button>`);
-    for (const [attr,value] of Object.entries({tab,source})) {
+    for (const [attr,value] of Object.entries({tab,source,subject})) {
       archive.querySelectorAll(".finder-filters [data-"+attr+"], .source-switch [data-"+attr+"]").forEach(b => b.setAttribute("aria-pressed",b.dataset[attr]===value));
     }
     q(".selection-line").innerHTML = tags.join("");
@@ -219,8 +224,8 @@
     results = [];
     const near = [];
     let fewest = Infinity;
-    const allowed = finderInput.value.trim()
-      ? new Set(matches(finderInput.value).map(k => holding(k).id)) : null;
+    const allowed = subject !== "全部" || finderInput.value.trim()
+      ? new Set(matches(finderInput.value,subject).map(k => holding(k).id)) : null;
     for (const row of catalog) {
       const {p,wings} = row;
       if (allowed && !allowed.has(row.record.id)) continue;
@@ -302,11 +307,12 @@
     if (!catalog) catalog = index();
     if (!archive.isConnected) document.body.append(archive);
     if (archive.open) return;
-    const scope = view === 'gallery' || view === 'catalog' ? query : '';
+    const browsing = view === "gallery" || view === "catalog";
+    const scope = browsing ? [category,query] : ["全部",""];
     if (!history.state?.fromPaletteFinder) lastOpened = null;
-    if (!lastOpened && lastQuery !== scope) {
-      lastQuery = scope;
-      finderInput.value = scope;
+    if (!lastOpened && lastScope !== JSON.stringify(scope)) {
+      lastScope = JSON.stringify(scope);
+      [subject,finderInput.value] = scope;
       searchChanged();
     } else if (!results) render();
     else if (archive.dataset.hall !== document.body.dataset.hall) drawCards();
@@ -349,7 +355,7 @@
       archive.close();
       rememberPage();
       history.replaceState({...history.state,fromPaletteFinder:true},"");
-      history.pushState({finderItem:true,query,browseLayout}, "", link.hash);
+      history.pushState({finderItem:true,query,category,browseLayout}, "", link.hash);
       restoreRoute();
       return;
     }
@@ -400,6 +406,7 @@
       const group = Object.keys(groups).find(k=>groups[k]===d.relax);
       if (group) filters[group].clear(); else imageHues.clear();
     } else if ("clear" in d) reset();
+    else if ("subject" in d) subject = d.subject;
     else if ("resetSearch" in d) finderInput.value = "";
     else if ("source" in d) source = d.source;
     else if ("wing" in d) {

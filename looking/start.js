@@ -178,14 +178,14 @@ function routeState(y = 0) {
   return {
     y,
     entry: view === 'revisit' ? revisitId : null,
-    browseLayout, query,
+    browseLayout, query, category,
     ...(view === 'entry' ? {origin: entryOrigin} : {}),
   };
 }
-function storeRoute(replace = false) {
+function storeRoute(replace = false, itemOptions) {
   const args = new URLSearchParams();
-  if (view === 'catalog' && query) args.set('q', query);
-  const hash = view === 'entry' ? MuseumHall.itemLink(readingKey) :
+  if (view === 'catalog') browseParams(args);
+  const hash = view === 'entry' ? MuseumHall.itemLink(readingKey, itemOptions) :
     view === 'gallery' ? MuseumHall.galleryFragment() : '#' + view + (args.size ? '?' + args : '');
   const state = routeState(replace ? scrollY : 0);
   const preview = history.state?.preview;
@@ -205,23 +205,19 @@ const oldFeatures = [
   'morpho',
   'thief',
 ];
-// Old category bookmarks become visible, editable search terms.
-function searchFromLink(type, text, arrivals) {
-  const term = type === '蝴蝶' ? '蝴蝶标本' : type === '其他动物' ? '动物' :
-    subjects.has(type) ? type : '';
-  return [term, arrivals && '新收录', text].filter(Boolean).join(' ').slice(0, 150);
-}
+// Old butterfly bookmarks still work as a search within the mixed collection.
 function resolvePage(name, p, state) {
-  if (!name || name === 'catalog' || name === 'gallery' || name === 'loom') {
-    query = searchFromLink(p.get('type'), p.get('q'), p.get('new') === '1');
-    if (!name || name === 'catalog') return 'catalog';
-    return 'gallery';
-  }
+  const browsing = !name || ['catalog', 'gallery', 'loom'].includes(name);
+  const type = p.get('type') || (!browsing && (state.category || state.filter));
+  category = type === '其他动物' ? '动物' : subjects.has(type) ? type : '全部';
+  const text = p.get('q') ?? (!browsing && typeof state.query === 'string' ? state.query : '');
+  const recent = p.get('new') === '1' || (!browsing && state.recentOnly);
+  query = [type === '蝴蝶' && '蝴蝶标本', recent && '新收录', text].filter(Boolean).join(' ').slice(0, 150);
+  if (browsing) return !name || name === 'catalog' ? 'catalog' : 'gallery';
   browseLayout = state.browseLayout || (p.get('from') === 'gallery' ? p.get('hall') || 'cabinet' : 'grid');
-  query = p.has('q') ? p.get('q').slice(0, 150) :
-    searchFromLink(state.filter, typeof state.query === 'string' ? state.query : '', state.recentOnly);
   if (name === 'study') {
-    entryOrigin = state.origin || (p.get('from') === 'gallery' ? 'gallery' : '');
+    entryOrigin = state.origin || (p.get('from') === 'gallery' ? 'gallery'
+      : p.has('type') || p.has('q') ? 'catalog' : '');
     return 'entry';
   }
   if (name === 'revisit') {
@@ -275,7 +271,7 @@ function restoreRoute() {
   } finally {
     routing = false;
   }
-  if (redirect || (name === 'catalog' && (p.has('type') || p.has('new')))) {
+  if (redirect || (name === 'catalog' && ((p.has('type') && !subjects.has(p.get('type'))) || p.has('new')))) {
     storeRoute(true);
     return;
   }

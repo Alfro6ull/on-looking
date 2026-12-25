@@ -40,5 +40,6 @@
   const byId = new Map(records.map(r => [r.id, r]));
   const galleryOrder = records.map(r => r.id);
   window.MuseumImageColors = colors;
-  window.MuseumCollection = {records, galleryOrder, byId};
+  const categories = ['全部', '绘画', '工艺', '织物', '摄影', '动物', '植物', '矿物'];
+  window.MuseumCollection = {records, galleryOrder, byId, categories};
 })();

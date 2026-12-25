@@ -59,12 +59,10 @@ body.light {background:var(--paper)}
 #museum .exhibits .item-tools {justify-content:center;color:#e3d1b9;margin-top:4px}
 #museum .exhibits .item-tools button {font-size:14px}
 #museum .journal-spread .item-tools {color:#415338}
-#museum .study-notes .item-tools {margin:5px 0 10px}
 #museum .study-toolbar {gap:10px}
 #museum .step-tools button:last-child {flex-direction:row-reverse}
 #museum .photo-tools [data-act=zoom] {color:var(--gold);margin-left:auto}
-#museum .object-info {line-height:1.7;font-size:16px;border-top:1px solid var(--rule);padding-top:19px;margin-top:24px}
-.object-info h2 {font:600 24px/1.5 var(--serif);letter-spacing:.05em}
+#museum .object-info {line-height:1.7;font-size:16px}
 .object-info table {width:100%;border-collapse:collapse;margin:12px 0}
 .object-info th,.object-info td {text-align:left;vertical-align:top;font:15px/1.65 var(--ui);padding:9px 0;border-bottom:1px solid var(--hair);overflow-wrap:anywhere}
 .object-info th {width:7em;color:var(--soft);font-weight:500;padding-right:10px}
@@ -122,8 +120,6 @@ dialog:is(.color-finder,.print-studio,.loom) button {white-space:normal}
  .site-tools svg,.site-tools .find-colors span {display:none}
  #museum .study-toolbar :is(.step-tools,.return-links) {gap:12px}
  #museum .study-toolbar :is(.plain,.return) {font-size:14px}
- #museum .study-notes .item-tools {margin:-10px 0}
- #museum .object-info {margin:0;order:1}
  #museum .raw-actions button {font-size:13px}
  #museum .exhibits .item-tools {margin-top:0}
  #museum .gallery-single .walk {margin:6px 0 12px}
@@ -189,6 +185,29 @@ body.journal-open #browse {background:#334638}
 .browse-layout button:hover,.shuffle-item:hover {color:inherit;background:color-mix(in srgb,currentColor 6%,transparent)}
 .browse-layout button[aria-pressed=true] {background:var(--selected);color:var(--reverse)}
 .browse-layout svg {width:16px;height:16px}
+#categoryFilters {
+  display:flex;align-items:center;gap:clamp(18px,2.35vw,42px);
+  width:89%;max-width:1665px;margin:12px auto 0;border-bottom:1px solid var(--rule);
+}
+#categoryFilters button {
+  display:flex;align-items:baseline;justify-content:center;gap:7px;position:relative;
+  font:15px/1.5 var(--ui);color:var(--sub);padding:12px 0;
+}
+#categoryFilters span {font:13px var(--ui);font-variant-numeric:tabular-nums}
+#categoryFilters button:is(:hover,[aria-pressed=true]) {color:var(--selected)}
+#categoryFilters button[aria-pressed=true] {font-weight:650}
+#categoryFilters button[aria-pressed=true]::after {
+  content:"";position:absolute;bottom:-1px;inset-inline:0;height:3px;background:currentColor
+}
+@media(max-width:880px) {
+  #categoryFilters {justify-content:space-between;gap:0}
+  #categoryFilters button {font-size:14px;gap:4px}
+}
+@media(max-width:680px) {
+  #categoryFilters {display:grid;grid-template-columns:repeat(8,1fr);margin-top:5px}
+  #categoryFilters button {padding:11px 0}
+  #categoryFilters span {display:none}
+}
 #main.catalog {padding-top:0;width:89%}
 #main .cardThumb {background:#eeeae3}
 #main .cardThumb:is(:hover,:focus-visible) {outline:1px solid #836c50;outline-offset:2px}
@@ -205,7 +224,7 @@ body.journal-open #browse {background:#334638}
 @media(max-width:1050px) {
   .topbar:has(.collection-search:not([hidden])) {grid-template-columns:auto minmax(200px,1fr) auto;gap:4vw}
   .museum-brand i {display:none}
-  .browse-line,#main.catalog {width:92%}
+  .browse-line,#main.catalog,#browse #categoryFilters {width:92%}
 }
 @media(max-width:760px) {
   .topbar:has(.collection-search:not([hidden])) {
@@ -237,3 +256,83 @@ body.journal-open #browse {background:#334638}
 #museum.journal-wall.no-results {color:#303a2a}
 .emptySearch {grid-column:1/-1;padding:44px 0;text-align:center}
 .emptySearch h2 {font-size:22px;margin-bottom:15px}
+
+/* One object, one image and one visible task at a time. */
+#museum.study {padding-top:clamp(22px,3.3vh,42px)}
+#museum .study-view {top:90px}
+#museum .study-toolbar {margin-bottom:15px}
+#museum .study-heading {display:flex;align-items:baseline;gap:16px;border:0;padding:0;margin:0 0 20px}
+#museum .study-heading>div:first-child {min-width:0}
+#museum .study-heading h1 {font-size:clamp(30px,2.8vw,48px);text-wrap:balance}
+#museum .study-heading .binomial {font-size:clamp(17px,1.55vw,27px);line-height:1.35;color:var(--soft);letter-spacing:.02em}
+#museum .study-heading .item-tools {margin-left:auto;flex-shrink:0}
+#museum .study-heading .saveOne {white-space:nowrap}
+#museum .item-tabs {display:flex;gap:clamp(28px,3vw,52px);border-bottom:1px solid var(--rule);margin-bottom:20px}
+.item-tabs button {
+  position:relative;font:500 18px/1.4 var(--ui);letter-spacing:.06em;padding:10px 3px 13px;
+  color:var(--soft);min-height:46px;gap:5px
+}
+.item-tabs button span {font:14px var(--ui);letter-spacing:0}
+.item-tabs button span:empty {display:none}
+.item-tabs button[aria-selected=true] {color:var(--gold);font-weight:650}
+.item-tabs button[aria-selected=true]::after {
+  content:"";position:absolute;bottom:-1px;inset-inline:0;height:3px;background:currentColor
+}
+#museum .object-info .observation {max-width:none;color:inherit}
+#museum .object-info .links {margin:14px 0 0}
+#museum .object-info .links a {font:14px/1.7 var(--ui)}
+#museum .object-info .image-sources {font:14px/1.7 var(--ui);color:var(--soft)}
+#museum .study-view .foot {font:13px/1.6 var(--ui);margin-top:9px}
+#museum .copy-status:empty {display:none}
+#museum.study:not([data-section="colors"]) :is(.sample-overlay,.sample-marker,.sample-result,.recent,.copy-status) {display:none}
+#museum .color-views {
+  display:flex;width:fit-content;gap:2px;padding:3px;border-radius:5px;
+  border:1px solid var(--rule);margin-bottom:18px
+}
+.color-views button {color:inherit;font:15px/1.5 var(--ui);padding:7px 17px;border-radius:3px}
+.color-views [aria-pressed=true],#saveItemNote {background:var(--highlight);color:var(--pressed)}
+#museum.study .palette-panel :is(.journal-palette-heading,.all-samples summary),
+#museum.study[data-color-view=raw] :is(.paired-palettes,.try-bar,.palette-scheme,.palette-actions,.palette-origin:not(.with-locator)),
+#museum.study[data-color-view=schemes] :is(.all-samples,.curated-swatches) {display:none}
+#museum.study .all-samples {border-top:0}
+#museum .curated-swatches {margin-top:20px;font:14px/1.6 var(--ui)}
+#museum .curated-swatches summary {cursor:pointer}
+#museum :is(button,textarea,[role=tabpanel]):focus-visible {outline:2px solid var(--gold);outline-offset:3px}
+#itemPanel-notes {font:16px/1.7 var(--ui)}
+#itemPanel-notes label {font-weight:500}
+#itemNote {
+  display:block;width:100%;resize:vertical;background:color-mix(in srgb,currentColor 4%,transparent);
+  color:inherit;font:16px/1.7 var(--ui);padding:13px 15px;border:1px solid var(--rule);
+  border-radius:4px;margin:9px 0 12px;min-height:100px
+}
+#itemNote::placeholder {color:var(--soft);opacity:.85}
+.note-actions {display:flex;align-items:center;gap:8px;justify-content:space-between}
+.note-actions small,#itemHistory small {color:var(--soft);font-size:13px}
+#saveItemNote {font:500 15px/1.3 var(--ui);padding:10px 18px;min-height:42px;white-space:nowrap;border-radius:4px}
+#saveItemNote:disabled {opacity:.6}
+#itemHistory h2 {font:600 20px/1.5 var(--serif);margin-top:26px;border-bottom:1px solid var(--rule);padding-bottom:10px}
+#itemHistory button {display:block;width:100%;text-align:left;color:inherit;border-bottom:1px solid var(--hair);padding:12px 0}
+#itemHistory button span {display:flex;justify-content:space-between;align-items:center;gap:15px;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.7 var(--ui)}
+#itemHistory svg {width:17px;flex:none}
+@media(max-width:760px) {
+  #museum.study {gap:10px;padding-top:8px}
+  #museum .study-toolbar, #museum .study-heading,#museum .item-tabs {margin:0}
+  #museum .study-toolbar .plain {font-size:14px}
+  #museum .study-heading h1 {font-size:clamp(22px,5.9vw,30px)}
+  #museum .study-heading .binomial {font-size:16px;line-height:1.25;margin-top:3px}
+  #museum .study-heading .item-tools button {font-size:14px}
+  #museum.study .frame {aspect-ratio:1.38;max-height:37svh;padding:11px}
+  #museum.study .photo-tools {margin:0;gap:6px 12px}
+  #museum .photo-tools :is(.plain,.sample-hint) {font-size:14px}
+  #museum .study-view .foot {margin:10px 0 0;border-top:1px solid var(--hair);padding-top:10px}
+  #museum .item-tabs {gap:0;justify-content:space-around}
+  #museum .item-tabs button {flex:1;font-size:17px}
+  #museum .item-tabs button[aria-selected=true]::after {inset-inline:19%}
+  #museum .object-info table {margin-top:0}
+  #museum .object-info th {width:6em}
+  #museum .color-views {margin:5px 0 15px}
+  #museum .viewtabs button {padding:6px 9px;font-size:14px}
+  #museum .photo-tools:has(.viewtabs) .sample-hint {display:none}
+  #museum .color-views button {font-size:14px}
+  #itemNote {height:122px}
+}

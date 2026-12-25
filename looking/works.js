@@ -118,7 +118,46 @@ function saveObservation(info) {
     n = copyState({ id, time: Date.now(), ...info });
   saved.notes[id] = n;
   save();
+  if (view === 'entry') refreshItemNotes();
   return n;
+}
+// Drafts stay in memory and belong to the current photo, even when the user
+// switches tabs or views. Saved observations belong to the whole object.
+const itemDrafts = new Map();
+const itemNotes = k => allNotes().filter(n => n.k === k || n.keys?.includes(k));
+function refreshItemNotes() {
+  const list = $('#itemHistory');
+  if (!list) return;
+  const notes = itemNotes(readingKey);
+  $('#itemTab-notes span').textContent = notes.length || '';
+  list.innerHTML = notes.length ? `<h2>这件藏品的笔记</h2>${notes.map(n => {
+    const photo = holding(readingKey).photos.find(p => p.key === n.photoKey);
+    const label = [when(n.time), holding(readingKey).photos.length > 1 && photo?.view,
+      n.colors?.length && '含色值', n.rect && !same(n.rect, full) && '局部'].filter(Boolean).join(' · ');
+    return btn('seeNote', `<small>${esc(label)}</small><span>${esc(n.text || '查看记录')}${icon('right')}</span>`,
+      '', n.id, 'item-note-row');
+  }).join('')}` : '';
+}
+function bindItemNotes(k, photoKey) {
+  const input = $('#itemNote'), submit = $('#saveItemNote');
+  const draft = k + ':' + photoKey;
+  input.value = itemDrafts.get(draft) || '';
+  input.oninput = () => {
+    if (input.value) itemDrafts.set(draft, input.value);
+    else itemDrafts.delete(draft);
+    submit.disabled = !input.value.trim();
+  };
+  input.oninput();
+  submit.onclick = () => {
+    const text = input.value.trim();
+    if (!text) return;
+    saveObservation({k, photoKey, title: DB[k].title, question: visitNote(k) || '',
+      rect: full, text, ...(pinned(k) ? {pin:k} : {})});
+    input.value = '';
+    input.oninput();
+    toast(persistOK ? '笔记已保存' : '当前只能临时保存');
+  };
+  refreshItemNotes();
 }
 function isPairNote(n) {
   return (
@@ -164,7 +203,7 @@ function renderShelfPage() {
       ? `<p class="archiveInfo">这里保留本机以前保存的作品，可以查看和导出。</p><div class="worksGrid">${listedWorks().map(workCard).join('')}</div>${trash.length ? `<details class="bin"><summary>最近删除（${trash.length}）</summary><div class="worksGrid">${trash.map(workCard).join('')}</div></details>` : ''}`
       : list.length
         ? list.map(noteCard).join('')
-        : `<div class="blank"><h2>还没有观察笔记</h2><p>打开一件藏品，点「记一笔」写下你的发现，也可以放大后保存局部和色值。</p>${btn('go', '浏览全部藏品', 'right', 'catalog', 'action')}</div>`);
+        : `<div class="blank"><h2>还没有观察笔记</h2><p>打开一件藏品，在「笔记」里写下你的发现，也可以放大后保存局部和色值。</p>${btn('go', '浏览全部藏品', 'right', 'catalog', 'action')}</div>`);
   $$('.little').forEach((c) => artObserver.observe(c));
   $$('.entry .cover canvas').forEach((c) => {
     const d = recordPreview(saved.notes[c.closest('[data-id]').dataset.id]);
@@ -173,7 +212,7 @@ function renderShelfPage() {
 }
 function noteDialog(info, done) {
   modal(
-    '记一笔',
+    '笔记',
     `<p class="muted">${esc(info.title)} · ${!DB[info.k]?.src ? '文字笔记' : info.colors ? '画面和色值' : same(info.rect, full) ? '全图' : '局部'}</p>${swatches(info)}<textarea id="entryText" rows="3" maxlength="400" placeholder="我注意到……（可以不写）" aria-label="观察短句">${esc(info.text || '')}</textarea>
  <div class="formrow">${btn('closePopup', '取消')}<button class="action" id="saveEntry">保存笔记</button></div>`
   );
@@ -281,7 +320,10 @@ Object.assign(actions, {
     popup.close();
     rememberPage();
     const note = saved.notes[el.dataset.noteId];
-    history.pushState({origin:'records', query, browseLayout}, '', MuseumHall.itemLink(k, note?.photoKey));
+    const origin = view === 'entry' ? entryOrigin : view === 'favorites' ? 'favorites' : 'records';
+    const finder = MuseumFinder.returning;
+    const state = {origin, category, query, browseLayout, finderItem:finder};
+    history[finder ? 'replaceState' : 'pushState'](state, '', MuseumHall.itemLink(k, {photoKey:note?.photoKey}));
     restoreRoute();
   },
   editObservation: (id) => {

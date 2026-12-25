@@ -248,6 +248,7 @@ function reconcile(other) {
   install(saved);
   if (view === 'works' || view === 'records') renderShelfPage();
   if (view === 'favorites' && !refreshPins) showFavorites();
+  if (view === 'entry') refreshItemNotes();
 }
 function commitLibrary(remote) {
   const newer = currentVersion(readCache(), remote);

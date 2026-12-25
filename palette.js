@@ -33,7 +33,7 @@
         </div>
       </details>
       <div class="journal-palette-heading"><h2 id="palette-title">配色方案</h2>
-        ${studyHref ? `<a href="${studyHref}">近观取色 ${icon("m9 5 7 7-7 7")}</a>` : ""}
+        ${studyHref ? `<a href="${studyHref}&amp;tab=colors">近观取色 ${icon("m9 5 7 7-7 7")}</a>` : ""}
       </div>
       <div class="paired-palettes"></div>
       <div class="try-bar">
@@ -110,6 +110,7 @@
     const args = new URLSearchParams(params);
     args.set("from","gallery");
     for (const a of panel.querySelectorAll(".journal-palette-heading a, .journal-specimen .frame-link")) {
+      args.set("tab", a.classList.contains("frame-link") ? "info" : "colors");
       a.href = "#study?" + args;
     }
   }
@@ -120,6 +121,7 @@
     args.set("id", route.record.id);
     args.set("photo", route.photoIndex + 1);
     args.set("palette", selectedMode);
+    if (route.mode === "study") args.set("colors", panel.closest(".study").dataset.colorView);
     if (point?.added) args.set("added","1");
     else args.delete("added");
     if (point && !point.added) args.set("point", [point.x, point.y].join(","));
@@ -211,7 +213,7 @@
       overlay.innerHTML = point ? point.added ? "" : dot(point) :
         current.colors.filter(c=>!c.added).map(c => dot(samples.find(p=>p.x===c.x && p.y===c.y))).join("");
       overlay.classList.toggle("isolated", !!point);
-      overlay.hidden = !!point?.added;
+      overlay.hidden = !!point?.added || (!point && route.mode === "study");
       reset(index,explicit);
       const marker = holder.querySelector(".sample-marker");
       if (marker) marker.hidden = true;
@@ -301,6 +303,6 @@
     };
   }
   window.MuseumPalette = Object.freeze({mount, preview, panel, manual,
-    study: () => current?.route.mode==="study" ? {key:current.photo.key,colors:current.colors} : null
+    study: () => current?.route.mode==="study" ? {key:current.photo.key,colors:current.colors,mode} : null
   });
 })();

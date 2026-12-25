@@ -56,6 +56,7 @@ const images = {},
 let routing = false,
   view = 'catalog',
   query = '',
+  category = '全部',
   persistOK = true;
 
 let toastId;
@@ -155,11 +156,11 @@ const pages = {
   works: () => renderShelfPage(),
   revisit: () => showRevisit(),
 };
-function showPage(next = 'catalog', top = true) {
+function showPage(next = 'catalog', top = true, itemOptions) {
   if (!routing) rememberPage();
   view = Object.hasOwn(pages, next) ? next : 'catalog';
   if (view === 'works' && !hasArchive()) view = 'favorites';
-  if (!routing) storeRoute();
+  if (!routing) storeRoute(false, itemOptions);
   clearTimeout(toastId);
   $('#live').textContent = '';
   artObserver.disconnect();
@@ -197,7 +198,7 @@ function randomEntry() {
   actions.read(group[Math.floor(Math.random() * group.length)]);
 }
 Object.assign(actions, {
-  go: (id) => { if (id === 'catalog') query = ''; showPage(id); },
+  go: (id) => { if (id === 'catalog') { query = ''; category = '全部'; } showPage(id); },
   shuffle: randomEntry,
   closePopup: dismissPopup,
 });

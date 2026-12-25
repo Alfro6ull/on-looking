@@ -6,16 +6,16 @@
 <title>观物 · On Looking</title>
 <meta name="description" content="浏览绘画、工艺、织物、摄影与自然标本，查阅馆藏记录和逐图许可。放大看细节、取色，收藏藏品和配色，写下观察笔记。">
 <link rel="icon" href="looking/guan.svg" type="image/svg+xml">
-<link rel="stylesheet" href="looking/style.css?v=together1">
-<link rel="stylesheet" href="looking/notebook.css?v=together1">
-<link rel="stylesheet" href="looking/reading.css?v=together1">
-<link rel="stylesheet" href="museum.css?v=together1">
-<link rel="stylesheet" href="exhibition.css?v=together1">
-<link rel="stylesheet" href="journal/journal.css?v=together1">
-<link rel="stylesheet" href="palette.css?v=together1">
-<link rel="stylesheet" href="inspiration.css?v=together1">
-<link rel="stylesheet" href="atelier.css?v=together1">
-<link rel="stylesheet" href="looking/museum.css?v=together1">
+<link rel="stylesheet" href="looking/style.css?v=detail1">
+<link rel="stylesheet" href="looking/notebook.css?v=detail1">
+<link rel="stylesheet" href="looking/reading.css?v=detail1">
+<link rel="stylesheet" href="museum.css?v=detail1">
+<link rel="stylesheet" href="exhibition.css?v=detail1">
+<link rel="stylesheet" href="journal/journal.css?v=detail1">
+<link rel="stylesheet" href="palette.css?v=detail1">
+<link rel="stylesheet" href="inspiration.css?v=detail1">
+<link rel="stylesheet" href="atelier.css?v=detail1">
+<link rel="stylesheet" href="looking/museum.css?v=detail1">
 </head>
 <body data-hall="cabinet">
 <header class="topbar">
@@ -41,6 +41,7 @@
       <button type="button" data-layout="journal"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 5Q6 2 1 3v13q5-1 9 2 4-3 9-2V3q-5-1-9 2v13"/></svg>自然手账</button>
     </div>
   </div>
+  <div id="categoryFilters" role="group" aria-label="按藏品类别筛选"></div>
 </section>
 <main id="museum" tabindex="-1"><p class="unavailable">正在载入藏品……</p></main>
 <main class="wrap" id="main" tabindex="-1" hidden></main>
@@ -48,39 +49,39 @@
 <dialog id="popup" aria-labelledby="popupTitle"></dialog>
 <div id="live" role="status" aria-live="polite"></div>
 <noscript>请在开启 JavaScript 的浏览器中浏览展厅。</noscript>
-<script src="looking/catalog.js?v=together1"></script>
-<script src="data/catalog.js?v=together1"></script>
-<script src="looking/special.js?v=together1"></script>
-<script src="looking/specimens.js?v=together1"></script>
-<script src="data/photo-reader.js?v=together1"></script>
-<script src="journal/profiles.js?v=together1"></script>
-<script src="journal/layout.js?v=together1"></script>
-<script src="journal/swatches.js?v=together1"></script>
-<script src="data/wing-colors.js?v=together1"></script>
-<script src="palette-colors.js?v=together1"></script>
-<script src="inspiration.js?v=together1"></script>
-<script src="looking/collection-swatches.js?v=together1"></script>
-<script src="looking/collection.js?v=together1"></script>
-<script src="color-directory.js?v=together1"></script>
-<script src="prints.js?v=together1"></script>
-<script src="palette-folder.js?v=together1"></script>
-<script src="studio.js?v=together1"></script>
-<script src="color-finder.js?v=together1"></script>
-<script src="palette.js?v=together1"></script>
-<script src="data/motifs.js?v=together1"></script>
-<script src="looking/collection-motifs.js?v=together1"></script>
-<script src="motif-library.js?v=together1"></script>
-<script src="motif-patterns.js?v=together1"></script>
-<script src="motif-export.js?v=together1"></script>
-<script src="atelier.js?v=together1"></script>
-<script src="looking/core.js?v=together1"></script>
-<script src="looking/library.js?v=together1"></script>
-<script src="looking/viewer.js?v=together1"></script>
-<script src="looking/archive.js?v=together1"></script>
-<script src="looking/colors.js?v=together1"></script>
-<script src="looking/works.js?v=together1"></script>
-<script src="looking/reading.js?v=together1"></script>
-<script src="looking/swatches.js?v=together1"></script>
-<script src="museum.js?v=together1"></script>
-<script src="looking/start.js?v=together1"></script>
+<script src="looking/catalog.js?v=detail1"></script>
+<script src="data/catalog.js?v=detail1"></script>
+<script src="looking/special.js?v=detail1"></script>
+<script src="looking/specimens.js?v=detail1"></script>
+<script src="data/photo-reader.js?v=detail1"></script>
+<script src="journal/profiles.js?v=detail1"></script>
+<script src="journal/layout.js?v=detail1"></script>
+<script src="journal/swatches.js?v=detail1"></script>
+<script src="data/wing-colors.js?v=detail1"></script>
+<script src="palette-colors.js?v=detail1"></script>
+<script src="inspiration.js?v=detail1"></script>
+<script src="looking/collection-swatches.js?v=detail1"></script>
+<script src="looking/collection.js?v=detail1"></script>
+<script src="color-directory.js?v=detail1"></script>
+<script src="prints.js?v=detail1"></script>
+<script src="palette-folder.js?v=detail1"></script>
+<script src="studio.js?v=detail1"></script>
+<script src="color-finder.js?v=detail1"></script>
+<script src="palette.js?v=detail1"></script>
+<script src="data/motifs.js?v=detail1"></script>
+<script src="looking/collection-motifs.js?v=detail1"></script>
+<script src="motif-library.js?v=detail1"></script>
+<script src="motif-patterns.js?v=detail1"></script>
+<script src="motif-export.js?v=detail1"></script>
+<script src="atelier.js?v=detail1"></script>
+<script src="looking/core.js?v=detail1"></script>
+<script src="looking/library.js?v=detail1"></script>
+<script src="looking/viewer.js?v=detail1"></script>
+<script src="looking/archive.js?v=detail1"></script>
+<script src="looking/colors.js?v=detail1"></script>
+<script src="looking/works.js?v=detail1"></script>
+<script src="looking/reading.js?v=detail1"></script>
+<script src="looking/swatches.js?v=detail1"></script>
+<script src="museum.js?v=detail1"></script>
+<script src="looking/start.js?v=detail1"></script>
 </body></html>

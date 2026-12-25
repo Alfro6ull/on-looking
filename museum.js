@@ -42,15 +42,16 @@
   const svg = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const leftArrow = svg("m15 5-7 7 7 7");
   const rightArrow = svg("m9 5 7 7-7 7");
-  function fragment(mode, id = "", photoIndex = null, returnId = "") {
+  function fragment(mode, id = "", photoIndex = null, {tab = "info", scheme} = {}) {
     const args = new URLSearchParams();
     if (id) args.set("id", id);
     if (photoIndex !== null) args.set("photo", String(photoIndex + 1));
-    if (returnId && returnId !== id) args.set("wall", returnId);
     args.set("hall", hall);
-    if (mode === 'gallery' || view === 'gallery' || entryOrigin === 'gallery') {
-      if (query) args.set("q", query);
-      if (mode === 'study') args.set("from","gallery");
+    browseParams(args);
+    if (mode === "study" && tab !== "info") args.set("tab", tab);
+    if (mode === "study" && scheme) args.set("palette", scheme);
+    if (mode === "study" && (view === "gallery" || entryOrigin === "gallery")) {
+      args.set("from","gallery");
     }
     return `#${mode}${args.size ? "?" + args : ""}`;
   }
@@ -105,7 +106,7 @@
 
   function collectionTools(record) {
     const k = itemKey(record);
-    return `<div class="item-tools">${favorite(k)}${btn('writeEntry','记一笔','note',k,'plain')}</div>`;
+    return `<div class="item-tools">${favorite(k)}${btn('writeEntry','笔记','note',k,'plain')}</div>`;
   }
 
   const paperMask = photo => /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(photo?.wallMask || "") ? photo.wallMask : "";
@@ -151,7 +152,7 @@
         ${record.name && latin(record) ? `<i>${escape(latin(record))}</i>` : ""}</span>
         ${rightArrow.replace("<svg ", '<svg class="plaque-arrow" ')}
       </a>
-      ${photo.hasImage ? `<a class="palette-preview" href="${escape(fragment("study", id, photoIndex))}" aria-label="看${label}的灵感配色">
+      ${photo.hasImage ? `<a class="palette-preview" href="${escape(fragment("study", id, photoIndex, {tab:"colors"}))}" aria-label="看${label}的灵感配色">
         ${window.MuseumPalette.preview(photo)}<span>灵感配色 ${rightArrow}</span>
       </a>` : ""}
       ${collectionTools(record)}
@@ -197,7 +198,7 @@
     const pages = Math.ceil(gallery.length / step);
     const wallStart = Math.floor(index / 3) * 3;
     const items = gallery.slice(wallStart, wallStart + 3);
-    const newKey = JSON.stringify([hall, single, query, pageIndex, highlightedId,
+    const newKey = JSON.stringify([hall, single, query, category, pageIndex, highlightedId,
       ...items.map(id => [id, selectedPhoto(records.get(id))]), single ? wallId : ""]);
     if (main.classList.contains("wall") && newKey === wallKey) return;
     wallKey = newKey;
@@ -209,7 +210,7 @@
         ? exhibit(wallId, true)
         : items.map((id, position) => exhibit(id, position === 1 || items.length === 1)).join("")}</div>
       ${navigation}
-      <p class="wall-hint">点画框或展签，查看藏品与配色</p>
+      <p class="wall-hint">点画框看资料，点色条看配色</p>
       <footer><p class="frame-credit" aria-label="画框纹样出处">${external(ornamentSource, "框饰出处 · 美国国家美术馆")}</p></footer>`;
     main.innerHTML = contents;
     if (single && !journal) {
@@ -296,17 +297,19 @@
       || (history.state?.origin === "favorites" && favoriteKeys().length <= 1);
     const question = visitNote(k) || record.observation;
     const via = entryOrigin;
-    const prior = via === "catalog" ? "全部藏品" : via === "favorites" ? "我的收藏" : via === "palettes" ? "我的配色" : via === "records" ? "观察笔记" : "";
+    const filtered = category !== "全部" || query.trim();
+    const prior = via === "catalog" ? (filtered ? "结果" : "全部藏品") : via === "favorites" ? "我的收藏" : via === "palettes" ? "我的配色" : via === "records" ? "观察笔记" : "";
     const origin = window.MuseumFinder.returning
       ? '<button type="button" data-return-finder>← 返回配色结果</button>'
       : prior ? btn("returnToList", "返回" + prior, "left", via, "plain")
-      : `<a class="return" href="${escape(browseLink())}">← 返回藏品</a>`;
+      : `<a class="return" href="${escape(browseLink())}">← 返回${filtered ? "结果" : "藏品"}</a>`;
     const sources = [
       sourceLink(record.museumURL || record.source, "馆方记录"),
       record.museumURL && record.source !== record.museumURL ? sourceLink(record.source, "来源记录") : "",
       external(record.datasetURL, "来源数据集"), external(d.policy, "开放说明")
     ].filter(Boolean).join("");
     main.className = "study";
+    const sections = [["info", "资料"], ...(available ? [["colors", "配色"]] : []), ["notes", "笔记"]];
     main.innerHTML = `<div class="study-view">
       <div class="study-toolbar">
         <div class="return-links">${origin}</div>
@@ -322,20 +325,29 @@
       <details id="recent" class="recent" hidden><summary>最近取色</summary><div class="swatches"></div></details>
       <div class="foot">
         <div>${photo ? photoByline(photo, record) : ""}</div>
+      </div>
+    </div>
+    <section class="study-notes">
+      <header class="study-heading">
+        <div>
+          <h1 tabindex="-1">${escape(name(record))}</h1>
+          ${record.name && latin(record) && name(record) !== latin(record) ? `<p class="binomial">${escape(latin(record))}</p>` : ""}
+        </div>
+        <div class="item-tools">${favorite(k)}</div>
+      </header>
+      <div class="item-tabs" role="tablist" aria-label="藏品详情">
+        ${sections.map(([id, label]) => `<button type="button" role="tab" data-tab="${id}" id="itemTab-${id}" aria-controls="itemPanel-${id}">${label}${id === "notes" ? "<span></span>" : ""}</button>`).join("")}
+      </div>
+      <section class="object-info" role="tabpanel" id="itemPanel-info" aria-labelledby="itemTab-info" tabindex="0">
+        ${shorts[k] ? `<p>${escape(shorts[k])}</p>` : ""}
+        <table aria-label="藏品资料"><tbody>${facts(record)}</tbody></table>
+        ${question && question !== shorts[k] ? `<p class="observation">${escape(question)}</p>` : ""}
         <div class="links">
           ${available ? `<a href="${photoSource(photo.src)}" target="_blank" rel="noopener">完整展示图</a>` : ""}
           ${sourceLink(photo?.source || photo?.evidence, "图片出处")}
           ${external(photo?.licenseURL, "查看许可")}
           ${hall === "journal" ? '<a href="journal/botanical/index.html" target="_blank" rel="noopener">页角图版出处</a>' : ""}
         </div>
-      </div>
-      <section class="object-info">
-        <h2>藏品资料</h2>
-        ${shorts[k] ? `<p>${escape(shorts[k])}</p>` : ""}
-        <table><tbody>${facts(record)}</tbody></table>
-        ${question && question !== shorts[k] ? `<p class="observation">${escape(question)}</p>` : ""}
-        ${palette.length ? `<details><summary>馆内色签 · 人工选区</summary><div class="swatches">${palette.map((color, index) =>
-          chip(color.hex, [color.label, color.view, color.location].filter(Boolean).join(" · "), index)).join("")}</div></details>` : ""}
         <details class="image-sources"><summary>原题、来源与图像许可 · ${escape(photo?.license)}</summary>
           <p>${escape(d.sourceTitle)}</p>
           ${d.technique ? `<p>${escape([d.culture, d.technique].filter(Boolean).join(" · "))}</p>` : ""}
@@ -344,16 +356,70 @@
           ${d.added || shorts[k] || question ? "<p>部分中文短题、简介和观察提示由观物用 AI 辅助编写。原题和记录请查阅馆方页面。</p>" : ""}
         </details>
       </section>
-    </div>
-    <section class="study-notes">
-      <header class="study-heading">
-        <h1 tabindex="-1">${escape(name(record))}</h1>
-        ${record.name && latin(record) ? `<p class="binomial">${escape(latin(record))}</p>` : ""}
-      </header>
-      ${collectionTools(record)}
-      ${window.MuseumPalette.panel(photo)}
+      ${available ? `<section role="tabpanel" id="itemPanel-colors" aria-labelledby="itemTab-colors">
+        <div class="color-views" role="group" aria-label="配色方式">
+          <button type="button" data-colors="raw">原图五色</button>
+          <button type="button" data-colors="schemes">配色方案</button>
+        </div>
+        ${window.MuseumPalette.panel(photo)}
+        ${palette.length ? `<details class="curated-swatches"><summary>馆内色签 · 人工选区</summary><div class="swatches">${palette.map((color, index) =>
+          chip(color.hex, [color.label, color.view, color.location].filter(Boolean).join(" · "), index)).join("")}</div></details>` : ""}
+      </section>` : ""}
+      <section role="tabpanel" id="itemPanel-notes" aria-labelledby="itemTab-notes">
+        <label for="itemNote">写笔记</label>
+        <textarea id="itemNote" maxlength="400" rows="5" placeholder="记下你注意到的细节或灵感…"></textarea>
+        <div class="note-actions"><small>仅保存在当前浏览器</small><button type="button" id="saveItemNote">保存笔记</button></div>
+        <div id="itemHistory"></div>
+      </section>
     </section>`;
+    bindItemNotes(k, photo?.key);
+    setupTabs();
     setupStudy(record, photo, available);
+  }
+
+  function setupTabs() {
+    const tabs = [...main.querySelectorAll('[role="tab"]')];
+    const choices = main.querySelectorAll("[data-colors]");
+    const params = new URLSearchParams(location.hash.split("?")[1]);
+    const fromPalette = ["palette","point","added","print"].some(key => params.has(key));
+    const start = params.get("tab") || (fromPalette ? "colors" : "info");
+
+    function activate(section, colorView, update = true) {
+      main.dataset.section = section;
+      main.dataset.colorView = colorView;
+      for (const tab of tabs) {
+        const active = section === tab.dataset.tab;
+        tab.setAttribute("aria-selected", active);
+        tab.tabIndex = active ? 0 : -1;
+        document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
+      }
+      for (const b of choices) b.setAttribute("aria-pressed", colorView === b.dataset.colors);
+      if (!update) return;
+      const args = new URLSearchParams(location.hash.split("?")[1]);
+      args.set("tab", section);
+      if (choices.length) args.set("colors", colorView);
+      history.replaceState({...history.state, y:scrollY}, "", "#study?" + args);
+    }
+    const scheme = fromPalette && params.get("palette") !== "manual";
+    const colorView = params.get("colors") || (scheme ? "schemes" : "raw");
+    activate(tabs.some(t => t.dataset.tab === start) ? start : "info",
+      colorView === "schemes" ? "schemes" : "raw", false);
+    tabs.forEach((tab, i) => {
+      tab.onclick = () => activate(tab.dataset.tab, main.dataset.colorView);
+      tab.onkeydown = event => {
+        const next = {ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:tabs.length-1}[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        const target = tabs[(next + tabs.length) % tabs.length];
+        target.focus();
+        target.click();
+      };
+    });
+    for (const b of choices) b.onclick = () => {
+      if (main.dataset.colorView === b.dataset.colors) return;
+      main.querySelector("[data-reset-point]")?.click();
+      activate("colors", b.dataset.colors);
+    };
   }
 
   const copyHex = window.MuseumPaletteFolder.copy;
@@ -459,6 +525,7 @@
 
     let sampleRequest = 0;
     sampleButton.addEventListener("click", async event => {
+      if (event.isTrusted && main.dataset.section !== "colors") main.querySelector("#itemTab-colors").click();
       // Keyboard activation keeps the movable point, while pointer activation maps into the actual photo bounds.
       if (event.detail !== 0 || event.pointerType) {
         const bounds = imageBounds();
@@ -503,6 +570,7 @@
       const direction = directions[event.key];
       if (!direction) return;
       event.preventDefault();
+      if (main.dataset.section !== "colors") main.querySelector("#itemTab-colors").click();
       const step = event.shiftKey ? .08 : .015;
       point = { x: clamp(point.x + direction[0] * step), y: clamp(point.y + direction[1] * step) };
       mark();
@@ -531,7 +599,7 @@
       ["馆方名称", record.originalName && record.originalName !== latin(record) ? record.originalName : ""],
       ["采集地", record.locality || record.country]
     ];
-    return fields.filter(([, value]) => value).map(([label, value]) =>
+    return fields.filter(([label, value]) => value && label !== "原题").map(([label, value]) =>
       `<tr><th scope="row">${escape(label)}</th><td>${escape(value)}</td></tr>`).join("");
   }
 
@@ -607,11 +675,24 @@
     initialRender = false;
   }
 
-  window.MuseumHall = { render, leave, galleryFragment, display, currentKey: () => itemKey(records.get(wallId)),
-    selected: k => !main.hidden && route && itemKey(route.record) === k
-      ? route.record.photos[route.photoIndex] : imageOf(k),
-    itemLink: (k, photoKey) => fragment("study", holding(k).id,
-      Math.max(0, holding(k).photos.findIndex(p => p.key === photoKey)))
+  // A chosen scheme can be applied to another photo. Coordinates and manual
+  // samples always belong to the original image.
+  function viewOptions() {
+    if (route.mode !== "study") return {};
+    const tab = main.dataset.section;
+    const scheme = tab === "colors" && main.dataset.colorView === "schemes"
+      ? window.MuseumPalette.study()?.mode : undefined;
+    return {tab, scheme};
+  }
+
+  window.MuseumHall = { render, leave, galleryFragment, display, viewOptions,
+    currentKey: () => itemKey(records.get(wallId)),
+    selected: k => {
+      const record = holding(k);
+      return record.photos[selectedPhoto(record)];
+    },
+    itemLink: (k, options = {}) => fragment("study", holding(k).id,
+      Math.max(0, holding(k).photos.findIndex(p => p.key === options.photoKey)), options)
   };
   narrow.addEventListener("change", () => { if (!main.hidden) render(false); });
   main.addEventListener("click", event => {
@@ -619,7 +700,7 @@
     if (!button) return;
     const view = Number(button.dataset.view);
     if (view !== route.photoIndex && route.record.photos[view]) {
-      const href = fragment(route.mode, route.record.id, view, wallId);
+      const href = fragment(route.mode, route.record.id, view, viewOptions());
       history[window.MuseumFinder.returning ? "replaceState" : "pushState"]({...history.state, y: 0}, "", href);
       render();
     }
