@@ -192,27 +192,11 @@ function storeRoute(replace = false, itemOptions) {
   if (location.hash === hash && !preview && history.state?.entry === state.entry) return;
   history[replace || preview ? 'replaceState' : 'pushState'](state, '', hash);
 }
-// Retired links that identify a particular object still lead to that object.
-const oldFeatures = [
-  'wave',
-  'wheat',
-  'heron',
-  'bird',
-  'lilies',
-  'fuji',
-  'pitcher',
-  'maple',
-  'morpho',
-  'thief',
-];
-// Old butterfly bookmarks still work as a search within the mixed collection.
 function resolvePage(name, p, state) {
   const browsing = !name || ['catalog', 'gallery', 'loom'].includes(name);
-  const type = p.get('type') || (!browsing && (state.category || state.filter));
-  category = type === '其他动物' ? '动物' : subjects.has(type) ? type : '全部';
-  const text = p.get('q') ?? (!browsing && typeof state.query === 'string' ? state.query : '');
-  const recent = p.get('new') === '1' || (!browsing && state.recentOnly);
-  query = [type === '蝴蝶' && '蝴蝶标本', recent && '新收录', text].filter(Boolean).join(' ').slice(0, 150);
+  const type = p.get('type') || (!browsing && state.category);
+  category = subjects.has(type) ? type : '全部';
+  query = (p.get('q') ?? (!browsing && typeof state.query === 'string' ? state.query : '')).slice(0, 150);
   if (browsing) return !name || name === 'catalog' ? 'catalog' : 'gallery';
   browseLayout = state.browseLayout || (p.get('from') === 'gallery' ? p.get('hall') || 'cabinet' : 'grid');
   if (name === 'study') {
@@ -222,22 +206,9 @@ function resolvePage(name, p, state) {
   }
   if (name === 'revisit') {
     revisitId = state.entry;
-    return DB[saved.notes[revisitId]?.k]?.src ? 'revisit' : 'records';
+    return DB[saved.notes[revisitId]?.k]?.src ? 'revisit' : 'favorites';
   }
-  if (name === 'board' || name === 'works') return hasArchive() ? 'works' : 'favorites';
-  if (['records', 'favorites', 'palettes'].includes(name)) return name;
-  let piece;
-  if (['entry', 'lesson', 'sketch', 'studio', 'explore'].includes(name)) piece = p.get('piece');
-  else if (name === 'pair') piece = p.get('left');
-  else if (['observe', 'exhibit', 'discover'].includes(name) && p.has('n'))
-    piece = oldFeatures[Number(p.get('n')) - 1];
-  piece = specimenKeys.get(piece) || piece;
-  if (ids.includes(piece)) {
-    readingKey = piece;
-    entryOrigin = state.origin || '';
-    history.replaceState(state, '', MuseumHall.itemLink(readingKey));
-    return 'entry';
-  }
+  if (name === 'favorites' || name === 'palettes') return name;
   query = '';
   return 'catalog';
 }
@@ -245,11 +216,6 @@ function restoreRoute() {
   let [name, params] = location.hash.slice(1).split('?'),
     p = new URLSearchParams(params),
     state = history.state || {};
-  // Old labels, archive pages and saved baskets converge on the same views.
-  if (name === 'plaque' || name === 'book') {
-    name = p.has('basket') ? 'favorites' : p.has('id') ? 'study' : 'catalog';
-    history.replaceState(state, '', '#' + name + (name === 'study' ? '?' + p : ''));
-  }
   if (popup.open) popup.close();
   if (viewer.open && state.preview?.k === lens?.k && lens.base === location.href) {
     if (state.candidates) findHue().catch(loadError);
@@ -291,7 +257,7 @@ startLibrary()
   .catch((err) => {
     console.warn('本机存储暂不可用', err);
     storeDB = null;
-    install(currentVersion(readCache(), null) || importLegacy(null, readCache(storageKey)));
+    install(currentVersion(readCache(), null) || emptyLibrary());
     lastSaved = copyState(saved);
     storageStatus(false);
   })

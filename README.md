@@ -1,6 +1,6 @@
 # 观物 · On Looking
 
-[打开观物](https://alfro6ull.github.io/on-looking/) · [我的收藏](https://alfro6ull.github.io/on-looking/#favorites)
+[打开观物](https://alfro6ull.github.io/on-looking/) · [调色板](https://alfro6ull.github.io/on-looking/#palettes) · [我的收藏](https://alfro6ull.github.io/on-looking/#favorites)
 
 首页把 900 件藏品排在一起。第一排有《神奈川冲浪里》、欢乐女神闪蝶、月季标本和玻璃花瓶。点图或名称先看资料，点色条直接看配色。
 
@@ -16,15 +16,24 @@
 - [笔记](https://alfro6ull.github.io/on-looking/#study?id=cma165186&tab=notes)里可以直接写下发现，也能回看这件藏品的历史笔记。无需先收藏。草稿会在本次页面内按照片暂存，刷新或离开网站前请点「保存笔记」。
 - [配色](https://alfro6ull.github.io/on-looking/#study?id=cma165186&tab=colors)里可切换「原图五色」与「配色方案」。898 件有站内图像的藏品都有原图色卡。另外两件只显示资料和笔记。点原图色块即可定位并复制色值。「配色方案」里可直接点选八张色条，比较三种原色搭配与五种衍生配色。
 - 「找配色」会带入正在浏览的类别和搜索词，还能叠加颜色和灵感条件。例如，先看[海蓝宝石](https://alfro6ull.github.io/on-looking/#study?id=si1105408)的蓝，再选一幅画或一件织物的配色。点调色板里的藏品名，可以回到取色的照片和位置。
-- 「我的收藏」汇总藏品、配色和观察笔记。原来的书签与收藏篮按藏品合并显示。[配色](https://alfro6ull.github.io/on-looking/#palettes)里分开显示调色板和已收藏的配色。调色板里的改动不会自动覆盖收藏。
+- [调色板](https://alfro6ull.github.io/on-looking/#palettes)用于搭配颜色。可以选一套原图配色开始，再从其他藏品加入单色或整套颜色。色块下方可命名和保存。点「调整比例与顺序」查看用量预览，用箭头移动颜色。「颜色来源」按照片和方案分组，点小色块可以查看原图取样点或参考色。
+- [我的收藏](https://alfro6ull.github.io/on-looking/#favorites)直接展示保存的配色、藏品书签和笔记。点「用这套配色」把已保存的颜色载入调色板，调整后可以另存一份或更新原配色。
 - 每条标本记录都保留原始编号和出处。只对已核实的名称显示中文名。点[柑橘凤蝶](https://alfro6ull.github.io/on-looking/#study?id=papilio-xuthus-eo401045)可看首张照片，用图下的按钮切换照片。
 - 打开[《神奈川冲浪里》](https://alfro6ull.github.io/on-looking/#study?id=wave)，点击「放大与取色」，框选局部或采集最多六个颜色。点「用最后一色找藏品」可以按近似颜色继续浏览。
-- 点书签收藏，或把文字、局部和色值存入[观察笔记](https://alfro6ull.github.io/on-looking/#records)。个人记录只保存在当前浏览器，不跨设备同步。导出的 JSON 包含个人数据，可供归档，暂不支持导入。
-- 保存过作品的浏览器会在「我的收藏」中显示「旧作品」，可以查看和导出 PNG、来源清单或原始数据。旧展览及练习链接会尽量转到相应藏品，其他入口回到首页。
+- 个人记录仅保存在当前浏览器。在收藏页底部点「下载备份」可将笔记、书签和配色另存为 JSON，暂不支持导入。
+
+### 颜色从哪里来
+
+985 张图片各有 5 个原图取样点和 8 套三色方案。
+
+- **原图五色**保留了展示图中的像素和坐标。程序在图像上筛选取色区域，按感知色差聚类后挑选真实像素。23 张蝴蝶照片采用指定取样点。另有 7 件标本附带 28 枚人工选区的馆内色签。
+- **原图取色**有 3 种用法。原色、主辅互换和点缀为主使用同样的三种原图颜色，改变顺序和建议用量。
+- **衍生方案**包括柔光、夜光、撞色、低饱和和浓郁复古。4,910 套用 OKLCH 规则调整明度、彩度或色相，部分会加入新色。另有 5 张照片的 15 套手调配色在 [inspiration.js](inspiration.js) 中逐套指定色值和比例。
+- 百分比表示设计用量。混合多件藏品时，调色板将不同来源的份数折算为合计 100% 的比例。原图五色默认各占 20 份。用量无法推断颜色在照片中的实际面积。
 
 ### 图像来源与许可
 
-[525 件 CC0 藏品的来源清单](looking/credits.csv)和[蝴蝶标本照片清单](credits.csv)独立维护。欢乐女神闪蝶与美眼蛱蝶已按档案标识合并，原有条目链接、收藏与笔记仍然有效。
+[525 件 CC0 藏品的来源清单](looking/credits.csv)和[蝴蝶标本照片清单](credits.csv)独立维护。欢乐女神闪蝶与美眼蛱蝶已按档案标识合并。
 
 - 清单保留馆藏号、原图、影像许可依据及原始下载文件的 SHA-256。清单中的 525 件展示图按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 收录。
 - 蝴蝶档案有 465 张照片，其中 187 张 CC0、191 张 CC BY 4.0、84 张 CC BY-SA 4.0。另有 3 张受限图像分属 2 件标本，仅保留馆方链接。两件标本也可收藏和写文字笔记。
@@ -38,9 +47,9 @@
 
 更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。展厅直接读取 `data/catalog.js` 中的全套标本记录。更新标本后运行 `python3 tools/index-special.py` 核对照片清单和逐图许可、重建标本取色索引，加 `--check` 可只校验。
 
-运行 `python3 tools/build-collection.py` 为已核准的非蝴蝶图像提取色卡和纹样特征。需要 Pillow、NumPy 和 OpenCV。加 `--check` 可以重新生成并比对数据，再逐个核对全馆原色取样点的展示图像素。蝴蝶仍由 `tools/build-palettes.py` 和 `tools/build-motifs.py` 维护，原有照片标识与配色夹记录保持兼容。
+运行 `python3 tools/build-collection.py` 为已核准的非蝴蝶图像提取色卡和纹样特征。需要 Pillow、NumPy 和 OpenCV。加 `--check` 可以重新生成并比对数据，再逐个核对全馆原色取样点的展示图像素。蝴蝶仍由 `tools/build-palettes.py` 和 `tools/build-motifs.py` 维护。
 
-安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器里检查展厅、收藏、取色、笔记、旧链接和本机数据兼容性。使用上面的本地服务运行以下命令。加 `--quick` 可以快速检查主要浏览流程。
+安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器里检查展厅、收藏、取色、笔记和调色板。使用上面的本地服务运行以下命令。加 `--quick` 可以快速检查主要浏览流程。
 
 ```sh
 python3 tools/check-looking.py --base http://127.0.0.1:8000/
@@ -48,12 +57,6 @@ python3 tools/check-looking.py --base http://127.0.0.1:8000/ --engine webkit --s
 python3 tools/check-collection.py --base http://127.0.0.1:8000/
 python3 tools/check-collection.py --base http://127.0.0.1:8000/ --engine webkit --width 390
 ```
-
-## 旧链接
-
-`butterflies.html` 保留为兼容入口。原有展签、档案、百科条目和近观链接均指向统一的藏品详情。旧图像编号、配色和取样点会保留。`#book` 进入全部藏品，`#book?basket=1` 进入我的收藏。旧的类别链接会恢复相应筛选，其中「其他动物」并回「动物」，「蝴蝶」转为可编辑的「蝴蝶标本」搜索词。
-
-[查看欢乐女神闪蝶的第二张照片](https://alfro6ull.github.io/on-looking/#study?id=morpho-didius-eo400046-dsp&photo=2&hall=cabinet)
 
 ## 早期入藏记录
 

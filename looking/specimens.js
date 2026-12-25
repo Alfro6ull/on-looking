@@ -1,6 +1,5 @@
 'use strict';
-// A catalogue entry is a holding, not a photograph or species. Preserve existing
-// keys for the two illustrated entries so old URLs and notebooks keep working.
+// One record per holding, including both illustrated specimens already in the catalogue.
 const specimenKeys = new Map();
 const originalKeys = Object.keys(DB);
 function registerSpecimens(records) {

@@ -188,7 +188,7 @@ function lensMode(mode) {
   l.canvas.style.cursor = mode === 'move' ? 'grab' : 'crosshair';
   $('#hint').textContent =
     mode === 'move'
-      ? '拖动画面或使用滑杆放大。可以把正在看的部分存进观察笔记。'
+      ? '拖动画面或使用滑杆放大。可以把正在看的部分存进笔记。'
       : mode === 'crop'
         ? '在图上拖出一个框。拖角点调整大小，拖框内移动选区。'
         : '点图取 1 至 6 色，点色块移除。也可聚焦图像，用方向键移动，按回车取色。';

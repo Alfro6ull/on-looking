@@ -1,12 +1,4 @@
-/* Notebook entries, archived artwork and the crop dialog. */
-.workNav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.works,
-.records,
+/* Saved notes and the crop dialog. */
 .revisit {
   padding-bottom: 60px;
 }
@@ -27,9 +19,7 @@ select {
   align-items: start;
 }
 .duo > *,
-.entry > *,
-.workNav > *,
-.workCard {
+.entry > * {
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -64,10 +54,6 @@ select {
   max-width: 100%;
   line-height: 0;
 }
-.workCard strong {
-  font: 700 clamp(20px, 1.75vw, 30px) / 1.55 var(--serif);
-}
-.workCard small,
 .entry small {
   color: var(--muted);
   font: 400 var(--tiny) / 1.55 var(--sans);
@@ -82,18 +68,6 @@ summary {
   width: fit-content;
   max-width: 100%;
   padding: 6px 0;
-}
-.sectionLink {
-  font: 500 clamp(17px, 1.45vw, 26px) / 1.4 var(--sans);
-  min-height: 44px;
-  border-bottom: 2px solid transparent;
-  padding: 0 0.08em 0.45em;
-  margin-bottom: -1px;
-}
-.sectionLink[aria-pressed='true'],
-.sectionLink[aria-current] {
-  font-weight: 650;
-  border-color: var(--ink);
 }
 .proof {
   display: block;
@@ -130,25 +104,6 @@ input[type='color'] {
   font: 700 clamp(22px, 2vw, 36px) / 1.5 var(--serif);
   margin-bottom: 8px;
 }
-.worksGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 42px 2.5vw;
-  margin-top: 26px;
-}
-.workNav {
-  justify-content: flex-start;
-  gap: 3vw;
-  border-bottom: 1px solid var(--hair);
-  padding: 18px 0 0;
-}
-.workNav .sectionLink {
-  font-size: clamp(16px, 1.28vw, 23px);
-}
-.workNav button:last-child {
-  margin-left: auto;
-  padding-top: 0;
-}
 #live {
   pointer-events: auto;
 }
@@ -174,18 +129,6 @@ input[type='color'] {
 }
 .cover:hover .proof {
   outline-color: var(--ink);
-}
-.workCard .inline {
-  margin-top: 6px;
-  gap: 24px;
-}
-.workCard .icon {
-  margin-left: auto;
-}
-.bin {
-  border-top: 1px solid var(--hair);
-  margin-top: 42px;
-  padding-top: 22px;
 }
 .entry {
   grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
@@ -276,9 +219,6 @@ input[type='color'] {
     flex-wrap: wrap;
     gap: 10px;
   }
-  .worksGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 739px) {
   .duo,
@@ -289,55 +229,9 @@ input[type='color'] {
   .subject img {
     max-height: 39svh;
   }
-  .workNav {
-    justify-content: space-between;
-    gap: 8px;
-    padding-top: 9px;
-  }
-  .workNav .sectionLink {
-    font-size: 15px;
-    padding: 0;
-  }
-  .workNav button:last-child {
-    margin: 0;
-    padding: 0;
-  }
-  .workCard .inline {
-    gap: 12px;
-  }
-  .workCard .plain {
-    font-size: 14px;
-  }
   .entry {
     gap: 6px;
   }
-}
-@media (max-width: 510px) {
-  .worksGrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-  }
-}
-@media (max-width: 375px) {
-  .workNav .plain svg {
-    display: none;
-  }
-  .workNav .sectionLink {
-    font-size: 14px;
-  }
-  .workNav {
-    gap: 4px;
-  }
-}
-
-.emptyWork {
-  background: #f1efea;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1200/825;
-  outline: 1px solid var(--hair);
-  margin-bottom: 10px;
-  color: var(--muted);
 }
 #live:not(:has(button)) {
   pointer-events: none;

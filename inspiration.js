@@ -120,7 +120,9 @@
         return {hex,weight:weights[i],mode,photoKey:key,...origin};
       });
     }
-    const result = {id,key,mode,colors,title:selected?.[0] || title || colorPair(colors),original:real.includes(mode)};
+    const original = real.includes(mode);
+    const source = original ? "原图取色" : selected?.[1] ? "手调配色" : "算法配色";
+    const result = {id,key,mode,colors,title:selected?.[0] || title || colorPair(colors),original,source};
     cache.set(id, result);
     return result;
   }

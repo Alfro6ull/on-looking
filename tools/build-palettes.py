@@ -167,6 +167,8 @@ def build(photo):
     assert len({p[0] for p in points}) == len(points) == 5, key
     assert sum(weights) == 100 and min(weights) > 0
     result = dict(points=points, weights=weights)
+    if key in PICKS:
+        result["picked"] = True
     if photo["wallCropped"]:
         result["crop"] = REGIONS[key]
     return result

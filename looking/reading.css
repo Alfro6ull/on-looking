@@ -9,12 +9,12 @@
 #main.favorites {
   padding-bottom: 78px;
 }
-:is(.shortActions, .cardFoot, .notebook, .entryNav, .entryNav > div) {
+:is(.shortActions, .cardFoot, .entryNav, .entryNav > div) {
   display: flex;
   align-items: center;
   gap: clamp(14px, 1.6vw, 30px);
 }
-:is(.cardFoot, .notebook, .entryNav) {
+:is(.cardFoot, .entryNav) {
   justify-content: space-between;
 }
 .entryNav {
@@ -65,8 +65,7 @@
   width: 0.8em;
   height: 0.8em;
 }
-.reader h1,
-.notebook h1 {
+.reader h1 {
   font: 700 clamp(37px, 3.65vw, 74px) / 1.32 var(--serif);
   letter-spacing: 0.025em;
   text-wrap: balance;
@@ -89,8 +88,7 @@
 .shortActions .plain {
   font-size: clamp(16px, 1.23vw, 23px);
 }
-.entryCard small,
-.personalHint {
+.entryCard small {
   display: block;
   color: var(--muted);
   font-size: clamp(14px, 1.05vw, 19px);
@@ -148,9 +146,6 @@
 .entryNav span {
   color: #928a81;
 }
-.notebook {
-  margin: clamp(24px, 3vw, 54px) 0;
-}
 .noteColors,
 .noteColors span {
   display: flex;
@@ -176,10 +171,6 @@
 .noteColors code {
   font-size: 14px;
 }
-.archiveInfo {
-  margin: 20px 0;
-  color: var(--muted);
-}
 .entryGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -201,26 +192,6 @@
   height: 100%;
   display: block;
   object-fit: contain;
-}
-.memoLine {
-  display: block;
-  max-width: 100%;
-  margin-top: 12px;
-  border-left: 2px solid var(--hair);
-  padding-left: 9px;
-  color: var(--muted);
-  text-align: left;
-  font-size: var(--tiny);
-}
-.memoLine span {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-height: 1.5;
-  max-height: 3em;
-  overflow: hidden;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 .entryCard .objectName {
   text-wrap: balance;
@@ -319,20 +290,6 @@
   margin: 0;
   font-size: inherit;
 }
-.personalHint {
-  margin: 18px 0 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 7px 20px;
-  flex-wrap: wrap;
-}
-.personalHint a {
-  white-space: nowrap;
-  color: var(--ink);
-  text-underline-offset: 4px;
-  padding-block: 5px;
-}
 .emptyPocket {
   padding: 12vh 0;
   text-align: center;
@@ -340,30 +297,6 @@
 .emptyPocket p {
   margin: 14px 0 23px;
   line-height: 1.6;
-}
-#main .workNav {
-  display: flex;
-  justify-content: flex-start;
-  gap: 5vw;
-}
-#main .workNav button:last-child {
-  margin: 0;
-}
-.itemCount {
-  font: italic 0.92em var(--latin);
-  color: var(--muted);
-}
-#main .workNav .sectionLink {
-  gap: 0.34em;
-}
-@media (max-width: 430px) {
-  #main .workNav {
-    gap: clamp(8px, 3vw, 14px);
-    justify-content: space-between;
-  }
-  #main .workNav .sectionLink {
-    font-size: clamp(14px, 4vw, 16px);
-  }
 }
 #main.entry .whole img {
   height: auto;
@@ -389,8 +322,7 @@
   #main.entry .whole img {
     max-height: 44svh;
   }
-  .reader h1,
-  .notebook h1 {
+  .reader h1 {
     font-size: clamp(29px, 7vw, 38px);
   }
   .reader p {
@@ -436,9 +368,6 @@
   .reader .shortActions a {
     font-size: 14px;
   }
-  .personalHint {
-    font-size: 13px;
-  }
   .reader dl {
     margin-top: 16px;
     grid-template-columns: 5em 1fr;
@@ -446,9 +375,6 @@
   .reader .shortActions {
     font-size: 14px;
     gap: 0 16px;
-  }
-  .notebook {
-    margin: 18px 0;
   }
 }
 @media (max-width: 367px) {

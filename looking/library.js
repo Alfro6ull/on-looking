@@ -1,32 +1,15 @@
 'use strict';
-// Keep the same data format for notes, favorites and earlier works.
-// The v1 keys remain intact, including when migration cannot finish.
 const storeName = 'onlooking.library.v2',
   copyState = (v) => JSON.parse(JSON.stringify(v)),
   same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-function newLayerId() {
-  return Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');
-}
-const uniqueKey = () => newLayerId();
-const blankTitle = '我的拼贴';
-function emptyWork(title = blankTitle, id = uniqueKey()) {
-  return { id, title, layers: [], paper: '#fffefb', credits: [], updated: Date.now(), created: Date.now() };
-}
+const uniqueKey = () => Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');
+const emptyLibrary = () => ({ schema: 2, revision: 0, notes: {}, favorites: {} });
 let storeDB = null,
   writing = false,
   dirty = false,
   lastSaved,
   saved,
   syncLater = false;
-const liveWorks = () =>
-  Object.values(saved.works)
-    .filter((x) => !x.removed)
-    .sort((a, b) => b.updated - a.updated);
-function listedWorks() {
-  return liveWorks().filter(
-    (w) => w.id !== 'first' || w.version || w.layers.length || ![blankTitle, '我的灵感板'].includes(w.title)
-  );
-}
 function install(data) {
   saved = data;
   saved.favorites ??= {};
@@ -58,47 +41,9 @@ function fromDB(db) {
   });
 }
 function currentVersion(a, b) {
-  return a?.schema === 2 && a.works && a.notes && (!b?.works || a.revision > b.revision)
-    ? a
-    : b?.schema === 2
-      ? b
-      : null;
-}
-function canonicalOld(old) {
-  if (!old || !Array.isArray(old.board) || !old.drafts) return null;
-  const data = copyState(old);
-  data.board.forEach((t, i) => {
-    t.uid ||= 'old-' + i;
-  });
-  return data;
-}
-function importLegacy(now, v1) {
-  const v = canonicalOld(v1);
-  const data = now || {
-    schema: 2,
-    revision: 0,
-    works: { first: emptyWork(blankTitle, 'first') },
-    drafts: {},
-    notes: {},
-    legacy: -1,
-  };
-  if (!v) return data;
-  const rev = v.revision || 0;
-  if (data.legacy >= rev) return data;
-  const first =
-    !now ||
-    (data.legacy < 0 && data.works.first && !data.works.first.version && !data.works.first.layers.length);
-  const target = first ? 'first' : 'recovery-' + rev;
-  const w = emptyWork(first ? '我的灵感板' : '旧版恢复稿 ' + rev, target);
-  w.layers = v.board;
-  data.works[target] = w;
-  for (const [k, s] of Object.entries(v.drafts))
-    if (typeof s === 'string') {
-      if (data.drafts[k] && data.drafts[k] !== s) (w.recoveredDrafts ??= {})[k] = s;
-      else data.drafts[k] = s;
-    }
-  data.legacy = rev;
-  return data;
+  const valid = data => data?.schema === 2 && data.notes;
+  if (!valid(a)) return valid(b) ? b : null;
+  return !valid(b) || a.revision > b.revision ? a : b;
 }
 function cache(data) {
   try {
@@ -117,112 +62,21 @@ function storageStatus(ok) {
   if (bar) bar.hidden = ok;
 }
 async function startLibrary() {
-  const [oldDB, db] = await Promise.all([openDB(storageKey), openDB(storeName)]);
-  let old = canonicalOld(readCache(storageKey));
-  try {
-    const prev = canonicalOld(await fromDB(oldDB));
-    if (prev && (!old || prev.revision > old.revision)) old = prev;
-  } catch {
-  } finally {
-    oldDB?.close();
-  }
-  storeDB = db;
-  let initial = currentVersion(readCache(), null);
-  if (db) {
+  storeDB = await openDB(storeName);
+  let initial = readCache();
+  if (storeDB) {
     try {
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction('desk', 'readwrite'),
-          s = tx.objectStore('desk'),
-          r = s.get('current');
-        tx.oncomplete = resolve;
-        tx.onabort = () => reject(tx.error);
-        r.onsuccess = () => {
-          const current = currentVersion(readCache(), r.result);
-          initial = importLegacy(current ? copyState(current) : null, old);
-          if (!same(initial, r.result)) {
-            initial.revision++;
-            s.put(initial, 'current');
-          }
-        };
-      });
-      const verified = await fromDB(db);
-      if (
-        !verified?.works ||
-        verified.revision < initial.revision ||
-        (verified.revision === initial.revision && !same(verified, initial))
-      )
-        throw Error('无法读回作品');
-      initial = currentVersion(initial, verified);
+      initial = currentVersion(initial, await fromDB(storeDB));
     } catch {
       storeDB = null;
     }
   }
-  if (!storeDB) initial = importLegacy(initial, old);
-  install(initial);
+  install(currentVersion(initial, null) || emptyLibrary());
   lastSaved = copyState(saved);
   storageStatus(cache(saved) || !!storeDB);
 }
-function mergeLayers(before, mine, other, conflict) {
-  const index = (a) => new Map(a.map((v) => [v.uid, v]));
-  const prev = index(before),
-    local = index(mine),
-    remote = index(other),
-    out = [];
-  const order = (a) => a.filter((t) => prev.has(t.uid)).map((t) => t.uid);
-  const preferOther = same(order(mine), order(before)) && !same(order(other), order(before));
-  const keys = new Set([
-    ...(preferOther ? remote : local).keys(),
-    ...(preferOther ? local : remote).keys(),
-  ]);
-  for (const id of keys) {
-    const b = prev.get(id),
-      l = local.get(id),
-      r = remote.get(id);
-    if (same(l, b)) {
-      if (r) out.push(r);
-    } else if (same(r, b) || same(r, l)) {
-      if (l) out.push(l);
-    } else {
-      if (l) out.push(l);
-      if (r) out.push(l ? { ...r, uid: uniqueKey() } : r);
-      conflict();
-    }
-  }
-  return out;
-}
 function reconcile(other) {
   const conflict = () => toast('另一个标签页同时修改了这一项，两份修改都已保留。');
-  for (const [id, r] of Object.entries(other.works)) {
-    const b = lastSaved.works[id],
-      l = saved.works[id];
-    if (same(b, r) || same(l, r)) continue;
-    if (!l || !b || same(l, b)) saved.works[id] = copyState(r);
-    else {
-      const layers = mergeLayers(b.layers, l.layers, r.layers, conflict);
-      if (r.removed || l.removed) {
-        // Retain the edited version even when another tab deleted it.
-        if (!r.removed || !l.removed) {
-          delete l.removed;
-          toast('另一个标签正在编辑，已保留这份作品。');
-        }
-      }
-      for (const key of ['paper', 'title', 'credits', 'lesson'])
-        if (same(l[key], b[key]) && key in r) l[key] = copyState(r[key]);
-      l.layers = layers;
-      l.updated = Math.max(l.updated, r.updated);
-      l.version = Math.max(l.version || 0, r.version || 0) + 1;
-    }
-  }
-  for (const [k, t] of Object.entries(other.drafts)) {
-    const b = lastSaved.drafts[k],
-      a = saved.drafts[k];
-    if (b === t || a === t) continue;
-    if (a === b) saved.drafts[k] = t;
-    else {
-      saved.drafts[k] = [t, a].filter(Boolean).join('\n');
-      conflict();
-    }
-  }
   for (const [k, n] of Object.entries(other.notes)) {
     const b = lastSaved.notes[k],
       l = saved.notes[k];
@@ -244,9 +98,6 @@ function reconcile(other) {
     refreshPins = true;
   }
   if (refreshPins) refreshFavorites();
-  saved.legacy = Math.max(saved.legacy, other.legacy);
-  install(saved);
-  if (view === 'works' || view === 'records') renderShelfPage();
   if (view === 'favorites' && !refreshPins) showFavorites();
   if (view === 'entry') refreshItemNotes();
 }
@@ -326,14 +177,6 @@ async function syncOtherTab() {
 }
 addEventListener('storage', (e) => {
   if (e.key === storeName || e.key === storeName + '.ping') syncOtherTab();
-  if (e.key === storageKey && saved) {
-    const late = canonicalOld(readCache(storageKey));
-    if (late && (late.revision || 0) > saved.legacy) {
-      importLegacy(saved, late);
-      save();
-      toast('旧版的新改动已保存为恢复稿');
-    }
-  }
 });
 addEventListener('focus', syncOtherTab);
 popup.addEventListener('close', syncOtherTab);

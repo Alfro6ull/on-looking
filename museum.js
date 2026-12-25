@@ -298,7 +298,7 @@
     const question = visitNote(k) || record.observation;
     const via = entryOrigin;
     const filtered = category !== "全部" || query.trim();
-    const prior = via === "catalog" ? (filtered ? "结果" : "全部藏品") : via === "favorites" ? "我的收藏" : via === "palettes" ? "我的配色" : via === "records" ? "观察笔记" : "";
+    const prior = via === "catalog" ? (filtered ? "结果" : "全部藏品") : via === "favorites" ? "我的收藏" : via === "palettes" ? "调色板" : "";
     const origin = window.MuseumFinder.returning
       ? '<button type="button" data-return-finder>← 返回配色结果</button>'
       : prior ? btn("returnToList", "返回" + prior, "left", via, "plain")

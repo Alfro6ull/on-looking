@@ -96,3 +96,26 @@ const test = {place:new Set(["秋日林间"]),hue:new Set(["蓝"])};
 assert.ok(sides.every(p=>lib.missing(p,test).length===1));
 assert.ok(all.every(p=>lib.missing(p,{style:new Set(["赛博朋克"]),tone:new Set(["低饱和"])}).length));
 console.log("Verified",all.length,"schemes, unique treatments, references, palette filters and artistic additions.");
+
+
+// Validate provenance for every subject, including paintings and natural specimens.
+require("../looking/collection-swatches.js");
+const sourceTotals = {};
+let picked = 0;
+for (const [key, samples] of Object.entries(window.FIELD_SWATCHES)) {
+  if (samples.picked) picked++;
+  for (const mode of Object.keys(lib.modes)) {
+    const p = lib.palette(key,mode);
+    sourceTotals[p.source] = (sourceTotals[p.source] || 0) + 1;
+    assert.equal(p.original, p.source === "原图取色");
+    if (p.original) {
+      assert.deepEqual(p.colors.map(c => c.hex).sort(), samples.points.slice(0,3).map(([hex])=>hex).sort());
+    }
+  }
+}
+assert.equal(picked,23);
+assert.deepEqual(sourceTotals, {"原图取色":2955, "算法配色":4910, "手调配色":15});
+const blue = lib.palette("a9bb2a9e164aaf512b7f","mist");
+assert.equal(blue.source,"手调配色");
+assert.equal(blue.colors[1].hex,"#22437A");
+console.log("Verified", picked, "handpicked photos and palette sources", sourceTotals);

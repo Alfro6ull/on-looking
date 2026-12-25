@@ -1,5 +1,4 @@
 // Native swatches stay byte-for-byte identical to the sampled sRGB colors.
-// Keep the original treatments stable for saved palettes and legacy links.
 (() => {
   "use strict";
   const linear = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4;

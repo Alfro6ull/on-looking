@@ -7,7 +7,7 @@
   const labels = {...lib.modes, native:"原色", wing:"主辅互换", spot:"点缀为主"};
   const schemeOptions = key => styles.map(style => {
     const option = lib.palette(key, style);
-    const title = (option.original ? "取自原图" : "衍生配色") + " · " + option.title;
+    const title = option.source + " · " + option.title;
     return `<button type="button" data-mode="${style}" title="${folder.esc(title)}"
       aria-label="切换到${labels[style]}，${folder.esc(title)}">
       ${folder.strip(option.colors)}<span>${labels[style]}</span>
@@ -31,6 +31,7 @@
     return `<section class="palette-panel ${studyHref ? "journal-palette" : ""}" aria-labelledby="palette-title">
       <details class="all-samples" open>
         <summary>原图五色</summary>
+        <p class="sample-method">${data.picked ? "手选取样点" : "算法自动选点"} · 点色块查看原图位置并复制色值</p>
         <div class="journal-swatches">${data.points.map(([hex], i) =>
           `<div><button type="button" data-sample="${i}" aria-label="定位并复制原色 ${hex}"><span class="journal-ink" style="--ink:${hex}"></span><code>${hex}</code></button>
             <button type="button" data-extra="${i}"></button></div>`).join("")}
@@ -75,7 +76,7 @@
     const picked = folder.selected();
     const included = selection.every(folder.inMix);
     const desk = panel.querySelector("[data-folder]");
-    desk.innerHTML = (picked.length ? folder.strip(picked) + `调色板 · ${picked.length} 色` : "我的配色") +
+    desk.innerHTML = (picked.length ? folder.strip(picked) + `调色板 · ${picked.length} 色` : "打开调色板") +
       icon("m9 5 7 7-7 7");
     const bulk = panel.querySelector("[data-add-set]");
     bulk.innerHTML = included ? check + "已加入，去调整" : add + (raw ? "五色加入调色板" : "整套加入调色板");
@@ -100,7 +101,7 @@
     for (const b of panel.querySelectorAll("[data-mode]")) {
       b.setAttribute("aria-pressed", b.dataset.mode === mode);
     }
-    current.caption = (entry.original ? "取自原图" : "衍生配色") + " · " + entry.title;
+    current.caption = entry.source + " · " + entry.title;
     panel.querySelector(".palette-origin").textContent = current.caption;
     panel.querySelector(".palette-scheme").innerHTML = `<div class="palette-strip">${colors.map(({hex, weight}, i) =>
       `<button type="button" data-point="${i}" style="background:${hex};flex:${weight}" aria-label="查看${roles[i]}来源"></button>`).join("")}</div>
@@ -169,7 +170,7 @@
     const sourceMode = params.get("palette");
     mode = styles.includes(sourceMode) ? sourceMode : "native";
     const data = window.FIELD_SWATCHES[photo.key];
-    const samples = data.points.map(([hex, x, y]) => ({hex, x, y, mode: "native", photoKey: photo.key, weight: 20}));
+    const samples = data.points.map(([hex, x, y]) => ({hex, x, y, mode: "native", raw:true, photoKey: photo.key, weight: 20}));
     current = {photo, panel, samples, route, reset};
     draw();
     const overlay = document.createElement("span");
@@ -203,14 +204,15 @@
       const point = selected && samples.find(p => p.x === selected.x && p.y === selected.y);
       origin.classList.toggle("with-locator", !!selected);
       if (!point) {
-        if (selected?.added) origin.innerHTML = `<span>创作加色 ${selected.hex}<small>为这套配色新增，照片中没有取样点。</small></span><button type="button" data-reset-point aria-label="收起来源">×</button>`;
+        if (selected?.added) origin.innerHTML = `<span>${lib.palette(photo.key, mode).source} · 加色 ${selected.hex}<small>为这套配色新增，照片中没有取样点。</small></span><button type="button" data-reset-point aria-label="收起来源">×</button>`;
         else origin.textContent = current.caption;
         return;
       }
       const scale = Math.min(88 / photo.displayWidth, 56 / photo.displayHeight);
       const left = (point.x + .5) / photo.displayWidth;
       const top = (point.y + .5) / photo.displayHeight;
-      const kind = !explicit && !lib.real.includes(mode) ? "衍生自" : "照片实采";
+      const entry = lib.palette(photo.key, mode);
+      const kind = explicit || entry.original ? "原图色值" : entry.source === "手调配色" ? "手调参考色" : "算法参考色";
       origin.innerHTML = `<span class="photo-locator" style="width:${photo.displayWidth * scale}px;height:${photo.displayHeight * scale}px">
         <img alt="" src="${photo.src}"><i style="left:${left * 100}%;top:${top * 100}%"></i></span>
         <span>${kind} ${point.hex}<small>取样点 (${point.x}, ${point.y})</small></span>

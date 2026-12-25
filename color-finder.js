@@ -38,7 +38,7 @@
     <header class="folio-bar">
       <h2 id="finder-title">找配色</h2>
       <button data-random class="folio-primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3c5 0 6 14 12 14h3m-4-4 4 4-4 4M3 19h3c2 0 3-2 4-4m4-7c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg>随机一套</button>
-      <button data-folder>我的配色</button>
+      <button data-folder>打开调色板</button>
       <button class="folio-close" data-close aria-label="关闭找配色" autofocus>×</button>
     </header>
     <div class="finder-body">
@@ -65,7 +65,7 @@
       </aside>
       <main class="finder-content">
         <div class="finder-tools"><button data-toggle>筛选</button>
-          <div class="source-switch" role="group" aria-label="配色来源">${button("source","all","全部")}${button("source","real","实拍原色")}${button("source","art","艺术衍生")}</div>
+          <div class="source-switch" role="group" aria-label="配色来源">${button("source","all","全部")}${button("source","real","原图取色")}${button("source","art","艺术衍生")}</div>
           <button data-clear>清空</button>
         </div>
         <div class="selection-line"></div>
@@ -163,7 +163,7 @@
     const hue = p.colors;
     const name = info.name + (info.view ? " · "+info.view : "");
     const title = p.title;
-    const badge = (p.original ? "实拍" : "衍生") + "·" + lib.modes[p.mode];
+    const badge = p.source + " · " + lib.modes[p.mode];
     const more = entries.map((entry,k) => {
       const other = folder.info(entry.photo.key);
       return `<option value="${k}" ${p===entry.p ? "selected" : ""}>${other.view ? esc(other.view)+" · " : ""}${esc(entry.p.title)} · ${lib.modes[entry.p.mode]}</option>`;
@@ -186,7 +186,7 @@
   }
   function syncSwatches() {
     const count = folder.selected().length;
-    q("[data-folder]").textContent = picking ? `完成选色 · ${count} 色` : count ? `调色板 · ${count} 色` : "我的配色";
+    q("[data-folder]").textContent = picking ? `完成选色 · ${count} 色` : count ? `调色板 · ${count} 色` : "打开调色板";
     list.querySelectorAll("[data-swatch]").forEach(b => {
       const color = cards[b.closest("li").dataset.rank].active.p.colors[b.dataset.swatch];
       const selected = folder.inMix(color);

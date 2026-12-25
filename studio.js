@@ -49,7 +49,7 @@
     if (!state.drafts.has(index)) state.drafts.set(index,item.colors.map(c => ({...c})));
     state.colors = state.drafts.get(index);
     const p = folder.info(item.colors[0].photoKey);
-    const names = state.choices.map((opt,i) => `<option value="${i}" ${i === index ? "selected" : ""}>${opt.original ? "实拍" : "衍生"} · ${esc(opt.title)} · ${lib.modes[opt.mode] || ""}</option>`);
+    const names = state.choices.map((opt,i) => `<option value="${i}" ${i === index ? "selected" : ""}>${opt.source} · ${esc(opt.title)} · ${lib.modes[opt.mode] || ""}</option>`);
     q(".studio-selector").innerHTML = state.choices.length === 1 ?
       `<p>自选配色 · ${state.colors.length} 色</p><h3>${esc(item.title)}</h3>` :
       `<p>${esc(p.name)}　${esc(p.view)}</p>
@@ -69,7 +69,7 @@
       const options = colors.map((other,k) => `<option value="${k}" ${i === k ? "selected" : ""}>#${k+1}　${other.hex}</option>`);
       return `<div class="role-line"><i style="background:${c.hex}"></i>
         <label>${roles[i]}<select aria-label="选择${roles[i]}" data-slot="${i}" ${colors.length < 2 ? "disabled" : ""}>${options.join("")}</select></label>
-        <small>${esc(info.name)} · ${c.added ? "创作加色" : lib.real.includes(c.mode) || c.mode === "manual" ? "实拍" : "调色"} · ${esc(ratios[i])}</small>
+        <small>${esc(info.name)} · ${c.mode === "manual" ? "自由取色" : lib.palette(c.photoKey, c.mode).source} · ${esc(ratios[i])}</small>
       </div>`;
     });
     const [a,b] = used.map(c=>window.MuseumColors.oklch(c.hex)[0]);

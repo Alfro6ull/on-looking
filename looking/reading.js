@@ -1,20 +1,7 @@
 'use strict';
 let readingKey = 'wave', entryOrigin = '';
-const basketKey = 'butterfly-museum-specimen-basket-v1';
-function basketRecords() {
-  const records = readCache(basketKey);
-  return Array.isArray(records) ? records : [];
-}
-function basketKeys() {
-  return new Set(
-    basketRecords()
-      .map((r) => specimenKeys.get(r?.id) || (ids.includes(r?.id) ? r.id : null))
-      .filter(Boolean)
-  );
-}
-let basketPins = basketKeys();
 function pinned(k) {
-  return Boolean(saved.favorites[k] || basketPins.has(k));
+  return Boolean(saved.favorites[k]);
 }
 function favoriteKeys() {
   return ids.filter(pinned).sort((a, b) => (saved.favorites[b] || 0) - (saved.favorites[a] || 0));
@@ -148,9 +135,7 @@ function favorite(k, small = false) {
 }
 function favoriteMemo(k) {
   const notes = itemNotes(k);
-  const note = notes.find(n => n.text);
-  return btn('writeEntry', notes.length ? '笔记 ' + notes.length : '笔记', 'note', k, 'plain') +
-    (note ? btn('seeNote', `<span>${esc(note.text)}</span>`, '', note.id, 'memoLine') : '');
+  return btn('writeEntry', notes.length ? '查看笔记（' + notes.length + '）' : '写笔记', 'note', k, 'plain');
 }
 
 function entryCard(k, mode = 'catalog') {
@@ -293,29 +278,45 @@ function imageLinks(d) {
 function returnToWall() {
   return `<a class="back-wall" href="${esc(browseLink())}">${icon('left')}返回藏品</a>`;
 }
-function notebookInfo() {
-  return '<p class="personalHint">仅保存在当前浏览器。</p>';
-}
 function showPalettes() {
-  document.title = '我的收藏 · 配色 · 观物';
-  main.innerHTML = libraryNav('palettes');
-  window.MuseumPaletteFolder.mount(main);
+  document.title = '调色板 · 观物';
+  main.innerHTML = returnToWall();
+  window.MuseumPaletteFolder.mount(main, 'editor');
 }
-addEventListener('storage', (event) => {
-  if (!saved || (event.key !== basketKey && event.key !== null)) return;
-  basketPins = basketKeys();
-  refreshFavorites();
-  if (view === 'records' || view === 'works') renderShelfPage();
-});
 function showFavorites() {
-  const items = favoriteKeys();
+  const items = favoriteKeys(), notes = allNotes();
   document.title = '我的收藏 · 观物';
-  main.innerHTML =
-    libraryNav('favorites') +
-    notebookInfo() +
-    (items.length
-      ? `<div class="entryGrid">${items.map((k) => entryCard(k, 'favorites')).join('')}</div>`
-      : `<div class="emptyPocket"><h2>把想再看的藏品留在这里</h2><p>点藏品旁的书签，就能从这里找回它。</p>${btn('go', '打开全部藏品', 'right', 'catalog', 'action')}</div>`);
+  main.innerHTML = `${returnToWall()}
+    <header class="shelf-title"><h1>我的收藏</h1></header>
+    <div id="savedPalettes"></div>
+    <div class="saved-library">
+    ${items.length ? `<section class="shelf" aria-labelledby="savedItems">
+      <h2 id="savedItems">藏品书签<small>${items.length} 件</small></h2>
+      <div class="entryGrid">${items.map(k => entryCard(k, 'favorites')).join('')}</div>
+      ${showMore(items.length, 4, '件藏品')}
+    </section>` : ''}
+    ${notes.length ? `<section class="shelf" aria-labelledby="savedNotes">
+      <h2 id="savedNotes">我的笔记<small>${notes.length} 条</small></h2>
+      <div class="note-list">${notes.map(noteCard).join('')}</div>
+      ${showMore(notes.length, 3, '条笔记')}
+    </section>` : ''}
+    </div>
+    <div class="emptyPocket" hidden>
+      <h2>还没有收藏</h2>
+      <p>点书签收藏藏品，保存喜欢的配色，或给藏品写一条笔记。</p>
+      ${btn('go', '浏览藏品', 'right', 'catalog', 'action')}
+    </div>
+    <footer class="shelf-footer">仅保存在当前浏览器${btn('backup', '下载备份', 'save', '', 'plain', 'title="下载收藏与笔记的 JSON 文件"')}</footer>`;
+  window.MuseumPaletteFolder.mount($('#savedPalettes'), 'saved');
+  renderNotes();
+}
+function showMore(total, limit, unit) {
+  return total > limit ? btn('expandShelf', `查看全部 ${total} ${unit}`, '', '', 'plain expand-shelf', 'aria-expanded="false"') : '';
+}
+function setShelfExpanded(button, expanded) {
+  button.dataset.label ||= button.textContent;
+  button.textContent = expanded ? '收起' : button.dataset.label;
+  button.setAttribute('aria-expanded', expanded);
 }
 function openReading(k, options) {
   if (view !== 'entry') entryOrigin = ['catalog','gallery','favorites'].includes(view) ? view : '';
@@ -324,9 +325,18 @@ function openReading(k, options) {
   showPage('entry', true, options);
 }
 Object.assign(actions, {
-  visit: (target) => showPage(target),
+  visit: target => target === 'palettes' ? window.MuseumPaletteFolder.open() : showPage(target),
+  expandShelf: (_, button) => {
+    const expanded = button.getAttribute('aria-expanded') === 'true';
+    setShelfExpanded(button, !expanded);
+    if (expanded) button.closest('section').scrollIntoView({block:'start'});
+    else if (button.previousElementSibling.matches('.note-list')) renderNotes();
+  },
   returnToList: (target) => {
     showPage(target);
+    if (target === 'favorites' && favoriteKeys().indexOf(readingKey) >= 4) {
+      $('.shelf:has(.entryGrid) .expand-shelf')?.click();
+    }
     if (target !== 'palettes') seekCard(readingKey);
   },
   read: (k, el) => openReading(k, {tab: el?.dataset.tab}),
@@ -351,15 +361,6 @@ Object.assign(actions, {
   },
   pinItem: (k, el) => {
     const on = !pinned(k);
-    if (!on && basketPins.has(k)) {
-      const list = basketRecords().filter((r) => r?.id !== (DB[k].hall || k));
-      try {
-        localStorage.setItem(basketKey, JSON.stringify(list));
-      } catch {
-        return toast('无法更新收藏，请稍后重试');
-      }
-      basketPins = basketKeys();
-    }
     saved.favorites[k] = on ? Date.now() : 0;
     save();
     refreshFavorites();

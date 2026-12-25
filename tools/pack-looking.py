@@ -68,7 +68,7 @@ def embed_script(match):
 
 
 def build(path):
-    if path.suffix.lower() != '.html' or path.resolve() in (ROOT / 'index.html', ROOT / 'butterflies.html'):
+    if path.suffix.lower() != '.html' or path.resolve() == ROOT / 'index.html':
         raise ValueError('Choose a new HTML file, not a site entry point')
     html = (ROOT / 'index.html').read_text(encoding='utf-8')
     html = re.sub(r'<link rel="stylesheet" href="((?:(?:looking|journal)/)?[\w-]+\.css)(?:\?v=[\w-]+)?">',

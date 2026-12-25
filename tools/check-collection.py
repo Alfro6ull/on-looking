@@ -43,7 +43,7 @@ def exercise(browser, base, width, out):
         assert p.locator('[data-layout][aria-pressed="true"]').get_attribute('data-layout') == 'grid'
         act('[data-layout="cabinet"]')
         p.wait_for_selector(".wall .main .frame-link")
-        assert p.locator(".site-tools button").all_text_contents() == ["找配色", "我的收藏"]
+        assert p.locator(".site-tools button").all_text_contents() == ["找配色", "调色板", "我的收藏"]
         frame = p.locator(".exhibits:visible .main")
         href = frame.locator(".frame-link").get_attribute("href")
         assert frame.locator(".plaque").get_attribute("href") == href
@@ -118,7 +118,7 @@ def exercise(browser, base, width, out):
         snap("workshop")
         assert "神奈川" in p.locator(".loom-sources").inner_text()
         p.keyboard.press("Escape")
-        view("#entry?piece=si11039524", ".object-info")
+        view("#study?id=si11039524", ".object-info")
         act("#itemTab-colors")
         p.wait_for_function("readingKey==='si11039524'")
         act("[data-extra='0']")
@@ -136,9 +136,8 @@ def exercise(browser, base, width, out):
         p.keyboard.press("Escape")
         p.wait_for_selector("#viewer", state="hidden")
         print("PASS mix, saved sets, tracing, derivatives, free pick and try-on", flush=True)
-        hall = "butterflies.html"
         view(
-            hall + "#gallery?id=cma125249&hall=cabinet", '.exhibits:not([hidden]) [data-exhibit="cma125249"]'
+            "#gallery?id=cma125249&hall=cabinet", '.exhibits:not([hidden]) [data-exhibit="cma125249"]'
         )
         assert js("MuseumCollection.galleryOrder.length") == 900
         p.wait_for_function(
@@ -151,7 +150,7 @@ def exercise(browser, base, width, out):
                 "document.querySelector('.wall-hint').getBoundingClientRect().top"
             )
         snap("wall")
-        view(hall + "#gallery?id=cma165186&hall=journal", ".journal-spread .palette-scheme")
+        view("#gallery?id=cma165186&hall=journal", ".journal-spread .palette-scheme")
         assert "蛙与睡莲" in p.inner_text(".journal-entry-heading")
         assert "馆藏编号" in p.inner_text(".journal-facts")
         p.wait_for_function("document.querySelector('.journal-mount img')?.naturalWidth")
@@ -162,21 +161,25 @@ def exercise(browser, base, width, out):
         act(".site-tools [data-id=favorites]")
         p.wait_for_function("document.querySelector('.entryCard img')?.naturalWidth")
         assert "蛙与睡莲" in p.inner_text(".entryCard")
-        # Legacy basket and the current shelf both referencing this piece count once.
-        js("""() => {
-           localStorage.setItem(basketKey, JSON.stringify([{id:'cma165186',href:'#book?id=cma165186'},
-           {id:'wave',href:'#study?id=wave'},{id:'morpho-didius-eo400046-dsp',href:'#gallery?id=morpho-didius-eo400046-dsp'}]))
-        }""")
+        assert p.locator(".saved-set").count() == 1
+        assert not p.locator(".mix-row, .workNav").count()
+        for key in ("wave", "morpho"):
+            view("#catalog", ".entryGrid")
+            act(f'.saveOne[data-id="{key}"]')
+            p.wait_for_function("!writing && !dirty")
+        act(".site-tools [data-id=favorites]")
         p.reload()
         p.wait_for_selector(".previewStrip")
         assert p.locator(".previewStrip").count() == 3
         act(".saveOne[data-id=cma165186]")
+        p.wait_for_function("!writing && !dirty")
         p.reload()
         p.wait_for_selector(".previewStrip")
         assert set(js("favoriteKeys()")) == {"morpho", "wave"}
-        act(".workNav [data-id=palettes]")
-        assert p.locator(".saved-set").count() == 1 and p.locator(".mix-row").count() == 3
-        view(hall + "#book?id=si1105408", ".study .object-info")
+        act(".site-tools [data-id=palettes]")
+        assert p.locator(".mix-row").count() == 3
+        assert not p.locator(".saved-set, .entryCard, .workNav").count()
+        view("#study?id=si1105408", ".study .object-info")
         assert "海蓝宝石" in p.inner_text(".study-heading")
         assert "矿物标本" in p.inner_text(".object-info")
         assert "#study?id=si1105408" in p.url
@@ -190,31 +193,32 @@ def exercise(browser, base, width, out):
         act(".palette-more [data-folder]")
         p.wait_for_selector("#main.palettes #palette-folder")
         assert p.locator(".mix-row").count() == 4
-        assert p.locator(".saved-set").count() == 1
-        view(hall + "#study?id=morpho-didius-eo400046-dsp&photo=2&palette=neon", ".study .palette-panel")
+        assert js("MuseumPaletteFolder.count()") == 1
+        assert not p.locator(".saved-set").count()
+        view("#study?id=morpho-didius-eo400046-dsp&photo=2&palette=neon", ".study .palette-panel")
         p.wait_for_function('MuseumPalette.study().key==="d50255879852a1f8d502"')
         act(".palette-row [data-add]")
-        view("#entry?piece=cma128056", ".object-info")
+        view("#study?id=cma128056", ".object-info")
         act("#itemTab-colors")
         assert "地毯" in p.inner_text(".study h1")
         act(".palette-more [data-folder]")
         assert p.locator(".mix-row").count() == 5
         assert not errors, errors
-        act('.mix-row[data-index="4"] [data-source]')
+        act('.source-colors [data-source][data-index="4"]')
         p.wait_for_selector(".study .photo-locator")
         assert "photo=2" in p.url and "d50255879852a1f8d502" == js("MuseumPalette.study().key")
         act(".palette-more [data-folder]")
         manual = p.locator('.mix-row[data-index="2"] code').inner_text()
-        act('.mix-row[data-index="2"] [data-source]')
+        act('.source-colors [data-source][data-index="2"]')
         p.wait_for_selector('[aria-label="取色结果"]')
         assert p.locator('[aria-label="取色结果"]').input_value() == manual
         act(".palette-more [data-folder]")
-        act('.mix-row[data-index="0"] [data-source]')
+        act('.source-colors [data-source][data-index="0"]')
         p.wait_for_selector(".study .photo-locator")
         assert js("MuseumPalette.study().key===MuseumCollection.byId.get('wave').photos[0].key")
         view("#favorites", ".previewStrip[data-id=wave]")
         for k in ("morpho", "eye"):
-            view("#entry?piece=" + k, ".object-info")
+            view("#study?id=" + js("k=>holding(k).id", k), ".object-info")
             act("[data-act=zoom]")
             p.wait_for_selector("#viewer[open]")
             assert not p.locator('#viewer a[href*="butterflies"]').count()
@@ -287,10 +291,9 @@ def exercise(browser, base, width, out):
         p.keyboard.press("Escape")
         p.wait_for_selector("#viewer",state="hidden")
         act('.site-tools [data-id=favorites]')
-        act('.workNav [data-id=records]')
         p.reload()
         p.wait_for_selector('.entry canvas[data-ready=yes]')
-        assert js("recordPreview(allNotes()[0]).layers[0].k") == "d50255879852a1f8d502"
+        assert js("recordPreview(allNotes()[0]).asset") == "d50255879852a1f8d502"
         act('.entry [data-act=seeNote]')
         p.wait_for_selector("#popup canvas[data-ready=yes]")
         act('[data-act=noteSource]')
@@ -305,9 +308,9 @@ def exercise(browser, base, width, out):
         p.wait_for_selector('.twice canvas[data-ready=yes]')
         act('[data-act=logAgain]')
         act("#saveEntry")
-        p.wait_for_function("view==='records' && !writing && !dirty")
+        p.wait_for_function("view==='favorites' && !writing && !dirty")
         assert js("allNotes()[0].photoKey") == "d50255879852a1f8d502"
-        view("#catalog?type=蝴蝶", "#grid .entryCard")
+        view("#catalog?q=蝴蝶标本", "#grid .entryCard")
         p.wait_for_function("view==='catalog' && query==='蝴蝶标本'")
         assert p.locator(".entryCard").count() == 377
         assert not p.locator(".animalTypes,.catButton,.journal-related").count()
@@ -412,7 +415,7 @@ def exercise(browser, base, width, out):
         view("#palettes", ".mix-row")
         assert p.locator(".mix-row code").inner_text() == "#22437A"
         assert p.locator(".mix-row i").bounding_box()["height"] > 18
-        assert not p.locator(".mix-row :is(input,output), .mix-steps, .mix-tools").count()
+        assert not p.locator(".mix-row :is(input,output), .mix-steps, [data-edit]").count()
         assert not p.locator(".ratio-option").count()
         snap("one-color")
         act(".pick-more")
@@ -432,14 +435,23 @@ def exercise(browser, base, width, out):
         act("[data-edit]")
         p.fill(".mix-save input", "闪蝶蓝")
         act(".save-combination")
-        p.wait_for_selector(".saved-set")
-        assert "闪蝶蓝" in p.inner_text(".saved-title")
-        act(".mix-tools [data-clear]")
+        assert p.locator(".save-combination.stored").is_visible()
+        assert not p.locator(".saved-set").count()
+        act("[data-clear]")
         assert not p.locator(".mix-row").count()
-        assert p.locator(".saved-set").count() == 1
+        assert js("MuseumPaletteFolder.count()") == 1
         act(".folder-status button")
         assert p.locator(".mix-row").count() == 2
-        act(".mix-tools [data-clear]")
+        act("[data-clear]")
+        assert p.locator(".starters [data-starter]").count() == 3
+        act("[data-starter]")
+        assert p.locator(".mix-row").count() == 3
+        act(".folder-status button")
+        assert not p.locator(".mix-row").count()
+        act(".to-saved")
+        p.wait_for_selector(".saved-set")
+        assert "闪蝶蓝" in p.inner_text(".saved-title")
+        assert not p.locator(".mix-row, .mix-editor").count()
         act('.saved-set [data-action=load]')
         assert p.locator(".mix-row").count() == 2
         snap("saved-colors")
@@ -463,7 +475,8 @@ def exercise(browser, base, width, out):
         act("[data-add-set]")
         p.wait_for_selector(".mix-row")
         assert p.locator(".mix-row").count() == 5
-        assert p.locator(".saved-set").count() == 1
+        assert js("MuseumPaletteFolder.count()") == 1
+        assert not p.locator(".saved-set").count()
         act(".folder-status button")
         assert p.locator(".mix-row").count() == 2
         act(".back-wall")
@@ -477,12 +490,52 @@ def exercise(browser, base, width, out):
         act("[data-add-set]")
         assert p.locator(".mix-row").count() == 7
         p.reload()
-        p.wait_for_selector(".saved-set")
+        p.wait_for_selector(".mix-row")
         assert p.locator(".mix-row").count() == 7
+        act(".site-tools [data-id=favorites]")
+        p.wait_for_selector(".saved-set")
+        assert not p.locator(".mix-editor, .workNav").count()
         print("PASS eight scheme buttons, single swatch, editor, saved sets, bulk add and undo",width,flush=True)
+        act(".site-tools [data-id=palettes]")
+        act("[data-clear]")
+        view("#study?id=morpho-didius-eo400046-dsp&photo=1&palette=mist", ".palette-row")
+        assert "手调配色" in p.inner_text(".palette-origin")
+        act(".palette-row [data-add='1']")
+        view("#study?id=si1065393&tab=colors&colors=raw", ".sample-method")
+        assert "自动选点" in p.inner_text(".sample-method")
+        act("[data-add-set]")
+        assert p.locator(".mix-row code").all_text_contents() == [
+            "#22437A", "#442D1C", "#B5B0C1", "#926959", "#2A0C02", "#5C4A3C"
+        ]
+        assert p.locator(".source-photo").count() == 2
+        assert p.inner_text(".site-tools .mix-count") == "6"
+        assert not p.locator(".workNav, .saved-set, output:visible").count()
+        assert p.locator(".save-combination").bounding_box()["y"] < js("innerHeight")
+        assert p.locator(".source-colors [data-source]").count() == 6
+        snap("six-colors")
+        act('.source-colors [data-index="4"]')
+        p.wait_for_selector(".photo-locator")
+        assert "原图色值 #2A0C02" in p.inner_text(".palette-origin")
+        assert p.locator('[data-colors="raw"]').get_attribute("aria-pressed") == "true"
+        act('[data-act=returnToList]')
+        act('.source-colors [data-index="0"]')
+        p.wait_for_selector(".photo-locator")
+        assert "手调参考色 #252582" in p.inner_text(".palette-origin")
+        act('[data-act=returnToList]')
+        p.fill(".mix-save input", "闪蝶与异极矿")
+        act(".save-combination")
+        act(".save-combination.stored")
+        p.wait_for_selector(".saved-set")
+        assert "闪蝶与异极矿" in p.inner_text(".saved-title")
+        assert not p.locator(".mix-editor, .workNav").count()
+        act(".saved-set [data-action=delete]")
+        assert p.locator(".saved-set").count() == 1
+        act(".folder-status button")
+        assert p.locator(".saved-set").count() == 2
+        print("PASS six-color mix, source grouping, sample trace and saved shelf", width,flush=True)
         assert not errors, errors
         print(
-            "PASS both halls, unified details, merged bookmarks, palette sources and legacy routes",
+            "PASS both halls, unified details, bookmarks, palette sources and saved colors",
             width,
             flush=True,
         )

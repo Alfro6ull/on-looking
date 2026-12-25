@@ -51,8 +51,7 @@ function link(url, title) {
 }
 const images = {},
   actions = {},
-  full = [0, 0, 1, 1],
-  storageKey = 'onlooking.desk.v1';
+  full = [0, 0, 1, 1];
 let routing = false,
   view = 'catalog',
   query = '',
@@ -152,20 +151,16 @@ const pages = {
   gallery: () => MuseumHall.render(),
   palettes: () => showPalettes(),
   favorites: () => showFavorites(),
-  records: () => renderShelfPage(),
-  works: () => renderShelfPage(),
   revisit: () => showRevisit(),
 };
 function showPage(next = 'catalog', top = true, itemOptions) {
   if (!routing) rememberPage();
   view = Object.hasOwn(pages, next) ? next : 'catalog';
-  if (view === 'works' && !hasArchive()) view = 'favorites';
   if (!routing) storeRoute(false, itemOptions);
   clearTimeout(toastId);
   $('#live').textContent = '';
-  artObserver.disconnect();
   const onWall = view === 'gallery' || view === 'entry';
-  const section = onWall ? '' : view === 'catalog' ? 'catalog' : 'favorites';
+  const section = view === 'revisit' ? 'favorites' : view;
   for (const el of $$('.site-tools [data-act=visit]')) {
     if (el.dataset.id === section) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');

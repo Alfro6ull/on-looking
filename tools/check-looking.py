@@ -1,4 +1,4 @@
-"""Browser regression checks for the catalogue, private notebook and legacy links."""
+"""Browser regression checks for the catalogue, palette desk and personal collection."""
 import argparse
 import json
 import os
@@ -7,51 +7,19 @@ import struct
 
 from playwright.sync_api import sync_playwright
 
-KEY = 'onlooking.desk.v1'
-DATA = {
-    'revision': 7,
-    'board': [
-        dict(uid='pic', type='image', k='lotus', book='lotus', x=400, y=310, w=350,
-             deg=-18, rect=[.21, .3, .49, .5]),
-        dict(uid='set', type='palette', k='morpho', colors=['#123456', '#fffabc'],
-             samples=[dict(x=.33, y=.45, hex='#123456'), dict(x=.56, y=.34, hex='#fffabc')],
-             x=930, y=210, w=310, deg=0),
-        dict(uid='line', type='outline', k='morpho', x=700, y=623, w=250, deg=32),
-        dict(uid='word', type='text', text='私人的画板', color='#122332', len=7,
-             x=390, y=695, w=250, deg=0)
-    ],
-    'drafts': {'wave-morpho': '未提交的私密短句'}
-}
-
-
-def migration(browser, url):
+def storage(browser, url):
     ctx = browser.new_context()
-    tab = ctx.new_page()
-    tab.goto(url + '#catalog')
-    tab.wait_for_selector('#query')
-    tab.evaluate("""async ([key,old])=>{
-      const db=await openDB(key);
-      await new Promise((resolve,reject)=>{
-        const t=db.transaction('desk','readwrite');
-        t.oncomplete=resolve;t.onabort=reject;t.objectStore('desk').put(old,'current')
-      });
-      db.close();
-      localStorage.removeItem(storeName);
-      storeDB.close();
-      await new Promise(r=>{indexedDB.deleteDatabase(storeName).onsuccess=r});
-      localStorage.setItem(key,JSON.stringify({...old,revision:4,board:[]}))
-    }""", [KEY, DATA])
-    tab.close()
     a, b = ctx.new_page(), ctx.new_page()
     for p in (a, b):
-        p.goto(url + '#board', wait_until='commit')
+        p.goto(url + '#favorites', wait_until='commit')
     for p in (a, b):
-        p.wait_for_selector('.workCard')
-        assert p.evaluate('saved.works.first.layers') == DATA['board']
-        assert p.evaluate('saved.drafts') == DATA['drafts']
-        assert p.evaluate('liveWorks().length') == 1
-        assert p.evaluate('readCache(storageKey).revision') == 4
-        assert p.evaluate('readCache(storeName).legacy') == 7
+        p.wait_for_selector('.emptyPocket')
+        assert not p.locator('.workNav, .mix-editor, .kept-palettes').count()
+    # Content from a retired editor must not create destinations or replace notes.
+    a.evaluate("localStorage.setItem('onlooking.desk.v1', JSON.stringify({revision:3,board:[{}],drafts:{}}))")
+    a.reload()
+    a.wait_for_selector('.emptyPocket')
+    assert '旧作品' not in a.inner_text('main')
     # Save separate notes in tabs that started with the same storage snapshot.
     a.evaluate("modal('test','')")
     b.evaluate("saveObservation({k:'wave',title:'b',text:'second'})")
@@ -59,26 +27,22 @@ def migration(browser, url):
     a.evaluate("saveObservation({k:'maple',title:'a',text:'first'});popup.close()")
     a.wait_for_function('!writing && !dirty && allNotes().length===2')
     a.reload()
-    a.wait_for_selector('.workCard')
+    a.wait_for_selector('.entry')
     assert sorted(a.evaluate('allNotes().map(t=>t.text)')) == ['first', 'second']
-    b.evaluate("localStorage.setItem(storageKey, JSON.stringify({...readCache(storageKey),revision:10}))")
-    a.wait_for_function('liveWorks().length===2 && !writing && !dirty')
-    a.reload()
-    a.wait_for_selector('.workCard')
-    assert a.evaluate('liveWorks().length===2 && saved.works.first.layers.length===4')
+    assert a.locator('.entry').count() == 2 and not a.locator('.emptyPocket').is_visible()
     ctx.close()
     ctx = browser.new_context()
     ctx.add_init_script("""Object.defineProperty(window,'indexedDB',{get(){throw Error('denied')}});
         Storage.prototype.setItem=()=>{throw Error('quota')}""")
     tab = ctx.new_page()
-    tab.goto(url + '#entry?piece=wave')
+    tab.goto(url + '#study?id=wave')
     tab.wait_for_selector('#saveNotice')
     tab.evaluate("saveObservation({k:'wave',title:'临时',text:'仍可导出'})")
     with tab.expect_download() as download:
         tab.locator('#saveNotice [data-act=backup]').click()
     assert '仍可导出' in download.value.path().read_text()
     ctx.close()
-    print('PASS concurrent notes, old IndexedDB, late v1 writer and denied storage', flush=True)
+    print('PASS new library, concurrent notes and denied storage', flush=True)
 
 
 def run(browser, url, width, height, out, quick):
@@ -125,7 +89,7 @@ def run(browser, url, width, height, out, quick):
 
     try:
         p.goto(url)
-        assert p.locator('.site-tools button').all_text_contents() == ['找配色', '我的收藏']
+        assert p.locator('.site-tools button').all_text_contents() == ['找配色', '调色板', '我的收藏']
         assert not p.locator('#book-link, .basket-open, .palette-open, .animalTypes, .catList').count()
         p.wait_for_selector('#grid .entryCard')
         assert p.locator('#grid .entryCard').count() == 900
@@ -285,14 +249,12 @@ def run(browser, url, width, height, out, quick):
             act('[data-act=closeViewer]')
             p.wait_for_function("!viewer.open")
         act('header [data-id=favorites]')
-        p.wait_for_selector('.workNav')
-        assert not p.locator('.workNav [data-id=works]').count()
-        act('.workNav [data-id=favorites]')
+        p.wait_for_selector('.shelf-title')
+        assert not p.locator('.workNav, .mix-editor, [data-id=works]').count()
         assert p.locator('.entryCard').count() == 1
-        assert js("$('.memoLine').clientWidth <= $('.entryCard').clientWidth")
-        assert js("$('.memoLine').clientHeight <= 3 * parseFloat(getComputedStyle($('.memoLine')).fontSize)+1")
+        assert p.locator('.entryCard [data-act=writeEntry]').is_visible()
+        assert not p.locator('.entryCard .memoLine').count()
         snap('favorites')
-        act('.workNav [data-id=records]')
         p.reload()
         p.wait_for_selector('.entry canvas[data-ready=yes]')
         assert p.inner_text('.entry .noteColors code') == color
@@ -304,7 +266,7 @@ def run(browser, url, width, height, out, quick):
             act('[data-act=editObservation]')
             p.fill('#amend', '改好')
             act('[data-act=amended]')
-            act('[data-act=seeNote]')
+            act('.entry [data-act=seeNote]')
             p.wait_for_selector('#popup canvas[data-ready=yes]')
             assert '改好' in p.inner_text('#popup')
             png('[data-act=exportNote]')
@@ -315,39 +277,16 @@ def run(browser, url, width, height, out, quick):
             act('#confirmCrop')
             act('[data-act=logAgain]')
             act('#saveEntry')
-            p.wait_for_function("view==='records'&&!writing&&!dirty")
+            p.wait_for_function("view==='favorites'&&!writing&&!dirty")
             assert len(json.loads(download('main [data-act=backup]'))['notes']) == 4
-        for h in ('#discover','#explore','#create','#cutout','#studio','#show','#not-found'):
-            page(h, '#catalog')
-        for h in ('#lesson?piece=pitcher','#studio?piece=pitcher','#sketch?piece=pitcher',
-                  '#pair?left=pitcher&right=moon','#exhibit?n=7'):
-            page(h, '#study?id=pitcher&photo=1&hall=cabinet')
-        page('#board','#favorites')
-        page('#works','#favorites')
-        print('PASS retired links', width, flush=True)
-        if not quick:
-            js("""([key,data])=>{localStorage.setItem(key,JSON.stringify(data))}""",[KEY, DATA])
-            p.reload()
-            p.wait_for_selector('.workNav [data-id=works]')
-            act('.workNav [data-id=works]')
-            p.wait_for_selector('.little[data-ready=yes]')
-            assert js('saved.drafts') == DATA['drafts']
-            assert js('saved.works.first.layers') == DATA['board']
-            act('[data-act=openWork]')
-            p.wait_for_selector('#popup canvas[data-ready=yes]')
-            snap('archive')
-            png('[data-act=exportWork]')
-            assert json.loads(download('[data-act=workData]'))['layers'] == DATA['board']
-            act('#popup [data-act=closePopup]')
-            act('[data-act=trashWork]')
-            act('[data-act=deleteWork]')
-            act('.bin summary')
-            act('[data-act=restoreWork]')
-            p.wait_for_selector('.little[data-ready=yes]')
-            assert js('saved.works.first.layers') == DATA['board']
-            assert js('readCache(storageKey)') == DATA
-            page('#board', '#works')
-            print('PASS archive, PNG, backup, deletion recovery and v1 migration', width, flush=True)
+        page('#palettes', '#palettes')
+        assert not p.locator('.workNav, .saved-set, .note-list, .entryCard').count()
+        assert p.locator('.mix-editor').is_visible()
+        page('#favorites', '#favorites')
+        assert p.locator('.entryCard').count() == 1
+        assert not p.locator('.workNav, .mix-editor').count()
+        page('#not-found', '#catalog')
+        print('PASS independent editor and saved content', width, flush=True)
         assert not errors, errors
     except Exception:
         print(p.url[:200], errors, flush=True)
@@ -376,6 +315,6 @@ if __name__ == '__main__':
         try:
             run(browser, args.base, *map(int, args.size.split('x')), args.out, args.quick)
             if not args.quick and not args.base.startswith('file:'):
-                migration(browser, args.base)
+                storage(browser, args.base)
         finally:
             browser.close()
