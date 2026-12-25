@@ -56,8 +56,6 @@ const images = {},
 let routing = false,
   view = 'catalog',
   query = '',
-  recentOnly = false,
-  filter = '全部',
   persistOK = true;
 
 let toastId;
@@ -72,16 +70,35 @@ function toast(s) {
   el.textContent = s;
   toastId = setTimeout(() => (el.textContent = ''), 2300);
 }
+// Alternate photographs belong to their holding. Cache pixels per photo
+// without adding another catalogue row, favourite or search result.
+const alternatePhotos = new Map();
+for (const k of ids) {
+  const d = DB[k];
+  const record = MuseumCollection.byId.get(d.hall || k);
+  for (const p of record.photos.slice(1)) {
+    if (!p.hasImage) continue;
+    alternatePhotos.set(p.key, {
+      ...d, owner:k, src:p.src, thumb:p.src, width:p.displayWidth, height:p.displayHeight,
+      original:p.originalURL, sourceTitle:p.title, credit:p.credit, proof:p.evidence,
+      url:p.source || d.url, license:p.license, licenseURL:p.licenseURL, check:p.conditions,
+    });
+  }
+}
+const imageKey = (k, photoKey) => alternatePhotos.get(photoKey)?.owner === k ? photoKey : k;
+const imageAsset = key => alternatePhotos.get(key) || DB[key];
+
 function getImage(k) {
   if (!images[k] || (images[k].complete && !images[k].naturalWidth)) {
     let im = new Image();
-    im.src = DB[k].src;
+    im.src = imageAsset(k).src;
     images[k] = im;
   }
   return images[k];
 }
 function ratio(k) {
-  return DB[k].width / DB[k].height;
+  const image = imageAsset(k);
+  return image.width / image.height;
 }
 async function ready(k) {
   const im = getImage(k);
@@ -90,7 +107,7 @@ async function ready(k) {
 }
 // An optional fourth value anchors the top edge on images with printed labels.
 function box(k, fr, aspect) {
-  let [cx, cy, width, top] = fr || DB[k].fr,
+  let [cx, cy, width, top] = fr || imageAsset(k).fr,
     r = ratio(k) / aspect,
     w = Math.min(width, 1, 1 / r),
     h = w * r;
@@ -122,7 +139,7 @@ async function thumbnail(k) {
   let im = previews[k];
   if (!im || (im.complete && !im.naturalWidth)) {
     im = new Image();
-    im.src = DB[k].thumb;
+    im.src = imageAsset(k).thumb;
     previews[k] = im;
   }
   if (!im.complete || !im.naturalWidth) await im.decode();
@@ -162,6 +179,7 @@ function showPage(next = 'catalog', top = true) {
     main.className = 'wrap ' + view;
   }
   pages[view]();
+  syncBrowse();
   if (top && !onWall) {
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
@@ -179,8 +197,7 @@ function randomEntry() {
   actions.read(group[Math.floor(Math.random() * group.length)]);
 }
 Object.assign(actions, {
-  go: (id) => showPage(id),
-  home: () => showPage('gallery'),
+  go: (id) => { if (id === 'catalog') query = ''; showPage(id); },
   shuffle: randomEntry,
   closePopup: dismissPopup,
 });

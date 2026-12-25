@@ -3,7 +3,7 @@
   const storageKey = "butterfly-museum-palettes-v1";
   const modes = {...window.MuseumInspiration.modes, manual: "自由取色"};
   const photos = new Map();
-  for (const record of (window.MuseumCollection || window.MUSEUM_DATA)?.records || []) {
+  for (const record of window.MuseumCollection.records) {
     record.photos.forEach((photo, index) => {
       if (photo.hasImage) photos.set(photo.key, {
         id: record.id, name: record.name || record.latin || record.binomial || record.id,
@@ -41,11 +41,9 @@
   folder.setAttribute("aria-label", "配色与拼色");
   folder.innerHTML = `<div class="folder-sheet"><header>
     <p class="storage-tip"></p>
-    <nav class="folder-jumps" aria-label="配色分区">
-      <button type="button" data-jump="mix">自由拼色</button>
-      <button type="button" data-jump="saved">已收藏</button>
+    <div class="folder-jumps">
       <label><input type="checkbox" name="include-ratios">复制时带比例</label>
-    </nav>
+    </div>
     </header><div class="folder-content"></div>
     <div class="folder-status" role="status"></div></div>`;
   const notice = document.createElement("div");
@@ -129,8 +127,7 @@
   function sync() {
     const count = document.querySelector('.workNav [data-id="palettes"] .itemCount');
     if (count) count.textContent = state.saved.length || "";
-    folder.querySelector("[data-jump=mix]").textContent = "自由拼色 (" + state.mix.length + ")";
-    folder.querySelector("[data-jump=saved]").textContent = "已收藏 (" + state.saved.length + ")";
+    folder.querySelector(".folder-jumps").hidden = !state.saved.length && !state.mix.length;
     storageTip.textContent = persistent ? "仅保存在当前浏览器" : warning;
     document.dispatchEvent(new Event("palettechange"));
   }
@@ -144,6 +141,7 @@
     if (state.mix.some(c => same(c, color))) return open();
     state.mix.push({...color});
     persist();
+    if (folder.isConnected) draw();
     if (!inlineFeedback) message(persistent ? `${color.hex} 已加入「我的收藏 · 配色」的自由拼色` : warning);
   }
   function titleFor(color) {
@@ -197,15 +195,17 @@
         <div class="saved-actions"><button type="button" data-action="try">试色</button><button type="button" data-action="load">载入拼色</button>
         <button type="button" data-action="copy">复制</button><button type="button" data-action="delete">移除</button></div></li>`;
     }).join("");
-    content.innerHTML = `<div class="mix-title"><h3>自由拼色</h3>${mix.length ? '<div><button type="button" data-action="try">作品试色</button>　<button type="button" data-clear>清空</button></div>' : ""}</div>
-      ${mix.length ? `<div class="mix-bar">${strip(mix)}</div><ul class="mix-list">${rows}</ul>
+    content.innerHTML = `${mix.length ? `<div class="mix-title"><h3>自由拼色 · ${mix.length}</h3><div><button type="button" data-action="try">作品试色</button>　<button type="button" data-clear>清空</button></div></div>
+      <div class="mix-bar">${strip(mix)}</div><ul class="mix-list">${rows}</ul>
         <form class="mix-save"><label>组合名称<input maxlength="36" name="title" placeholder="我的配色" value="${esc(state.name)}"></label>
         <button class="save-combination">保存组合</button><button type="button" data-copy-mix>复制配色</button>
         <div class="duplicate-name" hidden>已有同名组合 <button name="replace" value="yes">更新原组合</button></div></form>`
-        : `<p class="folder-empty">点色值右侧的「＋」，就能把不同藏品的颜色拼在一起。
-          <a data-source href="#catalog">去选藏品 →</a></p>`}
-      <h3 class="saved-heading">已收藏</h3>
-      ${saved.length ? `<ul class="saved-list">${entries}</ul>` : '<p class="folder-empty">喜欢某件藏品的配色时，点「收藏整套」即可留在这里。</p>'}`;
+        : ""}
+      ${saved.length ? `${mix.length ? '<h3 class="saved-heading">收藏的配色</h3>' : ''}
+        <ul class="saved-list">${entries}</ul>` : mix.length ? "" : `<div class="emptyPocket">
+          <h2>把喜欢的配色留在这里</h2>
+          <p>在藏品下点「收藏五色」或「收藏整套」。用「＋」把不同藏品的颜色拼在一起。</p>
+          <button type="button" class="action find-colors">找配色</button></div>`}`;
     updateSaveAction();
   }
   function updateSaveAction() {
@@ -223,6 +223,7 @@
   function open() {
     document.querySelectorAll('.color-finder[open], #viewer[open]').forEach(d => d.close());
     if (!folder.isConnected) showPage('palettes');
+    else { draw(); folder.scrollIntoView({block:'start'}); }
   }
   folder.addEventListener("input", event => {
     const input = event.target;
@@ -277,11 +278,6 @@
       return;
     }
     const button = event.target.closest("button");
-    if (button?.dataset.jump) {
-      const target = button.dataset.jump === "mix" ? ".mix-title" : ".saved-heading";
-      content.querySelector(target)?.scrollIntoView({block:"start"});
-      return;
-    }
     if (!button || !content.contains(button)) return;
     const {action, hex} = button.dataset;
     const i = Number(button.closest("li")?.dataset.index);

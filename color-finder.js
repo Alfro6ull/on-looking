@@ -7,7 +7,7 @@
   const groups = {place:"自然意境", mood:"情绪与气质", style:"艺术与设计风格", tone:"色彩特征", hue:"配色用色"};
   const filters = Object.fromEntries(Object.keys(groups).map(key => [key,new Set()]));
   const wingGroups = window.MuseumColorDirectory.groups;
-  const records = new Map((window.MuseumCollection || window.MUSEUM_DATA).records.map(r => [r.id,r]));
+  const {records} = window.MuseumCollection;
   const archive = document.createElement("dialog");
   archive.className = "color-finder";
   archive.setAttribute("aria-labelledby","finder-title");
@@ -16,25 +16,18 @@
   let catalog, results, cards, limit, special, lastOpened;
   const trail = [];
   const imageHues = new Set();
-  let source = "all", subject = "全部";
-  const subjects = ["全部","绘画","工艺","织物","摄影","蝴蝶","其他动物","植物","矿物"];
-  const subjectOf = r => !r.category ? "蝴蝶" : r.category === "动物" ? "其他动物" : r.category;
+  let source = "all";
   const chosen = new Map();
-  const editorial = [
-    ["a9bb2a9e164aaf512b7f","native"],
-  ];
   function index() {
     const rows = [];
-    for (const [i,id] of (window.MuseumCollection || window.MUSEUM_DATA).galleryOrder.entries()) {
-      const record = records.get(id);
+    for (const [i,record] of records.entries()) {
       for (const photo of record.photos) {
         if (!photo.hasImage || !window.FIELD_SWATCHES[photo.key]) continue;
-        const priority = editorial.findIndex(([k])=>k === photo.key);
-        const featured = priority >= 0 ? editorial[priority][1] : ["native","mist","atelier","neon","wing","vintage"][i%6];
+        const featured = ["native","mist","atelier","neon","wing","vintage"][i%6];
         for (const mode of Object.keys(lib.modes)) {
           const p = lib.describe(lib.palette(photo.key,mode));
           rows.push({p,record,photo,wings:(window.MuseumImageColors || window.VERIFIED_WING_COLORS)[photo.key] || [],
-            rank:(priority >= 0 ? priority : i+10) * 2 + (mode === featured ? 0 : 1)});
+            rank:i * 2 + (mode === featured ? 0 : 1)});
         }
       }
     }
@@ -43,19 +36,17 @@
   const button = (data,value,label) => `<button type="button" data-${data}="${value}" aria-pressed="false">${label}</button>`;
   archive.innerHTML = `<section class="finder-sheet">
     <header class="folio-bar">
-      <h2 id="finder-title">配色图鉴</h2>
+      <h2 id="finder-title">找配色</h2>
       <button data-random class="folio-primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3c5 0 6 14 12 14h3m-4-4 4 4-4 4M3 19h3c2 0 3-2 4-4m4-7c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg>随机一套</button>
       <button data-folder>我的配色</button>
-      <button class="folio-close" data-close aria-label="关闭配色图鉴" autofocus>×</button>
+      <button class="folio-close" data-close aria-label="关闭找配色" autofocus>×</button>
     </header>
     <div class="finder-body">
       <aside class="finder-filters">
         <div class="finder-tabs">
           ${button("tab","moods","按灵感找")}${button("tab","wings","按原色找")}
         </div>
-        <fieldset class="finder-subjects"><legend>藏品类别</legend><div>
-          ${subjects.map(label => button("subject", label, label)).join("")}
-        </div></fieldset>
+        <input class="finder-search" type="search" maxlength="150" autocomplete="off" aria-label="搜索配色来源" placeholder="搜索藏品、作者或馆藏号">
         <div class="by-mood">
           <p>同类任选，跨类同时满足</p>
           ${Object.entries(groups).map(([g,label])=>`<fieldset><legend>${label}</legend><div>
@@ -84,6 +75,18 @@
     <div class="finder-status" role="status"></div>
   </section>`;
   let tab = "moods";
+  const finderInput = q(".finder-search");
+  let lastQuery = "";
+  function searchChanged() {
+    trail.length = 0;
+    special = lastOpened = null;
+    chosen.clear();
+    render();
+  }
+  finderInput.addEventListener("input", event => {
+    if (!event.isComposing) searchChanged();
+  });
+  finderInput.addEventListener("compositionend", searchChanged);
   const list = q(".folio-list");
   const scroll = q(".finder-scroll");
   function setFilterOpen(open) {
@@ -96,7 +99,7 @@
     for (const values of Object.values(filters)) values.clear();
     source = "all";
     imageHues.clear();
-    subject = "全部";
+    finderInput.value = "";
     trail.length = 0;
     special = null;
     chosen.clear();
@@ -117,8 +120,8 @@
       b.setAttribute("aria-pressed", hue === "all" ? !imageHues.size : on);
       if (on) tags.push(`<button data-wing="${hue}">原色 · ${b.textContent} ×</button>`);
     }
-    if (subject !== "全部") tags.push(`<button data-subject="全部">${subject} ×</button>`);
-    for (const [attr,value] of Object.entries({tab,source,subject})) {
+    if (finderInput.value.trim()) tags.push(`<button data-reset-search>${esc(finderInput.value)} ×</button>`);
+    for (const [attr,value] of Object.entries({tab,source})) {
       archive.querySelectorAll(".finder-filters [data-"+attr+"], .source-switch [data-"+attr+"]").forEach(b => b.setAttribute("aria-pressed",b.dataset[attr]===value));
     }
     q(".selection-line").innerHTML = tags.join("");
@@ -140,15 +143,20 @@
     }
     return [...tags].map(tag => matches.includes(tag) ? `<b>${esc(tag)}</b>` : `<span>${esc(tag)}</span>`).join("");
   }
+  function choice(row) {
+    return row.entries.find(e => e.p.id === chosen.get(row.record.id)) || row.entries[0];
+  }
+  function resultLink({record,photo,p}) {
+    return "#study?" + new URLSearchParams({id:record.id,photo:folder.info(photo.key).index+1,
+      hall:document.body.dataset.hall,palette:p.mode});
+  }
   function card(row,i) {
     const {entries} = row;
-    const entry = entries.find(e=>e.p.id===chosen.get(row.record.id)) || entries[0];
-    row.active = entry;
-    const {p,record,photo,missing} = entry;
+    row.active = choice(row);
+    const {p,photo,missing} = row.active;
     const info = folder.info(photo.key);
     const hue = p.colors;
     const name = info.name + (info.view ? " · "+info.view : "");
-    const params = new URLSearchParams({id:record.id,photo:info.index+1,hall:document.body.dataset.hall,palette:p.mode});
     const title = p.title;
     const badge = (p.original ? "实拍" : "衍生") + "·" + lib.modes[p.mode];
     const more = entries.map((entry,k) => {
@@ -156,10 +164,9 @@
       return `<option value="${k}" ${p===entry.p ? "selected" : ""}>${other.view ? esc(other.view)+" · " : ""}${esc(entry.p.title)} · ${lib.modes[entry.p.mode]}</option>`;
     });
     return `<li data-rank="${i}">
-      <a class="folio-open" href="#study?${params}" aria-label="查看${esc(name)} ${esc(p.title)}配色">
+      <a class="folio-open" href="${resultLink(row.active)}" aria-label="查看${esc(name)} ${esc(p.title)}配色">
         <div class="folio-plate">
           <img alt="" loading="lazy" src="${esc(photo.wallSrc || photo.src)}">
-          ${window.MuseumPrints.print(hue,["garden","textile","cover"][i%3])}
         </div>
         <div class="folio-name"><strong>${esc(title)}</strong><span>${esc(badge)}</span></div>
         <small>${esc(name)}</small>
@@ -212,9 +219,11 @@
     results = [];
     const near = [];
     let fewest = Infinity;
+    const allowed = finderInput.value.trim()
+      ? new Set(matches(finderInput.value).map(k => holding(k).id)) : null;
     for (const row of catalog) {
       const {p,wings} = row;
-      if (subject !== "全部" && subjectOf(row.record) !== subject) continue;
+      if (allowed && !allowed.has(row.record.id)) continue;
       if (source !== "all" && (source==="real") !== p.original) continue;
       const missing = lib.missing(p,filters).map(k=>groups[k]);
       if (imageHues.size && !wings.some(hue => imageHues.has(hue))) missing.push("原色");
@@ -226,7 +235,9 @@
     }
     let pool = results;
     let notice = "";
-    if (!results.length) {
+    if (!results.length && !near.length) {
+      notice = '<strong>没有找到可取色的图像</strong><p>请换一个关键词，或清空搜索查看全部配色。</p>';
+    } else if (!results.length) {
       pool = near.filter(e => e.missing.length===fewest);
       const relax = new Set(pool.flatMap(e=>e.missing));
       const links = [...relax].map(label => `<button data-relax="${label}">移除${label}</button>`).join("");
@@ -254,7 +265,7 @@
       `<button data-back>← 返回</button> ${action} · ${cards.length} 件` :
       `<span>${results.length ? cards.length+" 件藏品 · "+results.length+" 套" : "0 套完全匹配"}</span><span>点图看配色 · ＋ 拼色</span>`;
     if (!pool.length && special) q(".finder-summary").append("，请减少筛选条件");
-    q("[data-done]").textContent = results.length ? "查看 "+results.length+" 套" : "看相近结果";
+    q("[data-done]").textContent = results.length ? "查看 "+results.length+" 套" : near.length ? "看相近结果" : "查看结果";
     if (!keepPosition) limit = pageSize;
     drawCards();
     scroll.scrollTop = keepPosition ? top : 0;
@@ -272,18 +283,41 @@
     chosen.clear();
     render();
   }
+  function returning() {
+    return Boolean(lastOpened && history.state?.finderItem);
+  }
+  function step(n) {
+    if (!returning() || cards.length < 2) return;
+    const index = (lastOpened.index + Number(n) + cards.length) % cards.length;
+    if (index >= limit) {
+      limit = Math.ceil((index + 1) / pageSize) * pageSize;
+      drawCards();
+    }
+    lastOpened.index = index;
+    lastOpened.follow = true;
+    history.replaceState({...history.state,y:0}, "", resultLink(choice(cards[index])));
+    restoreRoute();
+  }
   function show() {
     if (!catalog) catalog = index();
     if (!archive.isConnected) document.body.append(archive);
     if (archive.open) return;
-    if (!results) render();
+    const scope = view === 'gallery' || view === 'catalog' ? query : '';
+    if (!history.state?.fromPaletteFinder) lastOpened = null;
+    if (!lastOpened && lastQuery !== scope) {
+      lastQuery = scope;
+      finderInput.value = scope;
+      searchChanged();
+    } else if (!results) render();
     else if (archive.dataset.hall !== document.body.dataset.hall) drawCards();
     else syncSwatches();
     archive.dataset.hall = document.body.dataset.hall;
     archive.showModal();
     if (lastOpened) {
       scroll.scrollTop = lastOpened.top;
-      list.querySelector('[data-rank="'+lastOpened.index+'"] .folio-open')?.focus({preventScroll:true});
+      const item = list.querySelector('[data-rank="'+lastOpened.index+'"] .folio-open');
+      if (lastOpened.follow) item?.scrollIntoView({block:"nearest"});
+      item?.focus({preventScroll:true});
       lastOpened = null;
     }
   }
@@ -292,7 +326,8 @@
     explore({similar:p});
   }
   document.addEventListener("click", e => {
-    if (e.target.closest(".find-colors, [data-return-finder]")) show();
+    if (e.target.closest("[data-return-finder], .find-colors") && returning()) history.back();
+    else if (e.target.closest(".find-colors, [data-return-finder]")) show();
   });
   document.addEventListener("palettechange",()=>{if(archive.open)syncSwatches()});
   archive.addEventListener("change",e=>{
@@ -309,11 +344,13 @@
     const link = e.target.closest(".folio-open");
     if (link) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      lastOpened = {...storePosition(),index:link.closest("li").dataset.rank};
+      e.preventDefault();
+      lastOpened = {top:scroll.scrollTop, index:Number(link.closest("li").dataset.rank)};
       archive.close();
-      if (link.hash !== location.hash) {
-        history.replaceState({...history.state,fromPaletteFinder:true},"");
-      }
+      rememberPage();
+      history.replaceState({...history.state,fromPaletteFinder:true},"");
+      history.pushState({finderItem:true,query,browseLayout}, "", link.hash);
+      restoreRoute();
       return;
     }
     const b = e.target.closest("button");
@@ -363,25 +400,28 @@
       const group = Object.keys(groups).find(k=>groups[k]===d.relax);
       if (group) filters[group].clear(); else imageHues.clear();
     } else if ("clear" in d) reset();
-    else if ("subject" in d) subject = d.subject;
+    else if ("resetSearch" in d) finderInput.value = "";
     else if ("source" in d) source = d.source;
     else if ("wing" in d) {
       if (d.wing === "all") imageHues.clear();
       else if (!imageHues.delete(d.wing)) imageHues.add(d.wing);
     }
     else return;
-    trail.length = 0;
-    special = lastOpened = null;
-    chosen.clear();
-    render();
+    searchChanged();
   });
   archive.addEventListener("cancel",e=>{
     if (archive.classList.contains("show-filters")) {e.preventDefault();setFilterOpen(false);}
   });
   archive.addEventListener("close",()=>{archive.classList.remove("show-filters");});
   window.addEventListener("popstate",e=>{
-    if (e.state?.fromPaletteFinder && lastOpened) setTimeout(show,0);
+    if (e.state?.fromPaletteFinder && lastOpened) setTimeout(() => {
+      if (!history.state?.fromPaletteFinder) return;
+      show();
+      const {fromPaletteFinder, ...state} = history.state;
+      history.replaceState(state, "");
+    },0);
     else if (archive.open) archive.close();
   });
-  window.MuseumFinder = Object.freeze({similar, show, matchesFor, get returning(){return !!lastOpened;}});
+  window.MuseumFinder = Object.freeze({similar, show, matchesFor, step,
+    get returning(){return returning();}, get count(){return cards?.length || 0;}});
 })();

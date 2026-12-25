@@ -15,7 +15,7 @@ Object.assign(actions, {
   mixPick: () => {
     const point = lens.picks.at(-1);
     if (!point) return;
-    const {key, displayWidth:w, displayHeight:h} = imageOf(lens.k);
+    const {key, displayWidth:w, displayHeight:h} = lens.photo;
     const color = {photoKey:key, mode:'manual', hex:point.hex, weight:10,
       x:Math.min(w-1, Math.floor(point.x*w)), y:Math.min(h-1, Math.floor(point.y*h))};
     if (paletteFolder.inMix(color)) return paletteFolder.open();

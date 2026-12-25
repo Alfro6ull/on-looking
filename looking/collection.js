@@ -38,7 +38,7 @@
     };
   });
   const byId = new Map(records.map(r => [r.id, r]));
-  const galleryOrder = records.filter(r => r.photos.some(p => p.hasImage)).map(r => r.id);
+  const galleryOrder = records.map(r => r.id);
   window.MuseumImageColors = colors;
   window.MuseumCollection = {records, galleryOrder, byId};
 })();

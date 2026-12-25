@@ -14,7 +14,7 @@
     (date, record) => record.batch > date ? record.batch : date, "");
 
   function collectionTerms(record) {
-    return [record.category || "动物 蝴蝶 蝴蝶标本", record.batch, latest && record.batch === latest ? "新入藏" : "",
+    return [record.category, record.batch, latest && record.batch === latest ? "新入藏" : "",
       record.institution, record.locality, record.sex, record.observation, record.keywords]
       .filter(Boolean).join(" ");
   }

@@ -106,6 +106,13 @@
     sync();
   }
 
+  function journalLinks(panel, params) {
+    const args = new URLSearchParams(params);
+    args.set("from","gallery");
+    for (const a of panel.querySelectorAll(".journal-palette-heading a, .journal-specimen .frame-link")) {
+      a.href = "#study?" + args;
+    }
+  }
   function syncLink(selectedMode, point) {
     const {route, panel} = current;
     const args = new URLSearchParams(location.hash.split("?")[1]);
@@ -118,8 +125,7 @@
     if (point && !point.added) args.set("point", [point.x, point.y].join(","));
     else args.delete("point");
     history.replaceState(history.state, "", `#${route.mode}?${args}`);
-    const study = panel.querySelector(".journal-palette-heading a");
-    if (study) study.href = `#study?${args}`;
+    if (route.mode === "gallery") journalLinks(panel,args);
   }
 
   function manual(x, y) {
@@ -219,7 +225,11 @@
       else mark(idx);
     } else overlay.hidden = true;
     if (route.mode === "gallery" && sourceMode) {
-      panel.querySelector(".journal-palette-heading a").href = "#study?" + params;
+      const dest = new URLSearchParams(params);
+      dest.set("id",route.record.id);
+      dest.set("hall","journal");
+      dest.set("photo",route.photoIndex + 1);
+      journalLinks(panel,dest);
     }
 
     const change = event => {

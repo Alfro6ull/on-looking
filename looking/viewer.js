@@ -14,17 +14,19 @@ function sourceInfo(d) {
  <details><summary>原题与图像来源</summary><p>${esc(d.sourceTitle)}<br>${esc(d.credit)}</p><div class="inline">${imageLinks(d)}</div><p>保留原图比例。取色基于站内 WebP 图像，可能与原文件或实物存在色差。</p></details>`;
 }
 async function openViewer(k, el, r = null, restoring = false) {
-  const d = DB[k];
+  const photo = MuseumHall.selected(k);
+  const asset = imageKey(k, photo.key);
+  const d = imageAsset(asset);
   if (!d.src || viewer.open || el.getAttribute('aria-busy')) return;
   el.setAttribute('aria-busy', 'true');
   let colorImage;
   try {
-    colorImage = await ready(k);
+    colorImage = await ready(asset);
     // Two high-resolution catalogue views also exist in the historic archive.
     // Keep the larger file for zoom, but pick on the same pixels as the gallery.
-    if (imageOf(k).src !== d.src) {
+    if (photo.src !== d.src) {
       colorImage = new Image();
-      colorImage.src = imageOf(k).src;
+      colorImage.src = photo.src;
       await colorImage.decode();
     }
   } finally {
@@ -35,18 +37,18 @@ async function openViewer(k, el, r = null, restoring = false) {
   const rect = r || full;
   if (!restoring) {
     rememberPage();
-    history.pushState({ ...history.state, preview: { k, rect } }, '');
+    history.pushState({ ...history.state, preview: { k, rect, photoKey:photo.key } }, '');
   }
   lens = {
-    k, colorImage,
+    k, asset, photo, colorImage,
     base: location.href,
-    original: box(k, d.fr, 1.38),
+    original: box(asset, d.fr, 1.38),
     sel: rect.slice(),
     mode: 'move',
     z: 1,
     cx: 0.5,
     cy: 0.5,
-    picks: (colorMemory[k] || []).slice(),
+    picks: (colorMemory[asset] || []).slice(),
     drag: null,
   };
   viewer.innerHTML = `<div class="lensHead"><div><h2 id="viewTitle">${esc(d.title)}</h2><span>${esc(d.hall && !d.archive.name ? d.archive.familyZh : d.sub)}</span></div>${ib('closeViewer', '关闭近看', 'close', '', 'icon', 'autofocus')}</div>
@@ -64,7 +66,7 @@ async function openViewer(k, el, r = null, restoring = false) {
  <p id="hint" class="muted"></p>
  <div id="colorArea" hidden></div><div id="bridge" hidden></div>
  <div class="addTools">${btn('keepView', '记下这个局部', 'note', '', 'action', 'id="take"')}</div>
- <div class="info">${d.hall ? link('butterflies.html#study?id=' + d.hall + '&photo=1&hall=cabinet', '查看蝶翼细节与配色 ↗') : ''}<h3>${d.material}</h3>${d.year ? `<p>${d.year}</p>` : ''}${sourceInfo(d)}</div>
+ <div class="info"><h3>${d.material}</h3>${d.year ? `<p>${d.year}</p>` : ''}${sourceInfo(d)}</div>
  </aside></div><div role="status" class="viewerToast"></div>`;
   viewer.showModal();
   viewer.scrollTop = 0;
@@ -149,7 +151,7 @@ function focusLens(rect) {
     [x, y, w, h] = rect,
     W = l.canvas.clientWidth,
     H = l.canvas.clientHeight,
-    a = ratio(l.k),
+    a = ratio(l.asset),
     iw = Math.min(W, H * a),
     ih = iw / a;
   l.cx = x + w / 2;
@@ -210,7 +212,7 @@ function drawViewer() {
   let b = canvasFit(l.canvas);
   if (!b) return;
   let { ctx, w, h } = b,
-    a = ratio(l.k),
+    a = ratio(l.asset),
     iw = Math.min(w, h * a) * l.z,
     ih = iw / a;
   let dx = Math.min(0.5, w / (2 * iw)),
@@ -221,7 +223,7 @@ function drawViewer() {
     iy = h / 2 - l.cy * ih;
   l.geo = { w, h, iw, ih, ix, iy };
   ctx.clearRect(0, 0, w, h);
-  paint(ctx, l.k, full, ix, iy, iw, ih, l.mode === 'pickColor' ? l.colorImage : undefined);
+  paint(ctx, l.asset, full, ix, iy, iw, ih, l.mode === 'pickColor' ? l.colorImage : undefined);
   if (l.mode === 'crop') {
     let [x, y, r, t] = l.sel;
     x = x * iw + ix;
@@ -314,7 +316,7 @@ function colorList() {
     )
     .join('');
   $('#take').disabled = !lens.picks.length;
-  colorMemory[lens.k] = lens.picks.slice();
+  colorMemory[lens.asset] = lens.picks.slice();
   $('#bridge').innerHTML = lens.picks.length
     ? btn('mixPick', '＋ 加入拼色', '', '', 'plain') + btn('findHue', '用最后一色找藏品', 'arrow', '', 'plain')
     : '';
@@ -390,7 +392,7 @@ function keepView() {
   const colors = mode === 'pickColor' ? picks.map((p) => p.hex) : [];
   if (mode === 'pickColor' && !colors.length) return;
   const rect = mode === 'crop' ? sel.slice() : visibleRect();
-  noteDialog({ k, title: DB[k].title, rect, ...(colors.length ? { colors } : {}) });
+  noteDialog({ k, photoKey:lens.photo.key, title: DB[k].title, rect, ...(colors.length ? { colors } : {}) });
 }
 Object.assign(actions, {
   zoom: (k, el) => openViewer(k, el),
@@ -416,7 +418,7 @@ Object.assign(actions, {
 
 function firstRect(k, aspect = 1) {
   if (k === 'shell') return box(k, [0.245, 0.332, 0.162], aspect);
-  return box(k, DB[k].fr, aspect);
+  return box(k, imageAsset(k).fr, aspect);
 }
 function cropControl(label, key, min, max, value, step = 0.001) {
   return `<label class="dial">${label}<input type="range" id="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
@@ -465,7 +467,7 @@ function chooseCrop(k, original, aspect, onAccept) {
       await ready(k);
     } catch {
       if (token === seq) {
-        text.textContent = '《' + DB[k].title + '》载入失败，请点重置重试';
+        text.textContent = '《' + imageAsset(k).title + '》载入失败，请点重置重试';
         c.hidden = true;
         $('#cropResult').hidden = true;
       }

@@ -54,7 +54,7 @@
     </section>`;
   }
 
-  window.renderFieldJournal = ({record, photo, page, total, profile, title, imageHTML, creditHTML, toolsHTML, navigationHTML, studyHref, tools, viewsHTML, escape, external}) => {
+  window.renderFieldJournal = ({record, photo, page, total, profile, title, imageHTML, creditHTML, navigationHTML, studyHref, tools, viewsHTML, escape, external}) => {
     const latin = record.subtitle || record.latin || record.binomial || profile?.binomial || "";
     const profileImages = profile?.images || [];
     const heroFieldPhoto = profileImages.find(item => item.kind === "host" || item.kind === "plate") || profileImages[0];
@@ -63,14 +63,11 @@
     const photos = remaining.map(item => journalPhoto(item, escape, external)).filter(Boolean);
     const botanical = ["orchid", "fern", "palm", "taro"][(page - 1) % 4];
     const view = photo?.view || (photo?.title ? "馆藏照片" : "");
-    const imageTitle = `近观${title}`;
-    const category = record.category === "动物" ? "其他动物" : record.category || "蝴蝶";
+    const imageTitle = `查看${title}详情`;
     return `<div class="journal-volume">
       <article class="journal-spread" data-exhibit="${escape(record.id)}" aria-label="自然手账">
         <header class="journal-header">
           <div class="journal-room-name"><span class="journal-room-mark" aria-hidden="true"></span><span>自然手账</span></div>
-          <button type="button" data-act="entryCategory" data-id="${escape(category)}" class="journal-related">更多${escape(category)} ${chevron}</button>
-          ${toolsHTML}
           <div class="journal-navigation" aria-label="藏品 ${page} / ${total}">${navigationHTML}</div>
         </header>
         <div class="journal-page journal-left">

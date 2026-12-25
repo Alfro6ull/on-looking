@@ -159,66 +159,93 @@ function entryCard(k, mode = 'catalog') {
   const preview = d.src
     ? `<img loading="lazy" decoding="async" alt="${esc(d.title)}" src="${esc(d.cover || d.thumb)}">`
     : `<span class="externalPlate">${esc(d.origin)}<strong>馆方看图 ↗</strong><small>${esc(d.number)}</small></span>`;
-  const fullFrame = d.added && (d.width < d.height || ['动物', '植物', '工艺', '矿物'].includes(d.cat));
-  const style = d.hall ? ' specimen' : fullFrame ? ' uncropped' : '';
-  return `<article class="entryCard${style}">
+  return `<article class="entryCard">
   <button class="cardThumb" data-act="read" data-id="${k}" aria-label="阅读${esc(d.title)}">${preview}</button>
   ${d.src ? previewStrip(k) : ''}
   <div class="cardFoot"><div>${btn('read', esc(d.title), '', k, 'objectName')}<small>${esc(label)}</small></div>${favorite(k, true)}</div>
-  ${d.hall ? `<small class="catalogNumber">${esc(d.number)}</small>` : ''}
+  ${repeatedTitles.has(d.title) ? `<small class="catalogNumber">${esc(d.number)}</small>` : ''}
   ${mode === 'favorites' ? favoriteMemo(k) : ''}</article>`;
 }
-function isAnimalFilter(value) {
-  return animalFilters.includes(value);
-}
-function facet(c) {
-  return btn(
-    'filter',
-    `${c}<span class="facetCount"></span>`,
-    '',
-    c,
-    'catButton',
-    `aria-pressed="${filter === c || (c === '动物' && isAnimalFilter(filter))}"`
-  );
-}
-function drawCatalog() {
-  const results = searchKeys();
-  const found = recentOnly ? results.filter(isRecent) : results;
-  const keys = found.filter((k) => inCategory(k, filter));
-  for (const el of $$('.catButton')) {
-    const n = found.filter((k) => inCategory(k, el.dataset.id)).length;
-    $('.facetCount', el).textContent = n;
-    el.disabled = recentOnly && n === 0 && !el.matches('[aria-pressed=true]');
-    el.setAttribute('aria-label', el.firstChild.textContent + ' ' + n + ' 件');
+// The same search and order drive the grid, framed wall, journal and colours.
+const repeatedTitles = new Set();
+{
+  const seen = new Set();
+  for (const k of ids) {
+    if (seen.has(DB[k].title)) repeatedTitles.add(DB[k].title);
+    seen.add(DB[k].title);
   }
-  $('#total').textContent = (query.trim() ? '找到 ' : '共 ') + keys.length + ' 件';
-  const recent = $('#recentLink');
-  recent.setAttribute('aria-pressed', String(recentOnly));
-  const count = results.filter((k) => inCategory(k, filter) && isRecent(k)).length;
-  recent.hidden = !recentOnly && !count;
-  recent.textContent = recentOnly ? '新收录 ×' : `新收录 ${count} 件 →`;
-  recent.setAttribute('aria-label', recentOnly ? '取消新收录筛选' : `只看新收录的 ${count} 件藏品`);
-  $('#grid').innerHTML = keys.length
-    ? keys.map((k) => entryCard(k)).join('')
-    : `<div class="emptySearch"><h2>没有找到这件藏品</h2>${btn('resetCatalog', '查看全部', 'left', '', 'plain')}</div>`;
-  $('[data-act=shuffle]').disabled = !keys.length;
+}
+
+let browseLayout = 'grid';
+function browseLink() {
+  if (browseLayout !== 'grid') return MuseumHall.galleryFragment();
+  return '#catalog' + (query ? '?' + new URLSearchParams({q:query}) : '');
+}
+function syncBrowse() {
+  const browsing = view === 'catalog' || view === 'gallery';
+  $('#browse').hidden = $('.collection-search').hidden = !browsing;
+  if (browsing) {
+    browseLayout = view === 'catalog' ? 'grid' : document.body.dataset.hall;
+    for (const b of $$('[data-layout]')) b.setAttribute('aria-pressed', b.dataset.layout === browseLayout);
+    if ($('#query').value !== query) $('#query').value = query;
+    $('.collection-search button').hidden = !query;
+    const count = matches().length;
+    $('#collectionTitle').textContent = query.trim() ? '搜索结果' : '全部藏品';
+    $('#total').textContent = count + ' 件';
+    $('.shuffle-item').disabled = !count;
+  }
+  $('.museum-brand').href = browseLink();
+}
+function emptyResults() {
+  return `<div class="emptySearch"><h2>没有找到这件藏品</h2>${btn('resetCatalog', '清空搜索', 'left', '', 'plain')}</div>`;
 }
 function showCatalog() {
   document.title = '全部藏品 · 观物';
-  main.innerHTML = `${returnToWall()}<div class="catalogHead"><h1>全部藏品</h1>
-   <div class="catalogTools"><label class="search">${icon('zoom')}<input id="query" type="search" maxlength="150" placeholder="名称、作者、学名或馆藏号" value="${esc(query)}" aria-label="搜索藏品"></label>
-   ${btn('shuffle', '随机看一件', 'shuffle', '', 'plain')}</div></div>
-   <div class="catRow"><div class="catList" role="group" aria-label="按类别筛选">${categories.map(facet).join('')}</div>
-   <div class="catalogMeta"><span id="total" aria-live="polite"></span><button id="recentLink" data-act="toggleRecent"></button></div></div>
-   ${isAnimalFilter(filter) ? `<div class="animalRow"><div class="animalTypes" role="group" aria-label="筛选动物">${animalFilters.map((c) => btn('filter', `${c === '动物' ? '全部动物' : c === '蝴蝶' ? '蝴蝶标本' : c}<span class="facetCount"></span>`, '', c, 'catButton', `aria-pressed="${filter === c}"`)).join('')}</div></div>` : ''}
-   <div class="entryGrid" id="grid"></div><div class="inline">${btn('rights', '图像来源与许可', 'arrow', '', 'plain')}</div>`;
-  $('#query').oninput = (e) => {
-    query = e.target.value;
-    storeRoute(true);
-    drawCatalog();
-  };
-  drawCatalog();
+  const keys = matches();
+  main.innerHTML = `<div class="entryGrid" id="grid">${keys.length
+    ? keys.map((k) => entryCard(k)).join('')
+    : emptyResults()}</div><div class="inline">${btn('rights', '图像来源与许可', 'arrow', '', 'plain')}</div>`;
 }
+function seekCard(k) {
+  const card = $(`.cardThumb[data-id="${k}"]`);
+  if (!card) return;
+  if (card.getBoundingClientRect().top > innerHeight * .8) card.scrollIntoView({block:'center'});
+  card.focus({preventScroll:true});
+}
+function searchCollection(value) {
+  query = value.slice(0, 150);
+  if (view === 'gallery') MuseumHall.display(browseLayout, matches()[0]);
+  storeRoute(true);
+  if (view === 'gallery') MuseumHall.render(false);
+  else showCatalog();
+  syncBrowse();
+  window.scrollTo(0,0);
+}
+$('#query').oninput = e => {
+  if (!e.isComposing && query !== e.target.value) searchCollection(e.target.value);
+};
+$('#query').oncompositionend = e => {
+  if (query !== e.target.value) searchCollection(e.target.value);
+};
+$('#query').onkeydown = e => {
+  if (e.key === 'Enter' && !e.isComposing) {
+    e.preventDefault();
+    if (matches().length === 1) actions.read(matches()[0]);
+    else e.target.blur();
+  }
+};
+$('#browse').onclick = e => {
+  const layout = e.target.closest('[data-layout]')?.dataset.layout;
+  if (!layout || layout === browseLayout) return;
+  if (layout === 'grid') {
+    const k = MuseumHall.currentKey();
+    showPage('catalog');
+    seekCard(k);
+  } else {
+    MuseumHall.display(layout);
+    showPage('gallery');
+  }
+};
 function imageLinks(d) {
   return [
     [d.url, '馆方记录'],
@@ -233,7 +260,7 @@ function imageLinks(d) {
     .join('');
 }
 function returnToWall() {
-  return `<a class="back-wall" href="${esc(MuseumHall.galleryFragment())}">${icon('left')}回到展厅</a>`;
+  return `<a class="back-wall" href="${esc(browseLink())}">${icon('left')}返回藏品</a>`;
 }
 function notebookInfo() {
   return '<p class="personalHint">仅保存在当前浏览器。</p>';
@@ -260,46 +287,30 @@ function showFavorites() {
       : `<div class="emptyPocket"><h2>把想再看的藏品留在这里</h2><p>点藏品旁的书签，就能从这里找回它。</p>${btn('go', '打开全部藏品', 'right', 'catalog', 'action')}</div>`);
 }
 Object.assign(actions, {
-  visit: (target) => {
-    if (target === 'catalog' && view !== 'catalog') {
-      query = '';
-      filter = '全部';
-      recentOnly = false;
-    }
-    showPage(target);
-  },
+  visit: (target) => showPage(target),
   returnToList: (target) => {
     showPage(target);
-    if (target === 'palettes') return;
-    const card = $(`.cardThumb[data-id="${readingKey}"]`);
-    if (card) {
-      card.scrollIntoView({block:'center'});
-      card.focus({preventScroll:true});
-    }
+    if (target !== 'palettes') seekCard(readingKey);
   },
   read: (k) => {
-    entryOrigin = view === 'entry' ? entryOrigin : view === 'catalog' || view === 'favorites' ? view : '';
+    entryOrigin = view === 'entry' ? entryOrigin : view === 'catalog' || view === 'gallery' || view === 'favorites' ? view : '';
     readingKey = k;
     showPage('entry');
   },
   stepRead: (n) => {
+    if (MuseumFinder.returning) return MuseumFinder.step(n);
     let group = matches();
     if (entryOrigin === 'favorites') group = favoriteKeys();
     if (!group.includes(readingKey)) group = ids;
     if (group.length < 2) return toast('当前只有一件藏品');
     actions.read(group[(group.indexOf(readingKey) + Number(n) + group.length) % group.length]);
   },
-  entryCategory: (cat) => {
-    filter = cat;
-    query = '';
-    recentOnly = false;
-    showPage('catalog');
-  },
   writeEntry: (k) =>
     noteDialog(
       {
         k,
         title: DB[k].title,
+        photoKey: MuseumHall.selected(k).key,
         question: visitNote(k) || '',
         rect: full,
         ...(pinned(k) ? { pin: k } : {}),
@@ -336,10 +347,7 @@ Object.assign(actions, {
   },
 });
 
-const latestDate = originalKeys.map((k) => DB[k].added).filter(Boolean).sort().at(-1);
-const isRecent = (k) => Boolean(latestDate && DB[k].added === latestDate);
-const categories = ['全部', '绘画', '工艺', '织物', '摄影', '动物', '植物', '矿物'];
-const animalFilters = ['动物', '蝴蝶', '其他动物'];
+const subjects = new Set(ids.map(k => DB[k].cat));
 const indexText = Object.fromEntries(
   ids.map((k) => {
     const r = DB[k];
@@ -347,6 +355,8 @@ const indexText = Object.fromEntries(
       k,
       [
         r.title,
+        r.added ? '新收录' : '',
+        r.added,
         r.sub,
         r.cat,
         r.sourceTitle,
@@ -372,24 +382,14 @@ const indexText = Object.fromEntries(
     ];
   })
 );
-function inCategory(k, c) {
-  if (c === '蝴蝶') return Boolean(DB[k].hall);
-  if (c === '其他动物') return DB[k].cat === '动物' && !DB[k].hall;
-  return c === '全部' || DB[k].cat === c;
-}
-function searchKeys() {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return words.length ? ids.filter((k) => words.every((word) => indexText[k].includes(word))) : ids;
-}
-function matches() {
-  return searchKeys().filter((k) => (!recentOnly || isRecent(k)) && inCategory(k, filter));
+function matches(text = query) {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  return words.length ? ids.filter(k => words.every(word =>
+    subjects.has(word) ? DB[k].cat === word : indexText[k].includes(word))) : ids;
 }
 actions.resetCatalog = () => {
-  filter = '全部';
-  query = '';
-  recentOnly = false;
-  showCatalog();
-  storeRoute(true);
+  searchCollection('');
+  $('#query').focus({preventScroll:true});
 };
 
 function showRights() {
@@ -405,16 +405,6 @@ function sourceLine(k) {
   return `<p>${link(d.url, esc(d.title) + ' ↗')}　${d.sub === d.title ? '' : esc(d.sub)}<br><small>${esc(d.origin)} · ${esc(d.number)} · ${esc(d.credit)} · ${link(d.licenseURL, esc(d.license))}${d.src ? '' : ' · 仅馆方看图'}</small></p>`;
 }
 Object.assign(actions, {
-  toggleRecent: () => {
-    recentOnly = !recentOnly;
-    drawCatalog();
-    storeRoute(true);
-  },
-  filter: (t) => {
-    filter = t;
-    showCatalog();
-    storeRoute(true);
-  },
   rights: showRights,
   allSources: () => downloadSources(ids),
 });

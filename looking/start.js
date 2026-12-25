@@ -178,16 +178,13 @@ function routeState(y = 0) {
   return {
     y,
     entry: view === 'revisit' ? revisitId : null,
-    ...(view === 'entry' ? { filter, query, recentOnly, origin: entryOrigin } : {}),
+    browseLayout, query,
+    ...(view === 'entry' ? {origin: entryOrigin} : {}),
   };
 }
 function storeRoute(replace = false) {
   const args = new URLSearchParams();
-  if (view === 'catalog') {
-    if (filter !== '全部') args.set('type', filter);
-    if (query) args.set('q', query);
-    if (recentOnly) args.set('new', '1');
-  }
+  if (view === 'catalog' && query) args.set('q', query);
   const hash = view === 'entry' ? MuseumHall.itemLink(readingKey) :
     view === 'gallery' ? MuseumHall.galleryFragment() : '#' + view + (args.size ? '?' + args : '');
   const state = routeState(replace ? scrollY : 0);
@@ -208,20 +205,24 @@ const oldFeatures = [
   'morpho',
   'thief',
 ];
+// Old category bookmarks become visible, editable search terms.
+function searchFromLink(type, text, arrivals) {
+  const term = type === '蝴蝶' ? '蝴蝶标本' : type === '其他动物' ? '动物' :
+    subjects.has(type) ? type : '';
+  return [term, arrivals && '新收录', text].filter(Boolean).join(' ').slice(0, 150);
+}
 function resolvePage(name, p, state) {
-  if (!name || name === 'gallery' || name === 'loom') return 'gallery';
-  if (name === 'study') {
-    entryOrigin = state.origin || '';
-    filter = [...categories, ...animalFilters].includes(state.filter) ? state.filter : '全部';
-    recentOnly = state.recentOnly === true;
-    query = typeof state.query === 'string' ? state.query.slice(0, 150) : '';
-    return 'entry';
+  if (!name || name === 'catalog' || name === 'gallery' || name === 'loom') {
+    query = searchFromLink(p.get('type'), p.get('q'), p.get('new') === '1');
+    if (!name || name === 'catalog') return 'catalog';
+    return 'gallery';
   }
-  if (name === 'catalog') {
-    filter = [...categories, ...animalFilters].includes(p.get('type')) ? p.get('type') : '全部';
-    recentOnly = p.get('new') === '1';
-    query = (p.get('q') || '').slice(0, 150);
-    return 'catalog';
+  browseLayout = state.browseLayout || (p.get('from') === 'gallery' ? p.get('hall') || 'cabinet' : 'grid');
+  query = p.has('q') ? p.get('q').slice(0, 150) :
+    searchFromLink(state.filter, typeof state.query === 'string' ? state.query : '', state.recentOnly);
+  if (name === 'study') {
+    entryOrigin = state.origin || (p.get('from') === 'gallery' ? 'gallery' : '');
+    return 'entry';
   }
   if (name === 'revisit') {
     revisitId = state.entry;
@@ -236,18 +237,13 @@ function resolvePage(name, p, state) {
     piece = oldFeatures[Number(p.get('n')) - 1];
   piece = specimenKeys.get(piece) || piece;
   if (ids.includes(piece)) {
-    filter = [...categories, ...animalFilters].includes(state.filter) ? state.filter : '全部';
-    recentOnly = state.recentOnly === true;
-    query = typeof state.query === 'string' ? state.query.slice(0, 150) : '';
     readingKey = piece;
     entryOrigin = state.origin || '';
     history.replaceState(state, '', MuseumHall.itemLink(readingKey));
     return 'entry';
   }
-  filter = '全部';
   query = '';
-  recentOnly = false;
-  return 'gallery';
+  return 'catalog';
 }
 function restoreRoute() {
   let [name, params] = location.hash.slice(1).split('?'),
@@ -279,14 +275,14 @@ function restoreRoute() {
   } finally {
     routing = false;
   }
-  if (redirect) {
+  if (redirect || (name === 'catalog' && (p.has('type') || p.has('new')))) {
     storeRoute(true);
     return;
   }
   if (state.y) window.scrollTo(0, state.y);
   if (state.preview && ids.includes(state.preview.k) && DB[state.preview.k].src) {
     const { k, rect, mode, picks } = state.preview;
-    if (picks) colorMemory[k] = picks;
+    if (picks) colorMemory[imageKey(k, state.preview.photoKey)] = picks;
     openViewer(k, main.hidden ? $('#museum') : main, rect, true)
       .then(() => {
         if (lens && mode) lensMode(mode);

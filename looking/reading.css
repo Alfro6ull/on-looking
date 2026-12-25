@@ -9,29 +9,16 @@
 #main.favorites {
   padding-bottom: 78px;
 }
-:is(.shortActions, .catalogHead, .catRow, .catList, .cardFoot, .notebook, .entryNav, .entryNav > div) {
+:is(.shortActions, .cardFoot, .notebook, .entryNav, .entryNav > div) {
   display: flex;
   align-items: center;
   gap: clamp(14px, 1.6vw, 30px);
 }
-:is(.catalogHead, .catRow, .cardFoot, .notebook, .entryNav) {
+:is(.cardFoot, .notebook, .entryNav) {
   justify-content: space-between;
 }
 .entryNav {
   margin: clamp(15px, 1.65vw, 30px) 0;
-}
-.catButton {
-  font-weight: 500;
-  font-size: clamp(17px, 1.36vw, 24px);
-  padding: 6px 1px;
-  border-bottom: 2px solid transparent;
-  color: var(--muted);
-  min-height: 42px;
-}
-.catButton[aria-pressed='true'] {
-  font-weight: 650;
-  border-color: currentColor;
-  color: var(--ink);
 }
 .reader {
   display: grid;
@@ -79,8 +66,7 @@
   height: 0.8em;
 }
 .reader h1,
-.notebook h1,
-.catalogHead h1 {
+.notebook h1 {
   font: 700 clamp(37px, 3.65vw, 74px) / 1.32 var(--serif);
   letter-spacing: 0.025em;
   text-wrap: balance;
@@ -162,41 +148,14 @@
 .entryNav span {
   color: #928a81;
 }
-.catalogHead,
 .notebook {
   margin: clamp(24px, 3vw, 54px) 0;
 }
-.catRow {
-  border-bottom: 1px solid var(--hair);
-  padding-bottom: 4px;
-}
-
-.catRow #total {
-  font-size: var(--tiny);
-  font-style: normal;
-  color: var(--muted);
-}
-
-.catalogTools,
-.catalogMeta,
 .noteColors,
 .noteColors span {
   display: flex;
   align-items: center;
   gap: clamp(16px, 2.2vw, 42px);
-}
-.catalogTools .plain {
-  white-space: nowrap;
-}
-.catalogMeta {
-  gap: 8px 16px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  font-size: var(--tiny);
-}
-.catalogMeta a,
-.catalogMeta #total {
-  white-space: nowrap;
 }
 #grid {
   margin: clamp(20px, 2vw, 38px) 0 44px;
@@ -241,7 +200,7 @@
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: cover;
+  object-fit: contain;
 }
 .memoLine {
   display: block;
@@ -289,60 +248,6 @@
 #popup .entryCard .objectName {
   font-size: 16px;
 }
-#recentLink {
-  color: var(--ink);
-  text-underline-offset: 4px;
-  min-height: 36px;
-}
-#recentLink[aria-pressed='true'] {
-  color: #87412e;
-  font-weight: 600;
-}
-#recentLink[hidden] {
-  display: none;
-}
-#recentLink:hover {
-  text-decoration: underline;
-}
-.animalRow,
-.animalTypes {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px clamp(15px, 2.1vw, 36px);
-}
-.animalRow {
-  justify-content: space-between;
-  padding-top: 9px;
-  font-size: var(--tiny);
-}
-.animalTypes .catButton {
-  font-size: clamp(14px, 1.13vw, 18px);
-  min-height: 36px;
-}
-.facetCount {
-  font: normal 0.8em var(--sans);
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-.catButton {
-  gap: 0.32em;
-}
-.catList {
-  gap: clamp(13px, 1.9vw, 33px);
-}
-.catRow {
-  flex-wrap: wrap;
-  row-gap: 6px;
-}
-.catalogMeta {
-  margin-inline-start: auto;
-}
-.uncropped .cardThumb img,
-.specimen .cardThumb img {
-  object-fit: contain;
-  background: #eeece7;
-}
 .entryCard .cardFoot > div {
   min-width: 0;
 }
@@ -376,11 +281,6 @@
 }
 .reader .shortActions a {
   white-space: nowrap;
-}
-.catalogMeta a {
-  color: var(--ink);
-  text-underline-offset: 4px;
-  padding: 5px 0;
 }
 .entry .cover:has(.externalPlate) {
   min-height: 130px;
@@ -418,20 +318,6 @@
 .externalFigure p {
   margin: 0;
   font-size: inherit;
-}
-@media (max-width: 1150px) {
-  .catList,
-  .catRow {
-    width: 100%;
-  }
-  .catList {
-    justify-content: space-between;
-  }
-  .catalogMeta {
-    width: 100%;
-    justify-content: space-between;
-    margin: 0;
-  }
 }
 .personalHint {
   margin: 18px 0 24px;
@@ -494,10 +380,6 @@
   .reader h1 {
     font-size: 36px;
   }
-  .catalogHead .search {
-    width: 48%;
-    flex: none;
-  }
 }
 @media (max-width: 760px) {
   .reader {
@@ -508,7 +390,6 @@
     max-height: 44svh;
   }
   .reader h1,
-  .catalogHead h1,
   .notebook h1 {
     font-size: clamp(29px, 7vw, 38px);
   }
@@ -534,44 +415,6 @@
     gap: 22px 12px;
   }
 
-  #main .catalogHead {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 12px;
-    margin: 20px 0 10px;
-  }
-  .catalogTools {
-    display: contents;
-  }
-  .catalogTools .plain {
-    grid-row: 1;
-    grid-column: 2;
-  }
-  .catalogHead .search {
-    width: 100%;
-    min-width: 0;
-    grid-column: 1/-1;
-    grid-row: 2;
-  }
-  #main .catRow {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding: 0;
-    border: none;
-  }
-  #main .catList {
-    justify-content: space-between;
-    gap: 0;
-    border-bottom: 1px solid var(--hair);
-  }
-  .catButton {
-    font-size: clamp(14px, 3.9vw, 17px);
-    min-height: 42px;
-  }
-  .catalogMeta {
-    justify-content: space-between;
-  }
   #grid {
     margin-top: 14px;
   }
@@ -581,26 +424,6 @@
   .cardFoot .icon {
     width: 27px;
     height: 27px;
-  }
-  .catList .catButton {
-    flex-direction: column;
-    gap: 0;
-    padding: 4px 0 7px;
-    min-width: 31px;
-  }
-  .catList .facetCount {
-    font-size: 12px;
-  }
-  .animalRow {
-    padding: 0;
-    font-size: 13px;
-    gap: 2px;
-  }
-  .animalTypes {
-    gap: 12px;
-  }
-  .animalTypes .catButton {
-    font-size: 14px;
   }
   .externalPlate,
   .externalPlate small {
@@ -612,9 +435,6 @@
   }
   .reader .shortActions a {
     font-size: 14px;
-  }
-  #recentLink {
-    min-height: 28px;
   }
   .personalHint {
     font-size: 13px;
@@ -636,12 +456,6 @@
     font-size: 13px;
   }
 }
-@media (max-width: 760px) {
-  .catalogHead:has(.inline) {
-    align-items: flex-start;
-  }
-}
-
 #popup:has(#cropResult) {
   width: min(836px, 94vw);
 }
@@ -682,18 +496,5 @@
   }
   .cropStage #cropView {
     max-height: 25svh;
-  }
-}
-
-@media (min-width: 761px) and (max-width: 1050px) {
-  .catList {
-    gap: clamp(10px, 1.8vw, 18px);
-  }
-  .catButton {
-    font-size: 16px;
-  }
-  .catRow {
-    flex-wrap: wrap;
-    gap: 4px;
   }
 }

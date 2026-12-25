@@ -125,11 +125,8 @@ def run(browser, url, width, height, out, quick):
 
     try:
         p.goto(url)
-        p.wait_for_selector('.wall .frame-link')
-        assert p.locator('.site-tools button').all_text_contents() == ['全部藏品', '找配色', '我的收藏']
-        assert not p.locator('#book-link, .basket-open, .palette-open').count()
-        snap('wall')
-        act('.site-tools [data-id=catalog]')
+        assert p.locator('.site-tools button').all_text_contents() == ['找配色', '我的收藏']
+        assert not p.locator('#book-link, .basket-open, .palette-open, .animalTypes, .catList').count()
         p.wait_for_selector('#grid .entryCard')
         assert p.locator('#grid .entryCard').count() == 900
         assert js('specimenKeys.size') == 377
@@ -138,42 +135,36 @@ def run(browser, url, width, height, out, quick):
         assert js('ids.filter(k=>DB[k].hall && DB[k].cat!=="动物")') == []
         assert js("ids.filter(k=>DB[k].src&&!colorIndex.pixels[k]&&!specimenColors.pixels[k])") == []
         assert js("window.MUSEUM_DATA.records.every(r=>DB[specimenKeys.get(r.id)].archive===r)")
-        assert p.inner_text('#total') == '共 900 件'
+        assert p.inner_text('#total') == '900 件'
+        assert js("ids.slice(0,4).map(k=>DB[k].cat)") == ['绘画','动物','植物','工艺']
+        assert js("ids[1]") == 'morpho'
+        assert js("MuseumCollection.records.every((r,i)=>r.category===DB[ids[i]].cat && r.id===holding(ids[i]).id)")
         assert not js("['逛展','创作室','对照看'].some(t=>document.body.innerText.includes(t))")
         p.wait_for_function('Array.from(document.querySelectorAll("#grid img")).slice(0,4).every(i=>i.complete && i.naturalWidth)')
         snap('home')
-        assert '445' in p.inner_text('#recentLink')
         assert js("new Set(ids.slice(0,16).map(k=>DB[k].cat)).size") == 7
         assert js("ids.slice(-24).filter(k=>!DB[k].hall).length") >= 12
-        act('#recentLink')
+        p.fill('#query', '新收录')
         assert p.locator('#grid .entryCard').count() == 445
         assert js("matches().every(k=>DB[k].license==='CC0 1.0' && DB[k].added && !DB[k].hall)")
-        assert 'new=1' in p.url
         if not quick:
-            act('.catList [data-id="动物"]')
-            assert p.locator('.animalTypes [data-id="蝴蝶"]').is_disabled()
-            p.fill('#query', 'EO400981')
+            p.fill('#query', '动物 EO400981')
             act('.cardThumb')
             act('.image-sources summary')
             assert 'media.usage.access = CC0' in p.inner_text('.image-sources')
             assert p.locator('.image-sources a[href*="/edan/nmnheducation/"]').count() >= 1
             snap('licensed')
             p.go_back()
-            p.wait_for_function("$('#query')?.value==='EO400981' && recentOnly")
-            p.fill('#query', '')
-        act('.catList [data-id="织物"]')
-        assert p.locator('.entryCard').count() == 73
-        if not quick:
-            for cat, count in [('绘画',73), ('工艺',67), ('摄影',69), ('矿物',53), ('植物',52), ('动物',58)]:
-                act(f'.catList [data-id="{cat}"]')
-                assert p.locator('.entryCard').count() == count
-                assert js('matches().every(k=>DB[k].cat===filter && isRecent(k))')
-        act('.catList [data-id="绘画"]')
+            p.wait_for_function("view==='catalog' && $('#query').value==='动物 EO400981'")
+            for cat, count in [('绘画',73), ('工艺',67), ('织物',73), ('摄影',69), ('矿物',53), ('植物',52), ('动物',58)]:
+                p.fill('#query', '新收录 '+cat)
+                assert p.locator('.entryCard').count() == count, (cat, p.inner_text('#total'))
+                assert js('cat=>matches().every(k=>DB[k].cat===cat && DB[k].added)', cat)
         p.fill('#query', '梵高 1947.209')
         assert p.locator('.entryCard').count() == 1
         act('.cardThumb')
         p.wait_for_function("$('.sample img')?.naturalWidth > 0")
-        assert '修路工' in p.inner_text('h1')
+        assert '修路工' in p.inner_text('.study h1')
         assert 'CC0 1.0' in p.inner_text('.image-sources summary')
         act('.image-sources summary')
         assert 'Vincent van Gogh' in p.inner_text('.image-sources')
@@ -181,42 +172,33 @@ def run(browser, url, width, height, out, quick):
         assert js("$('.image-sources a').href===DB[readingKey].url")
         snap('acquisition')
         act('[data-act=returnToList]')
-        assert js("recentOnly && query==='梵高 1947.209' && matches().length===1")
-        p.fill('#query', '')
-        act('#recentLink')
-        assert p.locator('.entryCard').count() == 100
-        act('.catList [data-id="动物"]')
-        act('.animalTypes [data-id="蝴蝶"]')
+        assert js("query==='梵高 1947.209' && matches().length===1")
+        p.fill('#query', '动物')
+        assert p.locator('.entryCard').count() == 445
+        assert not p.locator('.animalRow, [data-id="其他动物"], [data-id="蝴蝶"]').count()
+        assert js("matches().some(k=>DB[k].hall) && matches().some(k=>!DB[k].hall)")
+        p.fill('#query', '蝴蝶标本')
         assert p.locator('#grid .entryCard').count() == 377
         assert p.locator('#grid .entryCard img').count() == 375
-        assert p.locator('.back-wall').get_attribute('href').startswith('#gallery')
         p.wait_for_function('Array.from(document.querySelectorAll("#grid img")).slice(0,4).every(i=>i.complete && i.naturalWidth)')
-        snap('butterflies')
-        act('.animalTypes [data-id="其他动物"]')
-        assert p.locator('.entryCard').count() == 68
-        act('.catList [data-id="动物"]')
-        assert p.locator('.entryCard').count() == 445
-        p.fill('#query', '蝴蝶')
-        assert p.locator('.entryCard').count() == 377
-        assert js("matches().every(k=>!!DB[k].hall)")
+        snap('search')
         p.fill('#query', '柑橘凤蝶')
         assert p.locator('.entryCard').count() == 1
         assert p.locator('[data-act=shuffle]').is_enabled()
         act('[data-act=shuffle]')
         p.wait_for_selector('.study')
-        assert p.inner_text('h1') == '柑橘凤蝶'
+        assert p.inner_text('.study h1') == '柑橘凤蝶'
         assert not p.locator('[data-act=stepRead]:visible').count()
         assert 'EO401045' in p.inner_text('.study')
         assert p.locator('.viewtabs [data-view="1"]').count()==1
         p.wait_for_function("$('.sample img').complete && $('.sample img').naturalWidth")
         snap('butterfly')
         p.go_back()
-        p.wait_for_function("$('#query')?.value==='柑橘凤蝶'")
-        act('.catList [data-id=全部]')
+        p.wait_for_function("view==='catalog' && $('#query')?.value==='柑橘凤蝶'")
         p.fill('#query','')
         assert p.locator('.entryCard').count() == 900
         if not quick:
-            # Compare the inventory in both catalogues, including shared entries and link-only photos.
+            # Check the merged inventory including shared records and link-only images.
             assert js("""()=>ids.filter(k=>{
                 const d=DB[k];
                 return !d.url || !d.license || !d.number || !d.credit ||
@@ -225,10 +207,9 @@ def run(browser, url, width, height, out, quick):
                     (!d.added && (!shorts[k] || !visitNote(k))))) ||
                   (d.src && (!d.thumb || !d.width || !d.height));
             })""") == []
-            for cat in js('categories.slice(1)'):
-                act(f'.catList .catButton[data-id="{cat}"]')
-                assert js('matches().length>0 && matches().every(k=>DB[k].cat===filter)')
-            act('.catList [data-id="全部"]')
+            for cat in js('[...subjects]'):
+                p.fill('#query',cat)
+                assert js('cat=>matches().length>0 && matches().every(k=>DB[k].cat===cat)',cat)
             for term, count in [('蝴蝶',378),('蝴蝶标本',377),('新入藏',70),('凤蝶科',66),('蝴蝶 雄性',31),
                                 ('eo401045',1), ('Morpho didius',1), ('蝴蝶 CC BY-SA',80)]:
                 p.fill('#query',term)
@@ -236,22 +217,21 @@ def run(browser, url, width, height, out, quick):
             # The general search also finds the butterfly-decorated porcelain box.
             p.fill('#query','蝴蝶')
             assert js("matches().filter(k=>!DB[k].hall)") == ['butterflyBox']
-            assert p.locator('#recentLink').is_hidden()
             p.fill('#query','Papilionidae')
             act('.entryCard .cardThumb')
             act('[data-act=stepRead][data-id="1"]')
             assert js('DB[readingKey].archive.family')=='Papilionidae'
-            act('.site-tools [data-id=catalog]')
+            act('[data-act=returnToList]')
             p.fill('#query','TMIN0850')
             act('.cardThumb')
             assert p.locator('.restricted a').count() == 1
             assert p.locator('[data-act=zoom]').count() == 0
             assert 'CC BY-NC' in p.inner_text('.image-sources summary')
             snap('source-only')
-            act('.site-tools [data-id=catalog]')
+            act('[data-act=returnToList]')
             p.fill('#query', '不存在的名称')
             assert p.locator('[data-act=shuffle]').is_disabled()
-            act('[data-act=resetCatalog]')
+            act('.collection-search [data-act=resetCatalog]')
             act('[data-act=rights]')
             assert p.locator('#popup .sourceList p').count() == 900
             assert 'CC BY-SA 4.0' in p.inner_text('#popup .sourceList')
@@ -262,7 +242,7 @@ def run(browser, url, width, height, out, quick):
         p.wait_for_function("$('.sample img').complete && $('.sample img').naturalWidth")
         snap('entry')
         p.go_back()
-        p.wait_for_function("$('#query')?.value===DB.wave.number")
+        p.wait_for_function("view==='catalog' && $('#query')?.value===DB.wave.number")
         act('[data-act=shuffle]')
         p.wait_for_selector('.study')
         act('.study [data-act=pinItem]')
@@ -330,7 +310,7 @@ def run(browser, url, width, height, out, quick):
             p.wait_for_function("view==='records'&&!writing&&!dirty")
             assert len(json.loads(download('main [data-act=backup]'))['notes']) == 4
         for h in ('#discover','#explore','#create','#cutout','#studio','#show','#not-found'):
-            page(h, js('MuseumHall.galleryFragment()'))
+            page(h, '#catalog')
         for h in ('#lesson?piece=pitcher','#studio?piece=pitcher','#sketch?piece=pitcher',
                   '#pair?left=pitcher&right=moon','#exhibit?n=7'):
             page(h, '#study?id=pitcher&photo=1&hall=cabinet')

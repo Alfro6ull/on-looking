@@ -36,7 +36,7 @@ body.light {background:var(--paper)}
 #main .back-wall {display:inline-flex;margin:0;border:0;background:none;gap:.4em;align-items:center;text-decoration:none;font:500 15px/1.6 var(--ui);padding:6px 0}
 .back-wall svg {width:18px}
 .back-wall:hover {text-decoration:underline}
-#main .catalogHead, #main .notebook {margin-top:16px}
+#main .notebook {margin-top:16px}
 #main .workNav {flex-wrap:wrap;row-gap:4px}
 #main .previewStrip {width:100%;height:20px;padding-top:3px;display:flex;gap:0}
 #main .previewStrip i {height:100%;flex:1;box-shadow:inset 0 0 0 1px #00000009}
@@ -45,12 +45,6 @@ body.light {background:var(--paper)}
 #main.records {display:block;overflow:visible;height:auto;max-height:none}
 #museum a.plaque {text-decoration:none}
 #museum .plaque strong {text-wrap:balance}
-#museum .room-title h1 {white-space:nowrap}
-@media (max-width:420px) {
-  #museum .room-title h1 {font-size:clamp(22px,7vw,28px)}
-  #museum .room-title .count {font-size:clamp(10px,2.8vw,12px);letter-spacing:.04em}
-  #museum .room-title .count::before {display:none}
-}
 #museum :is(.item-tools,.step-tools,.return-links,.raw-actions) {
   display:flex;align-items:center;gap:clamp(15px,1.35vw,26px);flex-wrap:wrap
 }
@@ -64,8 +58,6 @@ body.light {background:var(--paper)}
 #museum .item-tools button[aria-pressed=true] {color:var(--gold,#f6cd81)}
 #museum .exhibits .item-tools {justify-content:center;color:#e3d1b9;margin-top:4px}
 #museum .exhibits .item-tools button {font-size:14px}
-#museum .journal-related {grid-area:index;justify-self:start;min-height:36px;color:#4c6046;font:14px var(--ui)}
-#museum .journal-related svg {width:12px;height:12px}
 #museum .journal-spread .item-tools {color:#415338}
 #museum .study-notes .item-tools {margin:5px 0 10px}
 #museum .study-toolbar {gap:10px}
@@ -102,14 +94,15 @@ body.light {background:var(--paper)}
   padding-bottom:64px;--gold:#79592c;--hair:#cac7bd
 }
 #main .folder-sheet {background:none;padding:0}
-#main .folder-sheet header {height:auto;display:flex;gap:0;background:var(--paper);border-color:#cac7bd;position:static;padding:18px 0 12px}
+#main .folder-sheet header {height:auto;display:flex;gap:6px 20px;align-items:center;justify-content:space-between;background:var(--paper);border-color:#cac7bd;position:static;padding:18px 0 12px}
 #main .folder-sheet .storage-tip {font:14px/1.5 var(--sans);color:var(--muted);margin:0}
 #main .folder-sheet h3 {font-size:23px}
-#main .folder-jumps {flex-wrap:wrap;gap:5px 18px;font:15px/1.5 var(--ui)}
-#main .folder-jumps button {font:inherit;padding:0}
+#main .folder-jumps {width:auto;margin:0;flex-wrap:wrap;gap:5px 18px;font:15px/1.5 var(--ui)}
 #main .folder-jumps label {margin-left:0}
 #main .folder-sheet :is(.mix-title,.saved-heading) {scroll-margin-top:90px}
 #main .folder-sheet .saved-heading {border-color:var(--hair)}
+#main .palette-folder {scroll-margin-top:80px}
+#main .folder-content > .saved-list:first-child {margin-top:18px}
 #main .folder-empty {font:16px/1.65 var(--ui);color:var(--muted)}
 #main .folder-status {position:sticky;bottom:12px}
 #main .folder-status:not(:empty) {background:#39332a;color:#fff;padding:8px 16px;border-radius:4px}
@@ -138,7 +131,7 @@ dialog:is(.color-finder,.print-studio,.loom) button {white-space:normal}
  #museum.wall > .wall-hint, #museum.wall > footer {position:static;text-align:center}
  #museum.wall > footer {margin:6px 0 32px}
  #main .previewStrip {height:16px}
- #main .catalogHead,#main .notebook {margin-top:6px}
+ #main .notebook {margin-top:6px}
  #bridge .plain {font-size:13px}
 }
 @media(max-width:355px) {
@@ -147,3 +140,100 @@ dialog:is(.color-finder,.print-studio,.loom) button {white-space:normal}
  #museum .step-tools svg {display:none}
  #main .folder-jumps {font-size:13px;gap:5px 10px}
 }
+
+/* One search, one count and the same view switch in every layout. */
+body[data-page=catalog], body[data-page=favorites] {--paper:#f8f6f1}
+body[data-page=catalog] .topbar, body[data-page=favorites] .topbar,
+body[data-page=records] .topbar, body[data-page=palettes] .topbar {
+  background:#201a1e; color:#f4eadc; border-color:#574740;
+}
+.topbar:has(.collection-search:not([hidden])) {
+  display:grid;grid-template-columns:1fr minmax(250px,430px) 1fr;
+}
+.topbar .site-tools {justify-self:end}
+.topbar :focus-visible {outline-color:#dcc395}
+.collection-search {
+  display:flex;align-items:center;gap:10px;min-width:0;padding:0 13px;
+  border:1px solid #fff3; border-radius:5px; background:#ffffff09;
+  color:#f4eadc; height:40px;
+}
+.collection-search input {
+  width:100%;min-width:0;appearance:none;border:none;outline:0;background:none;
+  font:15px/1.5 var(--ui); color:inherit;padding:0;
+}
+.collection-search input::-webkit-search-cancel-button {display:none}
+.collection-search input::placeholder {color:#d6cdc3;opacity:.85}
+.collection-search svg {width:18px;flex:none}
+.collection-search button {font-size:23px;height:100%;min-width:30px;margin-right:-7px}
+.collection-search button:hover {color:white}
+.collection-search:focus-within {border-color:#dcc395}
+#browse {--rule:#c8bfb1;--sub:#675f57;--selected:#322a2b;--reverse:#fffdf8}
+body[data-page=gallery] #browse {
+  color:#f4eadc;--rule:#ffffff4d;--sub:#e3d3c2;--selected:#f3e6d2;--reverse:#31242c;
+  background:#3a2931
+}
+body.journal-open #browse {background:#334638}
+.browse-line {
+  width:89%;max-width:1665px;margin:0 auto;display:flex;align-items:center;
+  gap:clamp(20px,2.4vw,44px);padding-top:clamp(22px,2.3vw,40px);
+}
+.collection-title {display:flex;align-items:baseline;gap:16px;margin-right:auto;white-space:nowrap}
+.collection-title h1 {font:600 clamp(26px,2.5vw,43px)/1.25 var(--serif);letter-spacing:.06em}
+#total {font:15px var(--ui);color:var(--sub);font-variant-numeric:tabular-nums}
+.shuffle-item {font:15px var(--ui);color:var(--sub);min-height:38px}
+.shuffle-item svg {width:22px}
+.browse-layout {display:flex;gap:2px;padding:3px;border:1px solid var(--rule);border-radius:5px}
+.browse-layout button {
+  padding:7px clamp(9px,1vw,18px);font:14px/1.35 var(--ui);color:inherit;min-height:35px;border-radius:3px
+}
+.browse-layout button:hover,.shuffle-item:hover {color:inherit;background:color-mix(in srgb,currentColor 6%,transparent)}
+.browse-layout button[aria-pressed=true] {background:var(--selected);color:var(--reverse)}
+.browse-layout svg {width:16px;height:16px}
+#main.catalog {padding-top:0;width:89%}
+#main .cardThumb {background:#eeeae3}
+#main .cardThumb:is(:hover,:focus-visible) {outline:1px solid #836c50;outline-offset:2px}
+#main .entryCard .cardFoot small {line-height:1.45}
+#museum.wall {min-height:calc(100svh - 151px)}
+#museum.wall.no-results {align-items:center;padding-top:11vh}
+#museum.wall.no-results .plain {color:inherit}
+#museum .exhibits .externalPlate {--muted:#594f44}
+#museum .journal-mount .externalPlate {--muted:#514a3e}
+#museum.wall.journal-wall {padding-top:clamp(22px,2vw,38px)}
+@media(min-width:701px) {
+  #museum .gallery-wide:has(>.group:only-child) {width:min(45vw,455px);grid-template-columns:1fr}
+}
+@media(max-width:1050px) {
+  .topbar:has(.collection-search:not([hidden])) {grid-template-columns:auto minmax(200px,1fr) auto;gap:4vw}
+  .museum-brand i {display:none}
+  .browse-line,#main.catalog {width:92%}
+}
+@media(max-width:760px) {
+  .topbar:has(.collection-search:not([hidden])) {
+    grid-template-columns:auto 1fr; height:auto;grid-template-rows:55px auto;
+    gap:0 12px; padding-bottom:12px
+  }
+  .collection-search {grid-column:1/-1;grid-row:2;height:38px}
+  .collection-search input {font-size:16px}
+  .collection-search input::placeholder {font-size:14px}
+  .browse-line {display:grid;grid-template-columns:1fr auto;gap:13px 10px;padding-top:19px}
+  .collection-title {gap:10px}
+  .collection-title h1 {font-size:26px}
+  #total {font-size:13px}
+  .shuffle-item {font-size:14px;min-height:32px}
+  .shuffle-item svg {width:18px}
+  .browse-layout {grid-column:1/-1;display:grid;grid-template-columns: .82fr 1.1fr 1.1fr}
+  .browse-layout button {font-size:14px;min-height:33px;padding:4px 2px;gap:5px}
+  .browse-layout svg {width:15px}
+  #museum.wall {min-height:calc(100svh - 215px)}
+  #museum .gallery-single {padding-top:32px}
+}
+@media(max-width:355px) {
+  .browse-layout button {font-size:13px}
+  .browse-layout svg {display:none}
+  .shuffle-item {font-size:13px}
+  .collection-title h1 {font-size:23px}
+}
+
+#museum.journal-wall.no-results {color:#303a2a}
+.emptySearch {grid-column:1/-1;padding:44px 0;text-align:center}
+.emptySearch h2 {font-size:22px;margin-bottom:15px}

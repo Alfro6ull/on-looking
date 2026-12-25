@@ -2,43 +2,21 @@
   "use strict";
 
   const main = document.querySelector("#museum");
-  const data = (window.MuseumCollection || window.MUSEUM_DATA);
-
-  if (!data?.records?.length || !data.galleryOrder?.length) {
-    main.innerHTML = '<p class="unavailable">无法载入藏品目录。请确认网站文件已经完整解压。</p>';
-    return;
-  }
-
-  const records = new Map(data.records.map(record => [record.id, record]));
-  const gallery = data.galleryOrder.filter(id => records.has(id));
-  const positions = new Map(gallery.map((id, index) => [id, index]));
-  const mobileGallery = gallery.length > 1 ? [gallery[1], gallery[0], ...gallery.slice(2)] : gallery;
-  const mobilePositions = new Map(mobileGallery.map((id, index) => [id, index]));
+  const {byId: records, galleryOrder} = window.MuseumCollection;
+  let gallery = galleryOrder;
   const narrow = window.matchMedia("(max-width: 700px)");
   const selections = new Map();
   const picks = new Map();
-  const initial = gallery[1] || gallery[0];
+  const initial = gallery[0];
   let wallId = initial;
   let route;
   let renderVersion = 0;
   let initialRender = true;
   let highlightedId = "";
-  const hallStorage = "butterfly-museum-hall";
   const halls = new Map([["cabinet", "复古展厅"], ["journal", "自然手账"]]);
-  const defaultHall = "cabinet";
-  function normalizeHall(value) {
-    if (value === "notebook") return "journal";
-    return halls.has(value) ? value : defaultHall;
-  }
-  let hall = defaultHall;
+  const normalizeHall = value => ["notebook", "journal"].includes(value) ? "journal" : "cabinet";
+  let hall = "cabinet";
   let wallKey = "";
-
-  try {
-    const stored = localStorage.getItem(hallStorage);
-    hall = normalizeHall(stored);
-    if (stored && stored !== hall) localStorage.setItem(hallStorage, hall);
-  } catch { /* The hall stays available if browser storage is disabled. */ }
-  document.body.dataset.hall = hall;
 
   const singleExhibit = () => narrow.matches || hall === "journal";
 
@@ -70,6 +48,10 @@
     if (photoIndex !== null) args.set("photo", String(photoIndex + 1));
     if (returnId && returnId !== id) args.set("wall", returnId);
     args.set("hall", hall);
+    if (mode === 'gallery' || view === 'gallery' || entryOrigin === 'gallery') {
+      if (query) args.set("q", query);
+      if (mode === 'study') args.set("from","gallery");
+    }
     return `#${mode}${args.size ? "?" + args : ""}`;
   }
 
@@ -85,13 +67,13 @@
       }
     }
     const mode = key === "study" ? "study" : "gallery";
+    gallery = matches().map(k => holding(k).id);
+    if (mode === "gallery" && !gallery.includes(wallId)) wallId = gallery[0] || initial;
     const requestedRecord = records.get(args.get("id"));
     const fallback = records.get(wallId);
-    const record = requestedRecord && (mode === "study" || positions.has(requestedRecord.id))
+    const record = requestedRecord && (mode === "study" || gallery.includes(requestedRecord.id))
       ? requestedRecord : fallback;
-    const returnId = args.get("wall");
-    if (positions.has(returnId)) wallId = returnId;
-    if (positions.has(record.id)) wallId = record.id;
+    wallId = record.id;
 
     const requestedPhoto = Number(args.get("photo")) - 1;
     const remembered = selectedPhoto(record);
@@ -106,7 +88,12 @@
   }
 
   function galleryFragment(id = wallId) {
-    return fragment("gallery", id, selections.get(id) ?? null);
+    const href = fragment("gallery", id, selections.get(id) ?? null);
+    if (hall !== "journal" || id !== wallId || view !== "entry" || entryOrigin !== "gallery") return href;
+    const options = new URLSearchParams(href.split("?")[1]);
+    const item = new URLSearchParams(location.hash.split("?")[1]);
+    for (const key of ["palette","point","added"]) if (item.has(key)) options.set(key,item.get(key));
+    return "#gallery?" + options;
   }
 
   function navigate(href) {
@@ -126,7 +113,7 @@
 
   function imageMarkup(photo, record, useWall = false) {
     const src = useWall ? photoSource(photo?.wallSrc || photo?.src) : photoSource(photo?.src);
-    if (!src) return "";
+    if (!src) return `<span class="externalPlate"><strong>馆方看图 ↗</strong><small>${escape(record.accession)}</small></span>`;
     const alt = `${name(record)} · ${viewName(photo, record.photos.indexOf(photo), record.photos.length)}`;
     const mask = useWall ? paperMask(photo) : "";
     const maskAttributes = mask ? ` class="paper-masked" style="--paper-mask:url(${mask})"` : "";
@@ -153,7 +140,7 @@
     const record = records.get(id);
     const photoIndex = selectedPhoto(record);
     const photo = record.photos[photoIndex].hasImage
-      ? record.photos[photoIndex] : record.photos.find(image => image.hasImage);
+      ? record.photos[photoIndex] : record.photos.find(image => image.hasImage) || record.photos[photoIndex];
     const label = escape(name(record));
     return `<article class="group ${center ? "main" : "side"}${paperMask(photo) ? " has-mask" : ""}" data-exhibit="${escape(id)}"${highlightedId === id ? ' aria-current="true"' : ""}>
       <a class="frame-link" href="${escape(fragment("study", id, photoIndex))}" aria-label="近观${label}">
@@ -164,17 +151,12 @@
         ${record.name && latin(record) ? `<i>${escape(latin(record))}</i>` : ""}</span>
         ${rightArrow.replace("<svg ", '<svg class="plaque-arrow" ')}
       </a>
-      <a class="palette-preview" href="${escape(fragment("study", id, photoIndex))}" aria-label="看${label}的灵感配色">
+      ${photo.hasImage ? `<a class="palette-preview" href="${escape(fragment("study", id, photoIndex))}" aria-label="看${label}的灵感配色">
         ${window.MuseumPalette.preview(photo)}<span>灵感配色 ${rightArrow}</span>
-      </a>
+      </a>` : ""}
       ${collectionTools(record)}
       ${wallPhotoCredit(photo, record)}
     </article>`;
-  }
-
-  function hallTools() {
-    return `<div class="room-tools" role="group" aria-label="展厅样式">${[...halls].map(([id, label]) =>
-      `<button type="button" data-hall="${id}" aria-pressed="${hall === id}">${label}</button>`).join("")}</div>`;
   }
 
   function wallNavigation(page, total, single) {
@@ -195,31 +177,34 @@
     return window.renderFieldJournal({
       record, photo, photoIndex, page, total, profile, title: record.name || profile?.commonName || name(record),
       imageHTML: imageMarkup(photo, record, true), creditHTML: wallPhotoCredit(photo, record),
-      toolsHTML: hallTools(), navigationHTML, viewsHTML: views(record, photoIndex),
+      navigationHTML, viewsHTML: views(record, photoIndex),
       studyHref: fragment("study", record.id, photoIndex), tools: collectionTools(record),
       escape, external
     });
   }
 
   function wall() {
+    if (!gallery.length) {
+      wallKey = "";
+      main.className = hall === "journal" ? "wall journal-wall no-results" : "wall no-results";
+      main.innerHTML = emptyResults();
+      return;
+    }
     const single = singleExhibit();
     const step = single ? 1 : 3;
-    const index = (single ? mobilePositions : positions).get(wallId);
+    const index = gallery.indexOf(wallId);
     const pageIndex = Math.floor(index / step);
     const pages = Math.ceil(gallery.length / step);
-    const wallStart = Math.floor(positions.get(wallId) / 3) * 3;
+    const wallStart = Math.floor(index / 3) * 3;
     const items = gallery.slice(wallStart, wallStart + 3);
-    const newKey = JSON.stringify([hall, single, pageIndex, highlightedId,
+    const newKey = JSON.stringify([hall, single, query, pageIndex, highlightedId,
       ...items.map(id => [id, selectedPhoto(records.get(id))]), single ? wallId : ""]);
     if (main.classList.contains("wall") && newKey === wallKey) return;
     wallKey = newKey;
     const journal = hall === "journal";
     const navigation = wallNavigation(pageIndex + 1, pages, single);
     main.className = journal ? "wall journal-wall" : "wall";
-    const contents = journal ? journalPage(pageIndex + 1, pages, navigation) : `<div class="roomhead">
-        <div class="room-title"><h1 tabindex="-1">复古展厅</h1><div class="count">${records.size} 件藏品 · ${gallery.length} 件有图</div></div>
-        ${hallTools()}
-      </div>
+    const contents = journal ? journalPage(pageIndex + 1, pages, navigation) : `
       <div class="exhibits ${single ? "gallery-single" : "gallery-wide"}">${single
         ? exhibit(wallId, true)
         : items.map((id, position) => exhibit(id, position === 1 || items.length === 1)).join("")}</div>
@@ -234,9 +219,6 @@
     main.querySelectorAll("[data-step]").forEach(button => {
       button.addEventListener("click", () => moveWall(Number(button.dataset.step)));
     });
-    main.querySelectorAll("button[data-hall]").forEach(button => {
-      button.addEventListener("click", () => setHall(button.dataset.hall));
-    });
   }
 
   function applyHall(nextHall) {
@@ -244,26 +226,24 @@
     document.body.dataset.hall = hall;
   }
 
-  function setHall(nextHall) {
-    if (nextHall === hall || route.mode !== "gallery") return;
-    applyHall(nextHall);
-    try { localStorage.setItem(hallStorage, hall); } catch { /* The choice remains active for this visit. */ }
+  function display(nextHall, key) {
+    applyHall(normalizeHall(nextHall));
+    const group = matches();
+    if (key && group.includes(key)) wallId = holding(key).id;
+    else if (!group.includes(itemKey(records.get(wallId)))) wallId = group.length ? holding(group[0]).id : initial;
     highlightedId = wallId;
-    history.replaceState(history.state, "", galleryFragment());
-    render(false);
-    main.querySelector(`[data-hall="${hall}"]`)?.focus({preventScroll: true});
   }
 
   function moveWall(direction) {
     if (route.mode !== "gallery") return;
     const single = singleExhibit();
-    const index = (single ? mobilePositions : positions).get(wallId);
+    const index = gallery.indexOf(wallId);
     const step = single ? 1 : 3;
     const nextPage = Math.floor(index / step) + direction;
     if (nextPage < 0 || nextPage * step >= gallery.length) return;
     const nextIndex = Math.min(nextPage * step + (step === 3 ? 1 : 0), gallery.length - 1);
     highlightedId = "";
-    navigate(galleryFragment((single ? mobileGallery : gallery)[nextIndex]));
+    navigate(galleryFragment(gallery[nextIndex]));
   }
 
   function exhibitControl(id, selector) {
@@ -312,12 +292,15 @@
       : `<section class="restricted"><h2>图片在馆方网站查看</h2><p>${escape(photo?.conditions || d.check)}</p>
         ${sourceLink(photo?.source || record.museumURL, "打开馆方记录 ↗")}</section>`;
     const palette = record.palette || [];
-    const isolated = (history.state?.origin === "catalog" && matches().length <= 1)
+    const isolated = window.MuseumFinder.returning ? window.MuseumFinder.count <= 1 : (["catalog","gallery"].includes(entryOrigin) && matches().length <= 1)
       || (history.state?.origin === "favorites" && favoriteKeys().length <= 1);
     const question = visitNote(k) || record.observation;
-    const via = history.state?.origin;
-    const prior = via === "catalog" ? "全部藏品" : via === "favorites" ? "我的收藏" : via === "palettes" ? "我的配色" : "";
-    const origin = prior ? btn("returnToList", "返回" + prior, "left", via, "plain") : "";
+    const via = entryOrigin;
+    const prior = via === "catalog" ? "全部藏品" : via === "favorites" ? "我的收藏" : via === "palettes" ? "我的配色" : via === "records" ? "观察笔记" : "";
+    const origin = window.MuseumFinder.returning
+      ? '<button type="button" data-return-finder>← 返回配色结果</button>'
+      : prior ? btn("returnToList", "返回" + prior, "left", via, "plain")
+      : `<a class="return" href="${escape(browseLink())}">← 返回藏品</a>`;
     const sources = [
       sourceLink(record.museumURL || record.source, "馆方记录"),
       record.museumURL && record.source !== record.museumURL ? sourceLink(record.source, "来源记录") : "",
@@ -326,14 +309,13 @@
     main.className = "study";
     main.innerHTML = `<div class="study-view">
       <div class="study-toolbar">
-        <div class="return-links">${origin || `<a class="return" href="${escape(galleryFragment())}">← 返回${hall === "journal" ? "自然手账" : "展厅"}</a>`}
-          ${window.MuseumFinder.returning ? '<button type="button" data-return-finder>返回配色结果</button>' : ""}</div>
+        <div class="return-links">${origin}</div>
         <div class="step-tools" ${isolated ? "hidden" : ""}>${btn("stepRead","上一件","left","-1","plain")}${btn("stepRead","下一件","right","1","plain")}</div>
       </div>
       ${frame}
       <div class="photo-tools">${views(record, photoIndex)}
       ${available ? `<p class="sample-hint" id="sample-hint">点图取色<span>，也可用方向键移动，按回车取色</span></p>` : ""}
-      ${available && !photoIndex ? btn("zoom","放大与取色","zoom",k,"plain") : ""}
+      ${available ? btn("zoom","放大与取色","zoom",k,"plain") : ""}
       ${available ? '<div id="sample-result" class="sample-result" hidden></div>' : ""}
       </div>
       <p id="copy-status" class="copy-status" role="status"></p>
@@ -539,6 +521,8 @@
   function facts(record) {
     const family = [record.familyZh, record.family].filter(Boolean).join(" ");
     const fields = record.fields || [
+      ["类别", record.category],
+      ["学名", record.latin],
       ["科", family],
       ["属", record.genus],
       ["性别", record.sex],
@@ -594,7 +578,6 @@
     const isGallery = route.mode === "gallery";
     main.hidden = false;
     document.body.classList.toggle("journal-open", hall === "journal");
-    document.querySelector(".museum-brand").href = galleryFragment();
     document.title = (isGallery ? halls.get(hall) : name(route.record)) + " · 观物";
     if (isGallery) {
       if (previous?.mode === "study") highlightedId = wallId;
@@ -624,8 +607,11 @@
     initialRender = false;
   }
 
-  window.MuseumHall = { render, leave, galleryFragment,
-    itemLink: k => fragment("study", DB[k].hall || k, 0)
+  window.MuseumHall = { render, leave, galleryFragment, display, currentKey: () => itemKey(records.get(wallId)),
+    selected: k => !main.hidden && route && itemKey(route.record) === k
+      ? route.record.photos[route.photoIndex] : imageOf(k),
+    itemLink: (k, photoKey) => fragment("study", holding(k).id,
+      Math.max(0, holding(k).photos.findIndex(p => p.key === photoKey)))
   };
   narrow.addEventListener("change", () => { if (!main.hidden) render(false); });
   main.addEventListener("click", event => {
@@ -634,7 +620,7 @@
     const view = Number(button.dataset.view);
     if (view !== route.photoIndex && route.record.photos[view]) {
       const href = fragment(route.mode, route.record.id, view, wallId);
-      history.pushState({...history.state, y: 0}, "", href);
+      history[window.MuseumFinder.returning ? "replaceState" : "pushState"]({...history.state, y: 0}, "", href);
       render();
     }
   });
@@ -643,9 +629,10 @@
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest("input,textarea,select,[contenteditable]")) return;
     if (event.key === "Escape" && route.mode !== "gallery") {
       event.preventDefault();
-      navigate(galleryFragment());
+      const back = main.querySelector(".return-links > :first-child");
+      if (back) back.click();
     }
-    if (route.mode === "gallery" && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
+    if (route.mode === "gallery" && gallery.length && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
       event.preventDefault();
       moveWall(event.key === "ArrowLeft" ? -1 : 1);
     }

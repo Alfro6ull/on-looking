@@ -15,7 +15,7 @@ async function loadDoc(doc, small = false) {
   await Promise.all(
     docImages(doc).map((k) =>
       (small ? thumbnail(k) : ready(k)).catch(() => {
-        throw Error('未载入《' + DB[k].title + '》');
+        throw Error('未载入《' + imageAsset(k).title + '》');
       })
     )
   );
@@ -134,7 +134,7 @@ function recordPreview(n) {
   if (isPairNote(n)) return pairedSheet(n.keys, n.pairRects || [n.rect], true);
   const k = n.k;
   if (!DB[k]?.src) return null;
-  const t = photo(k, n.rect || full);
+  const t = photo(imageKey(k, n.photoKey), n.rect || full);
   t.w = BW;
   t.w *= Math.min(1, BH / ph(t));
   return { paper: '#efece6', layers: [{ ...t, x: BW / 2, y: BH / 2, deg: 0 }] };
@@ -194,10 +194,10 @@ function seeNote(id) {
     `<h3>${esc(n.title)}</h3><small>${when(n.time)}</small>${d ? previewCanvas(n.title) : ''}
  <p class="recordText">${esc(n.text || '')}</p>${swatches(n)}<div class="inline">
  ${n.work && saved.works[n.work] && !saved.works[n.work].removed ? btn('openWork', '查看旧作品', 'arrow', n.work) : ''}
- ${d ? btn('exportNote', '导出画面', 'save', id, 'plain') : ''}${DB[n.k]?.hall ? btn('noteCredits', '另存署名与许可', 'save', n.k, 'plain') : ''}${btn('noteData', '另存记录', 'save', id, 'plain')}
+ ${d ? btn('exportNote', '导出画面', 'save', id, 'plain') : ''}${ids.includes(n.k) ? btn('noteCredits', '另存署名与许可', 'save', n.k, 'plain') : ''}${btn('noteData', '另存记录', 'save', id, 'plain')}
  ${[...new Set([n.k, ...(n.keys || [])])]
    .filter((k) => ids.includes(k))
-   .map((k) => btn('noteSource', DB[k].title, 'right', k, 'plain'))
+   .map((k) => btn('noteSource', DB[k].title, 'right', k, 'plain', `data-note-id="${esc(n.id)}"`))
    .join('')}</div>`
   );
   if (d) renderProof($('#popup canvas'), d);
@@ -214,7 +214,7 @@ function showRevisit() {
   main.innerHTML =
     libraryNav('records') +
     `<div class="subhead"><h1>再看一次</h1>${btn('go', '回到记录', 'left', 'records', 'plain')}</div>
- <div class="duo"><div><button data-act="againCrop" class="subject"><img src="${DB[n.k].src}" alt="重新观察整幅图像"></button>
+ <div class="duo"><div><button data-act="againCrop" class="subject"><img src="${imageAsset(imageKey(n.k, n.photoKey)).src}" alt="重新观察整幅图像"></button>
  <div class="inline">${btn('againCrop', '重新取景', 'crop', '', 'action')}${btn('revealPast', '直接看上次', '', '', 'plain')}</div></div>
  <div id="past" aria-live="polite"><h2>今天，哪里让你停下来？</h2><p class="muted">可以重新选一处局部，也可以直接看上次的记录。</p></div></div>`;
 }
@@ -225,7 +225,7 @@ function revealPast() {
  <p class="recordText">${esc(n.text || '')}</p>${swatches(n)}<div class="inline">${btn('logAgain', '保存新笔记', 'note', '', 'action')}${btn('seeNote', '查看旧记录', '', n.id)}</div>`;
   const arr = $$('canvas', panel);
   renderProof(arr.at(-1), recordPreview(n));
-  if (lookingAgain) renderProof(arr[0], recordPreview({ k: n.k, rect: lookingAgain }));
+  if (lookingAgain) renderProof(arr[0], recordPreview({ k: n.k, photoKey:n.photoKey, rect: lookingAgain }));
   panel.scrollIntoView({ block: 'nearest' });
 }
 function jsonFile(value, name) {
@@ -277,9 +277,12 @@ Object.assign(actions, {
     return exportBoard(lastExport);
   },
   seeNote,
-  noteSource: (k) => {
+  noteSource: (k, el) => {
     popup.close();
-    actions.read(k);
+    rememberPage();
+    const note = saved.notes[el.dataset.noteId];
+    history.pushState({origin:'records', query, browseLayout}, '', MuseumHall.itemLink(k, note?.photoKey));
+    restoreRoute();
   },
   editObservation: (id) => {
     const n = saved.notes[id];
@@ -317,24 +320,25 @@ Object.assign(actions, {
   },
   againCrop: (_, el, event) => {
     const n = saved.notes[revisitId];
-    let start = lookingAgain || firstRect(n.k);
+    const asset = imageKey(n.k, n.photoKey);
+    let start = lookingAgain || firstRect(asset);
     const img = el.querySelector('img');
     if (img && event.detail) {
       const b = img.getBoundingClientRect(),
-        w = Math.min(b.width, b.height * ratio(n.k)),
-        h = w / ratio(n.k);
+        w = Math.min(b.width, b.height * ratio(asset)),
+        h = w / ratio(asset);
       const x = (event.clientX - b.left - (b.width - w) / 2) / w,
         y = (event.clientY - b.top - (b.height - h) / 2) / h;
-      if (x >= 0 && x <= 1 && y >= 0 && y <= 1) start = box(n.k, [x, y, Math.min(0.32, start[2])], 1);
+      if (x >= 0 && x <= 1 && y >= 0 && y <= 1) start = box(asset, [x, y, Math.min(0.32, start[2])], 1);
     }
-    chooseCrop(n.k, start, 1, (_, r) => {
+    chooseCrop(asset, start, 1, (_, r) => {
       lookingAgain = r;
       revealPast();
     });
   },
   revealPast,
   logAgain: () => {
-    const { k, keys, title, topic, question } = saved.notes[revisitId];
-    noteDialog({ k, keys, title, topic, question, rect: lookingAgain || full }, () => showPage('records'));
+    const { k, keys, photoKey, title, topic, question } = saved.notes[revisitId];
+    noteDialog({ k, keys, photoKey, title, topic, question, rect: lookingAgain || full }, () => showPage('records'));
   },
 });

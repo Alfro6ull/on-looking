@@ -9,8 +9,11 @@ function registerSpecimens(records) {
     if (DB[k].hall) specimenKeys.set(DB[k].hall, k);
   }
   for (const r of records) {
+    r.category = '动物';
+    r.keywords = [r.keywords, '蝴蝶标本 butterfly'].filter(Boolean).join(' ');
     const existing = specimenKeys.get(r.id);
     if (existing) {
+      r.name ||= DB[existing].title;
       DB[existing].archive = r;
       continue;
     }
@@ -51,17 +54,27 @@ function registerSpecimens(records) {
   // Keep the opening selection, then space each subject throughout the catalogue.
   // A new acquisition changes the proportions without leaving a single-subject tail.
   const opening = [
-    'wave', 'si11039524', 'cma128056', 'cma165186',
-    'cma153753', 'si1105408', 'cma125249', 'morpho',
-    'si11230924', 'cma137298', 'si10009373', 'cma141639',
+    'wave', 'morpho', 'si11230924', 'cma165186',
+    'cma153753', 'si1105408', 'cma125249', 'si11039524',
+    'cma128056', 'cma137298', 'si10009373', 'cma141639',
     'cma164667', 'eye', 'cma313228', 'si1154106',
   ].filter((k) => DB[k]);
   const groups = new Map();
   for (const k of [...originalKeys, ...extra]) {
     if (opening.includes(k)) continue;
-    const group = DB[k].hall ? '蝴蝶' : DB[k].cat;
+    const group = DB[k].cat;
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push(k);
+  }
+  // Interleave acquisition batches within each subject as well. This stable
+  // permutation keeps later pages mixed without a separate species queue.
+  for (const keys of groups.values()) {
+    let seed = 91;
+    for (let i = keys.length - 1; i > 0; i--) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const j = Math.floor((seed / 4294967296) * (i + 1));
+      [keys[i], keys[j]] = [keys[j], keys[i]];
+    }
   }
   const rest = [...groups.values()].flatMap((keys) =>
     keys.map((k, index) => ({ k, position: (index + 0.5) / keys.length }))

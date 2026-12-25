@@ -300,7 +300,6 @@ body:has(.palette-folder[open]) { overflow:hidden }
 
 .folder-sheet header { flex-wrap:wrap; padding-bottom:9px }
 .folder-jumps { display:flex; width:100%; align-items:center; gap:22px; margin-top:9px; font:14px/1.5 var(--ui) }
-.folder-jumps button { min-height:32px; text-decoration:underline; text-underline-offset:4px; text-decoration-color:#b39168 }
 .folder-jumps label { margin-left:auto; display:flex; align-items:center; gap:5px; cursor:pointer }
 .folder-jumps input { accent-color:#644124; margin:0; width:15px; height:15px }
 .mix-save { flex-wrap:wrap }

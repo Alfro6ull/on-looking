@@ -6,66 +6,81 @@
 <title>观物 · On Looking</title>
 <meta name="description" content="浏览绘画、工艺、织物、摄影与自然标本，查阅馆藏记录和逐图许可。放大看细节、取色，收藏藏品和配色，写下观察笔记。">
 <link rel="icon" href="looking/guan.svg" type="image/svg+xml">
-<link rel="stylesheet" href="looking/style.css?v=museum2">
-<link rel="stylesheet" href="looking/notebook.css?v=museum2">
-<link rel="stylesheet" href="looking/reading.css?v=museum2">
-<link rel="stylesheet" href="museum.css?v=museum2">
-<link rel="stylesheet" href="exhibition.css?v=museum2">
-<link rel="stylesheet" href="journal/journal.css?v=museum2">
-<link rel="stylesheet" href="palette.css?v=museum2">
-<link rel="stylesheet" href="inspiration.css?v=museum2">
-<link rel="stylesheet" href="atelier.css?v=museum2">
-<link rel="stylesheet" href="looking/museum.css?v=museum2">
+<link rel="stylesheet" href="looking/style.css?v=together1">
+<link rel="stylesheet" href="looking/notebook.css?v=together1">
+<link rel="stylesheet" href="looking/reading.css?v=together1">
+<link rel="stylesheet" href="museum.css?v=together1">
+<link rel="stylesheet" href="exhibition.css?v=together1">
+<link rel="stylesheet" href="journal/journal.css?v=together1">
+<link rel="stylesheet" href="palette.css?v=together1">
+<link rel="stylesheet" href="inspiration.css?v=together1">
+<link rel="stylesheet" href="atelier.css?v=together1">
+<link rel="stylesheet" href="looking/museum.css?v=together1">
 </head>
 <body data-hall="cabinet">
 <header class="topbar">
-  <a class="museum-brand" href="#gallery" aria-label="观物，回到展厅">观物 <i lang="en">On Looking</i></a>
+  <a class="museum-brand" href="#catalog" aria-label="观物，回到藏品">观物 <i lang="en">On Looking</i></a>
+  <div class="collection-search" role="search" hidden>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input id="query" type="search" placeholder="搜索藏品、作者、学名或馆藏号" aria-label="搜索全部藏品" maxlength="150" autocomplete="off">
+    <button type="button" data-act="resetCatalog" aria-label="清空搜索" hidden>×</button>
+  </div>
   <nav aria-label="主导航" class="site-tools">
-    <button type="button" data-act="visit" data-id="catalog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>全部藏品</button>
     <button type="button" class="find-colors" aria-haspopup="dialog"><span aria-hidden="true"><i></i><i></i><i></i></span>找配色</button>
     <button type="button" data-act="visit" data-id="favorites"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18l-7-5-7 5Z"/></svg>我的收藏</button>
   </nav>
 </header>
 <div id="saveNotice" class="wrap" role="alert" hidden>浏览器未能保存，请在关闭前导出。<button data-act="retrySave">重试保存</button>　<button data-act="backup">导出收藏 JSON</button></div>
+<section id="browse" aria-labelledby="collectionTitle" hidden>
+  <div class="browse-line">
+    <div class="collection-title"><h1 id="collectionTitle">全部藏品</h1><span id="total" role="status"></span></div>
+    <button class="shuffle-item" type="button" data-act="shuffle" aria-label="随机看一件" title="随机看一件"><svg aria-hidden="true" viewBox="0 0 26 20"><path d="M1 4h5l12 12h6m-3-3 3 3-3 3M1 16h5l4-4m4-4 4-4h6m-3-3 3 3-3 3"/></svg><span>随机看一件</span></button>
+    <div class="browse-layout" role="group" aria-label="藏品显示方式">
+      <button type="button" data-layout="grid"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>网格</button>
+      <button type="button" data-layout="cabinet"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M1.5 3h17v14h-17zM5 6h10v8H5z"/></svg>复古展厅</button>
+      <button type="button" data-layout="journal"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 5Q6 2 1 3v13q5-1 9 2 4-3 9-2V3q-5-1-9 2v13"/></svg>自然手账</button>
+    </div>
+  </div>
+</section>
 <main id="museum" tabindex="-1"><p class="unavailable">正在载入藏品……</p></main>
 <main class="wrap" id="main" tabindex="-1" hidden></main>
 <dialog id="viewer" aria-labelledby="viewTitle"></dialog>
 <dialog id="popup" aria-labelledby="popupTitle"></dialog>
 <div id="live" role="status" aria-live="polite"></div>
 <noscript>请在开启 JavaScript 的浏览器中浏览展厅。</noscript>
-<script src="looking/catalog.js?v=museum2"></script>
-<script src="data/catalog.js?v=museum2"></script>
-<script src="looking/special.js?v=museum2"></script>
-<script src="looking/specimens.js?v=museum2"></script>
-<script src="data/photo-reader.js?v=museum2"></script>
-<script src="journal/profiles.js?v=museum2"></script>
-<script src="journal/layout.js?v=museum2"></script>
-<script src="journal/swatches.js?v=museum2"></script>
-<script src="data/wing-colors.js?v=museum2"></script>
-<script src="palette-colors.js?v=museum2"></script>
-<script src="inspiration.js?v=museum2"></script>
-<script src="looking/collection-swatches.js?v=museum2"></script>
-<script src="looking/collection.js?v=museum2"></script>
-<script src="color-directory.js?v=museum2"></script>
-<script src="prints.js?v=museum2"></script>
-<script src="palette-folder.js?v=museum2"></script>
-<script src="studio.js?v=museum2"></script>
-<script src="color-finder.js?v=museum2"></script>
-<script src="palette.js?v=museum2"></script>
-<script src="data/motifs.js?v=museum2"></script>
-<script src="looking/collection-motifs.js?v=museum2"></script>
-<script src="motif-library.js?v=museum2"></script>
-<script src="motif-patterns.js?v=museum2"></script>
-<script src="motif-export.js?v=museum2"></script>
-<script src="atelier.js?v=museum2"></script>
-<script src="looking/core.js?v=museum2"></script>
-<script src="looking/library.js?v=museum2"></script>
-<script src="looking/viewer.js?v=museum2"></script>
-<script src="looking/archive.js?v=museum2"></script>
-<script src="looking/colors.js?v=museum2"></script>
-<script src="looking/works.js?v=museum2"></script>
-<script src="looking/reading.js?v=museum2"></script>
-<script src="looking/swatches.js?v=museum2"></script>
-<script src="museum.js?v=museum2"></script>
-<script src="looking/start.js?v=museum2"></script>
+<script src="looking/catalog.js?v=together1"></script>
+<script src="data/catalog.js?v=together1"></script>
+<script src="looking/special.js?v=together1"></script>
+<script src="looking/specimens.js?v=together1"></script>
+<script src="data/photo-reader.js?v=together1"></script>
+<script src="journal/profiles.js?v=together1"></script>
+<script src="journal/layout.js?v=together1"></script>
+<script src="journal/swatches.js?v=together1"></script>
+<script src="data/wing-colors.js?v=together1"></script>
+<script src="palette-colors.js?v=together1"></script>
+<script src="inspiration.js?v=together1"></script>
+<script src="looking/collection-swatches.js?v=together1"></script>
+<script src="looking/collection.js?v=together1"></script>
+<script src="color-directory.js?v=together1"></script>
+<script src="prints.js?v=together1"></script>
+<script src="palette-folder.js?v=together1"></script>
+<script src="studio.js?v=together1"></script>
+<script src="color-finder.js?v=together1"></script>
+<script src="palette.js?v=together1"></script>
+<script src="data/motifs.js?v=together1"></script>
+<script src="looking/collection-motifs.js?v=together1"></script>
+<script src="motif-library.js?v=together1"></script>
+<script src="motif-patterns.js?v=together1"></script>
+<script src="motif-export.js?v=together1"></script>
+<script src="atelier.js?v=together1"></script>
+<script src="looking/core.js?v=together1"></script>
+<script src="looking/library.js?v=together1"></script>
+<script src="looking/viewer.js?v=together1"></script>
+<script src="looking/archive.js?v=together1"></script>
+<script src="looking/colors.js?v=together1"></script>
+<script src="looking/works.js?v=together1"></script>
+<script src="looking/reading.js?v=together1"></script>
+<script src="looking/swatches.js?v=together1"></script>
+<script src="museum.js?v=together1"></script>
+<script src="looking/start.js?v=together1"></script>
 </body></html>

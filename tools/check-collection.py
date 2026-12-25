@@ -1,4 +1,4 @@
-"""Exercise a single colour collection across both catalogue and museum pages."""
+"""Exercise one collection across display modes, palettes and saved items."""
 
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -38,8 +38,12 @@ def exercise(browser, base, width, out):
         assert not errors, errors
 
     try:
-        view("", ".wall .main .frame-link")
-        assert p.locator(".site-tools button").all_text_contents() == ["全部藏品", "找配色", "我的收藏"]
+        view("", "#grid .entryCard")
+        assert js("matches().length===900 && matches().every((k,i)=>holding(k).id===MuseumCollection.galleryOrder[i])")
+        assert p.locator('[data-layout][aria-pressed="true"]').get_attribute('data-layout') == 'grid'
+        act('[data-layout="cabinet"]')
+        p.wait_for_selector(".wall .main .frame-link")
+        assert p.locator(".site-tools button").all_text_contents() == ["找配色", "我的收藏"]
         frame = p.locator(".exhibits:visible .main")
         assert (
             len(
@@ -50,10 +54,10 @@ def exercise(browser, base, width, out):
             )
             == 1
         )
-        act(".site-tools [data-id=catalog]")
+        act("[data-layout=grid]")
         assert p.locator(".previewStrip").count() == 898
         assert js("MuseumCollection.records.length") == 900
-        assert js("MuseumCollection.galleryOrder.length") == 898
+        assert js("MuseumCollection.galleryOrder.length") == 900
         assert js("MuseumMaterials.library.size") == 985
         assert (
             js(
@@ -76,7 +80,8 @@ def exercise(browser, base, width, out):
         snap("finder")
         if mobile:
             act(".color-finder [data-toggle]")
-        act('.finder-subjects [data-subject="矿物"]')
+        assert not p.locator(".finder-subjects, .folio-plate .colour-print, [data-subject]").count()
+        p.fill(".finder-search","矿物")
         assert "60 件藏品" in p.inner_text(".finder-summary")
         act('.finder-tabs [data-tab="wings"]')
         act('.by-wing [data-wing="blue"]')
@@ -134,12 +139,12 @@ def exercise(browser, base, width, out):
         view(
             hall + "#gallery?id=cma125249&hall=cabinet", '.exhibits:not([hidden]) [data-exhibit="cma125249"]'
         )
-        assert js("MuseumCollection.galleryOrder.length") == 898
+        assert js("MuseumCollection.galleryOrder.length") == 900
         p.wait_for_function(
             "Array.from(document.querySelectorAll('.exhibits:not([hidden]) img')).every(i=>i.naturalWidth)"
         )
         if mobile:
-            assert js("document.querySelector('.room-title h1').clientHeight < 42")
+            assert js("document.querySelector('#collectionTitle').clientHeight < 42")
             assert js(
                 "document.querySelector('.photo-credit').getBoundingClientRect().bottom <= "
                 "document.querySelector('.wall-hint').getBoundingClientRect().top"
@@ -149,7 +154,8 @@ def exercise(browser, base, width, out):
         assert "蛙与睡莲" in p.inner_text(".journal-entry-heading")
         assert "馆藏编号" in p.inner_text(".journal-facts")
         p.wait_for_function("document.querySelector('.journal-mount img')?.naturalWidth")
-        assert p.locator(".journal-related").get_attribute("data-id") == "工艺"
+        assert not p.locator(".journal-related, [data-act=entryCategory]").count()
+        assert p.locator('[data-layout][aria-pressed="true"]').get_attribute('data-layout') == 'journal'
         snap("journal")
         act(".journal-spread [data-act=pinItem]")
         act(".site-tools [data-id=favorites]")
@@ -186,7 +192,7 @@ def exercise(browser, base, width, out):
         p.wait_for_function('MuseumPalette.study().key==="d50255879852a1f8d502"')
         act(".palette-row [data-add]")
         view("#entry?piece=cma128056", ".all-samples")
-        assert "地毯" in p.inner_text("h1")
+        assert "地毯" in p.inner_text(".study h1")
         act(".palette-more [data-folder]")
         assert p.locator(".mix-row").count() == 5
         assert not errors, errors
@@ -207,10 +213,102 @@ def exercise(browser, base, width, out):
             view("#entry?piece=" + k, ".all-samples")
             act("[data-act=zoom]")
             p.wait_for_selector("#viewer[open]")
+            assert not p.locator('#viewer a[href*="butterflies"]').count()
             assert js("lens.colorImage.naturalWidth === imageOf(readingKey).displayWidth")
             assert js("lens.colorImage.naturalHeight === imageOf(readingKey).displayHeight")
             p.keyboard.press("Escape")
             p.wait_for_selector("#viewer", state="hidden")
+        # Keep the same mixed collection, order and text search in every layout.
+        view("#catalog", "#grid .entryCard")
+        p.fill("#query", "绘画")
+        act(".site-tools .find-colors")
+        p.wait_for_selector(".color-finder[open] .folio-open")
+        assert "100 件藏品" in p.inner_text(".finder-summary")
+        assert not p.locator(".folio-plate .colour-print, [data-subject]").count()
+        act(".folio-open")
+        p.wait_for_selector(".study [data-return-finder]")
+        act('.study [data-act=stepRead][data-id="1"]')
+        assert js("DB[readingKey].cat") == "绘画"
+        assert p.locator(".return-links > *").count() == 1
+        act("[data-return-finder]")
+        p.wait_for_selector(".color-finder[open]")
+        assert "100 件藏品" in p.inner_text(".finder-summary")
+        act(".color-finder [data-close]")
+        p.wait_for_selector("#grid")
+        assert p.input_value("#query") == "绘画"
+        assert p.locator("#grid .entryCard").count() == 100
+        act("[data-layout=cabinet]")
+        assert p.inner_text("#total") == "100 件"
+        act("[data-layout=journal]")
+        assert js("new Set(matches().map(k=>DB[k].cat)).size") == 1
+        act('.journal-spread [data-mode=mist]')
+        assert p.locator(".journal-specimen .frame-link").get_attribute("href") == p.locator(".journal-palette-heading a").get_attribute("href")
+        act(".journal-palette-heading a")
+        p.wait_for_selector(".study .all-samples")
+        assert "palette=mist" in p.url and "from=gallery" in p.url
+        act(".return-links .return")
+        p.wait_for_selector(".journal-spread")
+        assert p.input_value("#query") == "绘画" and "palette=mist" in p.url
+        p.fill("#query", "不存在的藏品名")
+        assert p.locator(".journal-wall .emptySearch").count() == 1
+        snap("empty")
+        p.fill("#query", "TMIN0850")
+        assert p.locator(".journal-spread .externalPlate").count() == 1
+        assert js("document.querySelector('.journal-mount .externalPlate').getBoundingClientRect().bottom <= document.querySelector('.journal-specimen figcaption').getBoundingClientRect().top")
+        act(".site-tools .find-colors")
+        assert "没有找到可取色的图像" in p.inner_text(".empty-guide") and "Infinity" not in p.inner_text(".finder-sheet")
+        act(".color-finder [data-close]")
+        p.fill("#query","美眼蛱蝶")
+        assert "美眼蛱蝶" in p.inner_text(".journal-entry-heading")
+        act("[data-layout=grid]")
+        assert p.locator(".cardThumb[data-id=eye]").is_visible()
+        act(".collection-search [data-act=resetCatalog]")
+        assert p.locator("#grid .entryCard").count() == 900
+        act(".cardThumb[data-id=morpho]")
+        act('.study [data-view="1"]')
+        p.wait_for_function("MuseumPalette.study()?.key==='d50255879852a1f8d502'")
+        act("[data-act=zoom]")
+        p.wait_for_selector("#viewer[open]")
+        assert js("lens.colorImage.src === document.querySelector('.study .sample img').src")
+        act('[data-act=mode][data-id=pickColor]')
+        p.focus("#photo")
+        p.keyboard.press("Enter")
+        act('#bridge [data-act=mixPick]')
+        assert js("MuseumPaletteFolder.snapshot().mix.at(-1).photoKey") == "d50255879852a1f8d502"
+        act("#take")
+        p.fill("#entryText","腹面照片的颜色")
+        act("#saveEntry")
+        p.wait_for_function("!writing && !dirty && allNotes().length>0")
+        p.keyboard.press("Escape")
+        p.wait_for_selector("#viewer",state="hidden")
+        act('.site-tools [data-id=favorites]')
+        act('.workNav [data-id=records]')
+        p.reload()
+        p.wait_for_selector('.entry canvas[data-ready=yes]')
+        assert js("recordPreview(allNotes()[0]).layers[0].k") == "d50255879852a1f8d502"
+        act('.entry [data-act=seeNote]')
+        p.wait_for_selector("#popup canvas[data-ready=yes]")
+        act('[data-act=noteSource]')
+        p.wait_for_selector(".study")
+        assert js("MuseumPalette.study().key") == "d50255879852a1f8d502"
+        act('[data-act=returnToList]')
+        act('[data-act=revisit]')
+        assert js("document.querySelector('.subject img').getAttribute('src')===holding('morpho').photos[1].src")
+        act('.inline [data-act=againCrop]')
+        p.wait_for_selector('#cropResult')
+        act('#confirmCrop')
+        p.wait_for_selector('.twice canvas[data-ready=yes]')
+        act('[data-act=logAgain]')
+        act("#saveEntry")
+        p.wait_for_function("view==='records' && !writing && !dirty")
+        assert js("allNotes()[0].photoKey") == "d50255879852a1f8d502"
+        view("#catalog?type=蝴蝶", "#grid .entryCard")
+        p.wait_for_function("view==='catalog' && query==='蝴蝶标本'")
+        assert p.locator(".entryCard").count() == 377
+        assert not p.locator(".animalTypes,.catButton,.journal-related").count()
+        act(".collection-search [data-act=resetCatalog]")
+        assert p.locator(".entryCard").count() == 900
+        print("PASS shared search, views, finder navigation, journal and multi-photo notes",width,flush=True)
         assert not errors, errors
         print(
             "PASS both halls, unified details, merged bookmarks, palette sources and legacy routes",
