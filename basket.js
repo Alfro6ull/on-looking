@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const records = new Map((window.MUSEUM_DATA?.records || []).map(record => [record.id, record]));
+  const records = new Map(((window.MuseumCollection || window.MUSEUM_DATA)?.records || []).map(record => [record.id, record]));
   if (!records.size || window.MuseumBasket) return;
   const storageKey = "butterfly-museum-specimen-basket-v1";
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -37,7 +37,7 @@
   let context;
   const root = document.createElement("div");
   root.dataset.specimenBasket = "";
-  root.innerHTML = `<dialog class="specimen-basket-dialog" id="specimen-basket-dialog" aria-labelledby="basket-title"><section class="basket-sheet"><header><div><h2 id="basket-title">我的收藏篮</h2></div><button type="button" class="basket-close" aria-label="关闭收藏篮">×</button></header><p class="basket-count" aria-live="polite"></p><ul class="basket-list"></ul><p class="basket-empty" hidden>篮子还是空的。逛展厅、百科或近观时，可以把喜欢的标本收进来。</p></section></dialog>`;
+  root.innerHTML = `<dialog class="specimen-basket-dialog" id="specimen-basket-dialog" aria-labelledby="basket-title"><section class="basket-sheet"><header><div><h2 id="basket-title">我的收藏篮</h2></div><button type="button" class="basket-close" aria-label="关闭收藏篮">×</button></header><p class="basket-count" aria-live="polite"></p><ul class="basket-list"></ul><p class="basket-empty" hidden>篮子还是空的。逛展厅、百科或近观时，可以把喜欢的藏品收进来。</p></section></dialog>`;
   document.body.append(root);
   const dialog = root.querySelector("dialog");
   const opener = document.createElement("button");
@@ -49,13 +49,16 @@
   opener.addEventListener("click", () => { updateList(); dialog.showModal(); });
   const updateList = () => {
     opener.textContent = saved.length ? `收藏篮 · ${saved.length}` : "收藏篮";
-    root.querySelector(".basket-count").textContent = `${saved.length} 件标本 · 保存在此浏览器`;
+    root.querySelector(".basket-count").textContent = `${saved.length} 件藏品 · 保存在此浏览器`;
     const list = root.querySelector(".basket-list");
     root.querySelector(".basket-empty").hidden = saved.length > 0;
     list.innerHTML = saved.map(item => {
       const record = records.get(item.id);
-      const photo = record.photos?.find(p => p.hasImage && typeof p.src === "string" && /^media\/[A-Za-z0-9_./-]+$/.test(p.src));
-      return `<li><a class="basket-specimen" href="${esc(item.href)}"><span class="basket-thumb">${photo ? `<img src="${esc(photo.src)}" alt="">` : ""}</span><span class="basket-name">${esc(label(record))}${record.latin && record.name ? `<i>${esc(record.latin)}</i>` : ""}</span><span class="basket-return">返回标本 ↗</span></a><button class="basket-remove" type="button" data-remove="${esc(record.id)}" aria-label="从收藏篮移除${esc(label(record))}">移除</button></li>`;
+      const index = Number(new URLSearchParams(item.href.split("?")[1]).get("photo")) - 1;
+      const photo = record.photos[index] || record.photos.find(p => p.hasImage);
+      const thumb = photo?.hasImage && (photo.wallSrc || photo.src);
+      const local = typeof thumb === "string" && /^(?:media|looking\/(?:media|thumb))\/[A-Za-z0-9_./-]+$/.test(thumb);
+      return `<li><a class="basket-specimen" href="${esc(item.href)}"><span class="basket-thumb">${local ? `<img src="${esc(thumb)}" alt="">` : ""}</span><span class="basket-name">${esc(label(record))}${record.latin && record.name ? `<i>${esc(record.latin)}</i>` : ""}</span><span class="basket-return">返回藏品 ↗</span></a><button class="basket-remove" type="button" data-remove="${esc(record.id)}" aria-label="从收藏篮移除${esc(label(record))}">移除</button></li>`;
     }).join("");
   };
   const persist = () => {
@@ -81,7 +84,7 @@
       }
       const present = saved.some(item => item.id === id);
       button.dataset.add = id;
-      button.textContent = present ? "✓ 已收藏" : "＋ 收藏标本";
+      button.textContent = present ? "✓ 已收藏" : "＋ 收藏藏品";
       button.setAttribute("aria-label", (present ? "已收藏" : "收藏") + label(specimen));
       button.disabled = present;
       button.onclick = () => {

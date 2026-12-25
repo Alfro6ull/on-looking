@@ -158,7 +158,7 @@
         if (!candidates.some(p => p.hex === c.hex && p.x === c.x && p.y === c.y)) throw Error();
       }
       custom({colors,scene,name:"分享的配色"});
-    } catch { folder.message("分享的试色信息不完整，已打开原标本"); }
+    } catch { folder.message("分享的试色信息不完整，已打开原藏品"); }
   }
   window.MuseumStudio = Object.freeze({open,custom,restore});
 })();

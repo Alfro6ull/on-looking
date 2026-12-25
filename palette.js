@@ -165,7 +165,7 @@
       button.type = "button";
       button.dataset.loomHere = "";
       button.setAttribute("aria-haspopup","dialog");
-      button.textContent = "用这只蝶制纹样";
+      button.textContent = "用这件藏品制纹样";
       button.addEventListener("click", () => window.MuseumLoom.open({key:photo.key,colors:current.colors}));
       heading.append(button);
     }

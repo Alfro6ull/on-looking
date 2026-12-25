@@ -4,10 +4,10 @@
   const main = document.querySelector("#museum");
   const galleryLink = document.querySelector("#gallery-link");
   const bookLink = document.querySelector("#book-link");
-  const data = window.MUSEUM_DATA;
+  const data = (window.MuseumCollection || window.MUSEUM_DATA);
 
   if (!data?.records?.length || !data.galleryOrder?.length) {
-    main.innerHTML = '<p class="unavailable">无法载入标本目录。请确认网站文件已经完整解压。</p>';
+    main.innerHTML = '<p class="unavailable">无法载入藏品目录。请确认网站文件已经完整解压。</p>';
     return;
   }
 
@@ -52,14 +52,14 @@
   const escape = value => String(value ?? "").replace(/[&<>"']/g, char =>
     ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
   const name = record => record.name || record.latin || record.binomial || record.id;
-  const latin = record => record.latin || record.binomial || "";
+  const latin = record => record.subtitle || record.latin || record.binomial || "";
   const nameCounts = new Map();
   directory.forEach(record => {
     const label = name(record);
     nameCounts.set(label, (nameCounts.get(label) || 0) + 1);
   });
   const safeURL = value => /^https?:\/\//i.test(String(value ?? "")) ? escape(value) : "";
-  const photoSource = value => typeof value === "string" && /^media\//.test(value) ? escape(value) : "";
+  const photoSource = value => typeof value === "string" && /^(?:media|looking\/(?:media|thumb))\//.test(value) ? escape(value) : "";
   const external = (url, label) => {
     const href = safeURL(url);
     return href ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>` : "";
@@ -213,10 +213,10 @@
 
   function wallNavigation(page, total, single) {
     const number = n => String(n).padStart(2, "0");
-    return `<nav class="walk" aria-label="${single ? "标本导航" : "展墙导航"}">
-      <button class="arrow" type="button" data-step="-1" aria-label="${single ? "上一件标本" : "上一面展墙"}" ${page === 1 ? "disabled" : ""}>${leftArrow}</button>
+    return `<nav class="walk" aria-label="${single ? "藏品导航" : "展墙导航"}">
+      <button class="arrow" type="button" data-step="-1" aria-label="${single ? "上一件藏品" : "上一面展墙"}" ${page === 1 ? "disabled" : ""}>${leftArrow}</button>
       <div class="page" aria-label="第 ${page} 页，共 ${total} 页" aria-live="polite"><strong>${number(page)}</strong><span>/</span><span>${number(total)}</span></div>
-      <button class="arrow" type="button" data-step="1" aria-label="${single ? "下一件标本" : "下一面展墙"}" ${page === total ? "disabled" : ""}>${rightArrow}</button>
+      <button class="arrow" type="button" data-step="1" aria-label="${single ? "下一件藏品" : "下一面展墙"}" ${page === total ? "disabled" : ""}>${rightArrow}</button>
     </nav>`;
   }
 
@@ -257,7 +257,7 @@
     const navigation = wallNavigation(pageIndex + 1, pages, single);
     main.className = journal ? "wall journal-wall" : "wall";
     const contents = journal ? journalPage(pageIndex + 1, pages, navigation) : `<div class="roomhead">
-        <div class="room-title"><h1 tabindex="-1">常设展厅</h1><div class="count">${gallery.length} 件标本</div></div>
+        <div class="room-title"><h1 tabindex="-1">复古展厅</h1><div class="count">${gallery.length} 件藏品</div></div>
         ${window.MuseumPalette.finderButton}
         ${hallTools()}
       </div>
@@ -356,7 +356,7 @@
     if (dialog.open && dialog.dataset.contentKey === contentKey) return;
     dialog.dataset.contentKey = contentKey;
     dialog.innerHTML = `<article class="placard-sheet">
-      <header class="placard-top"><span>标本展签</span><button class="placard-close" type="button" aria-label="关闭展签" autofocus>${closeIcon}</button></header>
+      <header class="placard-top"><span>藏品展签</span><button class="placard-close" type="button" aria-label="关闭展签" autofocus>${closeIcon}</button></header>
       <div class="placard-identity">
         <div><h2 id="placard-title">${escape(name(record))}</h2>
           ${record.name && latin(record) ? `<p class="placard-latin">${escape(latin(record))}</p>` : ""}</div>
@@ -379,9 +379,9 @@
         <p>Martin Schongauer《Leaf Ornament》（约 1480–1490 年），美国国家美术馆 Rosenwald Collection，馆藏号 1943.3.92。馆方以 CC0 开放这幅公有领域版画。本馆截取并镜像排列局部叶纹，制作金色框饰。</p>
         <p>${external(ornamentSource, "查看美国国家美术馆记录")} · ${external("https://www.nga.gov/terms-and-notices", "馆方图像使用政策")}</p>
       </details>` : ""}
-      <nav class="placard-actions" aria-label="标本浏览">
+      <nav class="placard-actions" aria-label="藏品浏览">
         <a href="${escape(fragment("study", record.id, photoIndex))}">近观取色</a>
-        <a href="${escape(fragment("book", record.id, photoIndex))}">打开百科</a>
+        <a href="${escape(fragment("book", record.id, photoIndex))}">查看档案</a>
       </nav>
     </article>`;
     dialog.querySelector(".placard-close").addEventListener("click", closePlacard);
@@ -421,7 +421,7 @@
     const photo = record.photos[photoIndex];
     const available = Boolean(photo?.hasImage && photo.src);
     const frame = available
-      ? framed(`<button class="sample" type="button" aria-label="在标本全图取色" aria-describedby="sample-hint">${imageMarkup(photo, record)}<span class="sample-marker" aria-hidden="true" hidden></span></button>`)
+      ? framed(`<button class="sample" type="button" aria-label="在完整图像上取色" aria-describedby="sample-hint">${imageMarkup(photo, record)}<span class="sample-marker" aria-hidden="true" hidden></span></button>`)
       : '<p class="restricted">此视图的图片请到原始出处查看。</p>';
     const palette = record.palette || [];
 
@@ -444,7 +444,7 @@
           ${external(photo?.originalURL, "查看原图")}
           ${sourceLink(photo?.source || photo?.evidence, "图片出处")}
           ${external(photo?.licenseURL, "查看许可")}
-          <a href="${escape(fragment("book", record.id, photoIndex, wallId))}">标本记录</a>
+          <a href="${escape(fragment("book", record.id, photoIndex, wallId))}">馆藏记录</a>
           ${hall === "journal" ? '<a href="journal/botanical/index.html" target="_blank" rel="noopener">页角图版出处</a>' : ""}
         </div>
       </div>
@@ -455,12 +455,12 @@
         ${record.name && latin(record) ? `<p class="binomial" lang="la">${escape(latin(record))}</p>` : ""}
       </header>
       ${window.MuseumPalette.panel(photo)}
-      <details class="study-info"><summary>标本资料与出处</summary>
+      <details class="study-info"><summary>藏品资料与出处</summary>
         ${record.observation ? `<p class="observation">${escape(record.observation)}</p>` : ""}
         ${palette.length ? `<h3>馆内色签 · 人工选区</h3><div class="swatches" aria-label="馆内色签">${palette.map((color, index) =>
           chip(color.hex, [color.label, color.view, color.location].filter(Boolean).join(" · "), index)).join("")}</div>` : ""}
         <p>${[record.museum || record.institution, record.accession].filter(Boolean).map(escape).join(" · ")}</p>
-        <a href="${escape(fragment("book", record.id, photoIndex, wallId))}">查看完整标本记录与许可 ↗</a>
+        <a href="${escape(fragment("book", record.id, photoIndex, wallId))}">查看完整馆藏记录与许可 ↗</a>
       </details>
     </section>`;
     setupStudy(record, photo, available);
@@ -630,7 +630,7 @@
 
   function facts(record) {
     const family = [record.familyZh, record.family].filter(Boolean).join(" ");
-    const fields = [
+    const fields = record.fields || [
       ["科", family],
       ["属", record.genus],
       ["性别", record.sex],
@@ -674,20 +674,21 @@
       external(photo?.licenseURL, "查看此图许可")
     ].filter(Boolean).join(" · ");
     const recordLinks = [
-      sourceLink(record.museumURL || record.source, "馆方标本记录"),
-      record.museumURL && record.source !== record.museumURL ? sourceLink(record.source, "标本记录") : "",
+      `<a href="./index.html#entry?piece=${encodeURIComponent(record.id)}">在百科中查看</a>`,
+      sourceLink(record.museumURL || record.source, "馆方记录"),
+      record.museumURL && record.source !== record.museumURL ? sourceLink(record.source, "馆藏记录") : "",
       external(record.datasetURL, "来源数据集")
     ].filter(Boolean).join("");
     const noticeConditions = hasImage ? "" : photo?.conditions;
     const linkedPhoto = photo?.source || record.museumURL || record.source;
     main.className = "book";
     main.innerHTML = `<aside class="directory" aria-labelledby="directory-title">
-      <h2 id="directory-title">标本目录</h2>
-      <label class="searchbox">${searchIcon}<input type="search" aria-label="搜索学名、中文名或编号" placeholder="搜名称、编号或新入藏" value="${escape(search)}"></label>
-      <section class="color-directory" aria-label="按翅色筛选"></section>
+      <h2 id="directory-title">藏品目录</h2>
+      <label class="searchbox">${searchIcon}<input type="search" aria-label="搜索名称、类别、作者或编号" placeholder="搜名称、类别、作者或编号" value="${escape(search)}"></label>
+      <section class="color-directory" aria-label="按原色筛选"></section>
       <details class="directory-disclosure" ${!narrow.matches || mobileDirectoryOpen || search ? "open" : ""}>
         <summary>目录 <span class="directory-count" aria-live="polite"></span></summary>
-        <nav class="records" aria-label="标本目录"></nav>
+        <nav class="records" aria-label="藏品目录"></nav>
       </details>
     </aside>
     <article>
@@ -699,17 +700,17 @@
             <figcaption>${escape(chosen)} · ${photoByline(photo, record)}<br>${photoLinks}</figcaption>`
           : `<div class="restricted">本馆为此照片提供出处链接。 ${sourceLink(linkedPhoto, "前往馆方查看")}
             ${noticeConditions ? `<p>${escape(noticeConditions)}</p>` : ""}
-            ${!positions.has(record.id) ? `<p>返回展厅时将回到上次可展出的标本「${escape(name(records.get(wallId)))}」。</p>` : ""}</div>`}
+            ${!positions.has(record.id) ? `<p>返回展厅时将回到上次可展出的藏品「${escape(name(records.get(wallId)))}」。</p>` : ""}</div>`}
           ${views(record, photoIndex)}
           ${hasImage ? `<a class="palette-preview" href="${escape(fragment("study", record.id, photoIndex))}">${window.MuseumPalette.preview(photo)}<span>查看灵感配色 ${rightArrow}</span></a>` : ""}
         </figure>
         <section>
-          <h2 class="section">标本记录</h2>
+          <h2 class="section">馆藏记录</h2>
           <table class="facts"><tbody>${facts(record)}</tbody></table>
-          <div class="record-actions">${positions.has(record.id) ? `<a href="${escape(fragment("study", record.id, photoIndex))}">近观标本</a>` : ""}${recordLinks}</div>
+          <div class="record-actions">${positions.has(record.id) ? `<a href="${escape(fragment("study", record.id, photoIndex))}">近观取色</a>` : ""}${recordLinks}</div>
         </section>
       </div>
-      ${record.observation ? `<section class="lower"><h2 class="section">翅面观察</h2><p>${escape(record.observation)}</p></section>` : ""}
+      ${record.observation ? `<section class="lower"><h2 class="section">观察提示</h2><p>${escape(record.observation)}</p></section>` : ""}
       <section class="lower"><h2 class="section">图片来源与许可</h2>${photoLicenses(record, noticeConditions)}</section>
     </article>`;
 
@@ -759,7 +760,7 @@
         ${escape(label)}${searchTerms.length && record.name && latin(record) ? `<i>${escape(latin(record))}</i>` : ""}
         ${match ? window.MuseumPalette.preview(match.photo) : ""}
         ${distinction ? `<small>${escape(distinction)}</small>` : ""}</a>`;
-    }).join("") : `<div class="directory-empty"><strong>暂时没有找到这样的蝴蝶</strong><p>可清除颜色条件，或换个名字、学名或编号搜索。</p><button type="button" class="clear-directory-filters">清除颜色与搜索</button></div>`;
+    }).join("") : `<div class="directory-empty"><strong>没有找到匹配的藏品</strong><p>可清除颜色条件，或换个名字、学名或编号搜索。</p><button type="button" class="clear-directory-filters">清除颜色与搜索</button></div>`;
     const clear = list.querySelector(".clear-directory-filters");
     clear?.addEventListener("click", () => {
       search = "";

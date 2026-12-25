@@ -17,8 +17,16 @@ async function openViewer(k, el, r = null, restoring = false) {
   const d = DB[k];
   if (!d.src || viewer.open || el.getAttribute('aria-busy')) return;
   el.setAttribute('aria-busy', 'true');
+  let colorImage;
   try {
-    await ready(k);
+    colorImage = await ready(k);
+    // Two high-resolution catalogue views also exist in the historic archive.
+    // Keep the larger file for zoom, but pick on the same pixels as the gallery.
+    if (imageOf(k).src !== d.src) {
+      colorImage = new Image();
+      colorImage.src = imageOf(k).src;
+      await colorImage.decode();
+    }
   } finally {
     el.removeAttribute('aria-busy');
   }
@@ -30,7 +38,7 @@ async function openViewer(k, el, r = null, restoring = false) {
     history.pushState({ ...history.state, preview: { k, rect } }, '');
   }
   lens = {
-    k,
+    k, colorImage,
     base: location.href,
     original: box(k, d.fr, 1.38),
     sel: rect.slice(),
@@ -213,7 +221,7 @@ function drawViewer() {
     iy = h / 2 - l.cy * ih;
   l.geo = { w, h, iw, ih, ix, iy };
   ctx.clearRect(0, 0, w, h);
-  paint(ctx, l.k, full, ix, iy, iw, ih);
+  paint(ctx, l.k, full, ix, iy, iw, ih, l.mode === 'pickColor' ? l.colorImage : undefined);
   if (l.mode === 'crop') {
     let [x, y, r, t] = l.sel;
     x = x * iw + ix;
@@ -272,11 +280,10 @@ function drawViewer() {
   $('#range').value = l.z;
   $('#multiple').textContent = l.z.toFixed(1) + '×';
 }
-function sample(k, x, y) {
+function sample(im, x, y) {
   const tmp = document.createElement('canvas');
   tmp.width = tmp.height = 1;
-  let c = tmp.getContext('2d'),
-    im = getImage(k);
+  const c = tmp.getContext('2d');
   c.drawImage(
     im,
     Math.min(im.naturalWidth - 1, Math.floor(x * im.naturalWidth)),
@@ -309,12 +316,12 @@ function colorList() {
   $('#take').disabled = !lens.picks.length;
   colorMemory[lens.k] = lens.picks.slice();
   $('#bridge').innerHTML = lens.picks.length
-    ? btn('findHue', '用最后一色找藏品', 'arrow', '', 'plain')
+    ? btn('mixPick', '＋ 加入配色夹', '', '', 'plain') + btn('findHue', '用最后一色找藏品', 'arrow', '', 'plain')
     : '';
 }
 function pickSample(x, y) {
   if (lens.picks.length >= 6) return toast('最多六色，先点色块移除一个');
-  const hex = sample(lens.k, x, y);
+  const hex = sample(lens.colorImage, x, y);
   lens.picks.push({ x, y, hex });
   colorList();
   drawViewer();

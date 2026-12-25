@@ -42,7 +42,7 @@
     const a=document.createElement("a");
     a.href=URL.createObjectURL(await file(r,kind,unit,size));
     const suffix=kind==="txt"?"署名与许可":(unit?"循环单元":"图案")+(r.clear?"-透明":"");
-    a.download="蝴蝶标本馆-"+M.styles[r.style]+"-"+suffix+"."+kind;
+    a.download="观物-"+M.styles[r.style]+"-"+suffix+"."+kind;
     document.body.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   }

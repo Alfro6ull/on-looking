@@ -145,7 +145,7 @@ function showPage(next = 'catalog', top = true) {
   $('#live').textContent = '';
   artObserver.disconnect();
   const section = ['entry', 'catalog'].includes(view) ? 'catalog' : 'favorites';
-  for (const el of $$('header nav button')) {
+  for (const el of $$('header.wrap nav [data-act=visit]')) {
     if (el.dataset.id === section) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
   }

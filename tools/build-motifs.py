@@ -102,11 +102,20 @@ def extract(photo):
         mask = np.zeros((h,w),np.uint8)
         poly = np.array(override['boundary']).reshape(-1,2)*[w/100,h/100]
         cv2.fillPoly(mask,[np.rint(poly).astype(np.int32)],255)
+    return features(image, mask, seeds, POINTS[key]['points'], scale, x0, y0,
+                    code, bool(override.get('boundary')), key == MORPHO, photo['view'] != '合翅侧面')
+
+
+def features(image, mask, seeds, samples, scale, x0=0, y0=0, code=0, hand=False,
+             morpho=False, prefer_right=False):
+    h, w = image.shape[:2]
     contour,body = silhouette(image,mask,seeds)
     l,t,ww,hh = cv2.boundingRect(contour)
     frame = (np.array([l+ww/2,t+hh/2]),192/max(ww,hh))
     outline = boundary(contour,88,frame)
     inner = cv2.erode(body,np.ones((9,9),np.uint8))
+    if not np.any(inner):
+        inner = body
     grey = cv2.cvtColor(image,cv2.COLOR_RGB2GRAY)
     lab = cv2.cvtColor(image,cv2.COLOR_RGB2LAB).astype(np.float32)
     contrast = np.linalg.norm(cv2.GaussianBlur(lab,(5,5),1.3)-cv2.GaussianBlur(lab,(0,0),10),axis=2)
@@ -138,7 +147,7 @@ def extract(photo):
             continue
         weight = np.sqrt(min(area,480))*(area/iw/ih)**.52
         weight *= contrast[y:y+ih,x:x+iw].mean()**.5
-        if ax<l+ww*.48 and photo['view']!='合翅侧面':
+        if ax<l+ww*.48 and prefer_right:
             weight *= .29
         candidates.append((weight,ax,ay,np.sqrt(area/np.pi)))
     chosen = []
@@ -150,13 +159,13 @@ def extract(photo):
     typ='patch'
     if len(chosen)<4:
         typ='sample'
-        chosen=[((x-x0)*scale,(y-y0)*scale,3+contrast[np.clip(round((y-y0)*scale),0,h-1),np.clip(round((x-x0)*scale),0,w-1)]*.2) for _,x,y in POINTS[key]['points']]
+        chosen=[((x-x0)*scale,(y-y0)*scale,3+contrast[np.clip(round((y-y0)*scale),0,h-1),np.clip(round((x-x0)*scale),0,w-1)]*.2) for _,x,y in samples]
     points=[[round(x/scale+x0),round(y/scale+y0),round(r/scale,1)] for x,y,r in chosen]
-    if key==MORPHO:
+    if morpho:
         # Hand located, centres and effective radii measured from the dark cores.
         points=[[1153,106,3.9],[1097,232,15.5],[1110,311,18.4],[1003,512,14.5],[988,665,11.7],[949,717,13.2],[914,773,7.8]]
         typ='eye'
-    return dict(license=code,hand=bool(override.get("boundary")),outline=outline,veins=veins,spots=sorted(points,key=lambda pt:pt[1]),type=typ)
+    return dict(license=code,hand=hand,outline=outline,veins=veins,spots=sorted(points,key=lambda pt:pt[1]),type=typ)
 
 
 def main():

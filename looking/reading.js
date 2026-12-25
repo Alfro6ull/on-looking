@@ -8,7 +8,7 @@ function basketRecords() {
 function basketKeys() {
   return new Set(
     basketRecords()
-      .map((r) => specimenKeys.get(r?.id))
+      .map((r) => specimenKeys.get(r?.id) || (ids.includes(r?.id) ? r.id : null))
       .filter(Boolean)
   );
 }
@@ -164,6 +164,7 @@ function entryCard(k, mode = 'catalog') {
   const style = d.hall ? ' specimen' : fullFrame ? ' uncropped' : '';
   return `<article class="entryCard${style}">
   <button class="cardThumb" data-act="read" data-id="${k}" aria-label="阅读${esc(d.title)}">${preview}</button>
+  ${d.src ? previewStrip(k) : ''}
   <div class="cardFoot"><div>${btn('read', esc(d.title), '', k, 'objectName')}<small>${esc(label)}</small></div>${favorite(k, true)}</div>
   ${d.hall ? `<small class="catalogNumber">${esc(d.number)}</small>` : ''}
   ${mode === 'favorites' ? favoriteMemo(k) : ''}</article>`;
@@ -207,9 +208,10 @@ function showCatalog() {
   document.title = '藏品百科 · 观物';
   main.innerHTML = `<div class="catalogHead"><h1>藏品百科</h1>
    <div class="catalogTools"><label class="search">${icon('zoom')}<input id="query" type="search" maxlength="150" placeholder="名称、作者、学名或馆藏号" value="${esc(query)}" aria-label="搜索藏品百科"></label>
+   <button class="find-colors" type="button" aria-haspopup="dialog"><span aria-hidden="true"><i></i><i></i><i></i></span>找配色</button>
    ${btn('shuffle', '随机读一件', 'shuffle', '', 'plain')}</div></div>
    <div class="catRow"><div class="catList" role="group" aria-label="按类别筛选">${categories.map(facet).join('')}</div>
-   <div class="catalogMeta"><span id="total" aria-live="polite"></span><button id="recentLink" data-act="toggleRecent"></button>${isAnimalFilter(filter) ? link(museumHref, '标本档案 ↗') : ''}</div></div>
+   <div class="catalogMeta"><span id="total" aria-live="polite"></span><button id="recentLink" data-act="toggleRecent"></button></div></div>
    ${isAnimalFilter(filter) ? `<div class="animalRow"><div class="animalTypes" role="group" aria-label="筛选动物">${animalFilters.map((c) => btn('filter', `${c === '动物' ? '全部动物' : c === '蝴蝶' ? '蝴蝶标本' : c}<span class="facetCount"></span>`, '', c, 'catButton', `aria-pressed="${filter === c}"`)).join('')}</div></div>` : ''}
    <div class="entryGrid" id="grid"></div><div class="inline">${btn('rights', '图像来源与许可', 'arrow', '', 'plain')}</div>`;
   $('#query').oninput = (e) => {
@@ -234,8 +236,9 @@ function entryFigure(k) {
     )
     .join('');
   const credit = r ? `<small>${esc(d.credit)} · ${link(d.licenseURL, esc(d.license))}</small>` : '';
-  return `<figure><button class="whole" data-act="zoom" data-id="${k}" aria-label="放大《${esc(d.title)}》与取色"><img src="${esc(d.src)}" alt="${esc(d.title)}"></button>
-  <figcaption>${credit}${more}${btn('zoom', '放大与取色', 'zoom', k, 'plain')}</figcaption></figure>`;
+  return `<figure><button class="whole" data-act="zoom" data-id="${k}" aria-label="放大《${esc(d.title)}》与取色"><img src="${esc(imageOf(k).src)}" alt="${esc(d.title)}"><span id="samplePin" hidden></span></button>
+  <figcaption>${credit}${more}${btn('zoom', '放大与取色', 'zoom', k, 'plain')}</figcaption>
+  <div class="galleryLinks">${galleryLinks(k)}</div></figure>`;
 }
 function imageLinks(d) {
   return [
@@ -282,7 +285,9 @@ function readEntry() {
     ['科名', d.family],
     ['产地', d.locality],
     ['地质年代', d.age],
-    ['采集地', s.locality || s.country],
+    ['采集地', d.collectedAt || s.locality || s.country],
+    ['采集时间', d.collectedOn],
+    ['尺寸', d.size],
     ['性别', s.sex],
     ['年代', d.year],
     [d.cat === '矿物' || natural ? '藏品类型' : '材料与技法', d.material],
@@ -297,18 +302,20 @@ function readEntry() {
  <div class="reader">${entryFigure(k)}
  <article><h1>${esc(d.title)}</h1>
  ${shorts[k] ? `<p class="entryIntro">${esc(shorts[k])}</p>` : ''}
+ ${d.src ? palettePanel(k) : ""}
  <dl>${lines
    .filter((x) => x[1])
    .map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`)
    .join('')}</dl>
  ${entrySource(k)}
  ${visitNote(k) ? `<section class="closeRead"><h2>观察提示</h2><p>${esc(visitNote(k))}</p></section>` : ''}
- <div class="shortActions">${favorite(k)}${btn('writeEntry', '记一笔', 'note', k, 'plain')}${d.hall ? link(museumHref + '?id=' + d.hall, '标本档案 ↗') + (d.src ? link('butterflies.html#gallery?id=' + d.hall, '展厅看标本 ↗') : '') : ''}</div></article></div>`;
+ <div class="shortActions">${favorite(k)}${btn('writeEntry', '记一笔', 'note', k, 'plain')}</div></article></div>`;
+  if (d.src) renderSwatches(k);
 }
 function notebookInfo() {
   const count = basketPins.size;
   return `<div class="personalHint"><span>仅存于本机浏览器。JSON 可归档，暂不能导入。</span>
- ${count ? `<a href="${museumHref}?basket=1" target="_blank" rel="noopener">管理标本收藏<span id="basketSize"> · ${count}</span> ↗</a>` : ''}</div>`;
+ ${count ? `<a href="${museumHref}?basket=1" target="_blank" rel="noopener">管理展厅收藏<span id="basketSize"> · ${count}</span> ↗</a>` : ''}</div>`;
 }
 addEventListener('storage', (event) => {
   if (!saved || (event.key !== basketKey && event.key !== null)) return;
@@ -379,11 +386,11 @@ Object.assign(actions, {
   pinItem: (k, el) => {
     const on = !pinned(k);
     if (!on && basketPins.has(k)) {
-      const list = basketRecords().filter((r) => r?.id !== DB[k].hall);
+      const list = basketRecords().filter((r) => r?.id !== (DB[k].hall || k));
       try {
         localStorage.setItem(basketKey, JSON.stringify(list));
       } catch {
-        return toast('无法更新标本收藏篮，请稍后重试');
+        return toast('无法更新藏品收藏篮，请稍后重试');
       }
       basketPins = basketKeys();
     }
@@ -417,6 +424,8 @@ const indexText = Object.fromEntries(
         r.sourceTitle,
         r.material,
         r.culture,
+        r.collectedAt,
+        r.collectedOn,
         r.technique,
         r.family,
         r.locality,

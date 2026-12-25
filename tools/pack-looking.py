@@ -39,17 +39,14 @@ def embed_script(match):
     elif path == 'data/catalog.js':
         gallery = json.JSONDecoder().raw_decode(script.split('=', 1)[1])[0]
         records = gallery['records']
-        curated = (ROOT / 'looking/catalog.js').read_text(encoding='utf-8')
-        existing = {d.get('hall') for d in json.loads(curated.split('const DB = ', 1)[1].strip(' ;\n')).values()}
         for entry in records:
-            # Entries use the first view. Other photographs open in the specialist archive.
-            photo = entry['photos'][0]
-            if entry['id'] not in existing and photo['hasImage']:
-                photo['embedded'] = inline(photo['src'], 'image/webp').split(',', 1)[1]
+            for photo in entry['photos']:
+                if photo['hasImage']:
+                    photo['embedded'] = inline(photo['src'], 'image/webp').split(',', 1)[1]
         script = 'window.MUSEUM_DATA = ' + json.dumps({'records': records}, ensure_ascii=False, separators=(',', ':')) + ';'
         # Keep full-resolution data URLs out of the grid.
         script += """
-        for (const {photos:[photo]} of window.MUSEUM_DATA.records) {
+        for (const photo of window.MUSEUM_DATA.records.flatMap(r => r.photos)) {
             if (!photo.embedded) continue;
             photo.wallSrc = photo.src = localWebp(photo.embedded);
             delete photo.embedded;
@@ -63,10 +60,10 @@ def build(path):
     if path.suffix.lower() != '.html' or path.resolve() in (ROOT / 'index.html', ROOT / 'butterflies.html'):
         raise ValueError('Choose a new HTML file, not a site entry point')
     html = (ROOT / 'index.html').read_text(encoding='utf-8')
-    html = re.sub(r'<link rel="stylesheet" href="(looking/[\w-]+\.css)(?:\?v=[\w-]+)?">',
+    html = re.sub(r'<link rel="stylesheet" href="((?:looking/)?[\w-]+\.css)(?:\?v=[\w-]+)?">',
                   lambda m: '<style>' + (ROOT / m[1]).read_text(encoding='utf-8') + '</style>', html)
     html = html.replace('looking/guan.svg', inline('looking/guan.svg', 'image/svg+xml'))
-    html = re.sub(r'<script src="((?:looking|data)/[\w-]+\.js)(?:\?v=[\w-]+)?"></script>', embed_script, html)
+    html = re.sub(r'<script src="((?:(?:looking|data|journal)/)?[\w-]+\.js)(?:\?v=[\w-]+)?"></script>', embed_script, html)
     if not (path.resolve().parent / 'butterflies.html').is_file():
         html = html.replace('butterflies.html', MUSEUM)
     path.write_text(html, encoding='utf-8')

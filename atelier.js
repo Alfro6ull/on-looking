@@ -257,7 +257,7 @@
       motif:"取斑点的位置、大小和间距，控制图案节奏。标为「色样」的照片以取色点代替斑纹。"
     };
     const controls=s==="colors"?'<label>配色<select data-mode-choice>'+options(lib.modes,selectedMode)+'</select></label><button data-do="mix">从配色夹选</button>':"";
-    panel("picker",slots[s]+" · 更换素材",'<div class="loom-filters"><input data-search type="search" aria-label="搜索素材" placeholder="搜蝶名、学名或馆藏编号">'+scopeInput()+controls+'</div><p>'+detail[s]+'</p><p data-results role="status"></p><div class="loom-grid"></div><button data-do="more">加载更多</button>');
+    panel("picker",slots[s]+" · 更换素材",'<div class="loom-filters"><input data-search type="search" aria-label="搜索素材" placeholder="搜名称、类别、作者或馆藏编号">'+scopeInput()+controls+'</div><p>'+detail[s]+'</p><p data-results role="status"></p><div class="loom-grid"></div><button data-do="more">加载更多</button>');
     populate();
   }
   function populate(){
@@ -295,7 +295,7 @@
         (detail?'<p>'+detail+' · '+data.spots.length+' 处</p>':'')+'</div></section>';
     }).join("");
     panel("credits","出处与许可",'<p>'+M.notes[level]+'</p>'+info+
-      '<p>工坊根据轮廓、近似线段和斑点生成设计图案。配色可重排、调色或自选，翅脉线与斑点仅作设计参考。</p>'+creditActions());
+      '<p>工坊根据轮廓、近似线段和斑点生成设计图案。配色可重排、调色或自选，结构线与斑点仅作设计参考。</p>'+creditActions());
   }
   const creditActions=()=>'<details><summary>查看完整署名与改动</summary><pre>'+esc(M.attribution(r))+'</pre></details><div class="loom-actions"><button data-do="txt">下载署名 TXT</button><button data-do="copy">复制署名</button></div>';
   function showExport(){
@@ -517,7 +517,7 @@
     saved=readSaved();syncHeader();
     if(drawer.open&&currentPanel==="shelf")shelf();
   });
-  document.querySelector(".loom-open").addEventListener("click",()=>open(window.MuseumPalette.study()||{}));
+  document.querySelector(".loom-open")?.addEventListener("click",()=>open(window.MuseumPalette.study()||{}));
   window.MuseumLoom=Object.freeze({open});
   window.addEventListener("hashchange",route);
   route();

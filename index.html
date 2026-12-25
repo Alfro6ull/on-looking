@@ -16,15 +16,21 @@
   openPermanentGallery();
   addEventListener('hashchange', openPermanentGallery);
 </script>
-<link rel="stylesheet" href="looking/style.css?v=collection2">
-<link rel="stylesheet" href="looking/notebook.css?v=collection2">
-<link rel="stylesheet" href="looking/reading.css?v=collection2">
+<link rel="stylesheet" href="looking/style.css?v=holdings1">
+<link rel="stylesheet" href="looking/notebook.css?v=holdings1">
+<link rel="stylesheet" href="looking/reading.css?v=holdings1">
+<link rel="stylesheet" href="looking/swatches.css?v=holdings1">
+<link rel="stylesheet" href="palette.css?v=holdings1">
+<link rel="stylesheet" href="inspiration.css?v=holdings1">
+<link rel="stylesheet" href="atelier.css?v=holdings1">
 </head>
-<body>
+<body data-hall="cabinet">
 <header class="wrap">
   <button class="logo" data-act="home" aria-label="观物首页">观物<i>On Looking</i></button>
   <nav aria-label="主导航">
     <button data-act="visit" data-id="catalog">藏品百科</button>
+    <a href="butterflies.html#gallery" aria-label="展厅，浏览复古展厅与自然手账">展厅</a>
+    <button class="palette-open" aria-haspopup="dialog" aria-controls="palette-folder">配色夹</button>
     <button data-act="visit" data-id="favorites">我的手帐</button>
   </nav>
 </header>
@@ -34,16 +40,34 @@
 <dialog id="popup" aria-labelledby="popupTitle"></dialog>
 <div id="live" role="status" aria-live="polite"></div>
 <noscript>请在开启 JavaScript 的浏览器中浏览藏品百科。</noscript>
-<script src="looking/catalog.js?v=collection2"></script>
-<script src="data/catalog.js?v=collection2"></script>
-<script src="looking/special.js?v=collection2"></script>
-<script src="looking/specimens.js?v=collection2"></script>
-<script src="looking/core.js?v=collection2"></script>
-<script src="looking/library.js?v=collection2"></script>
-<script src="looking/viewer.js?v=collection2"></script>
-<script src="looking/archive.js?v=collection2"></script>
-<script src="looking/colors.js?v=collection2"></script>
-<script src="looking/works.js?v=collection2"></script>
-<script src="looking/reading.js?v=collection2"></script>
-<script src="looking/start.js?v=collection2"></script>
+<script src="looking/catalog.js?v=holdings1"></script>
+<script src="data/catalog.js?v=holdings1"></script>
+<script src="looking/special.js?v=holdings1"></script>
+<script src="looking/specimens.js?v=holdings1"></script>
+<script src="journal/swatches.js?v=holdings1"></script>
+<script src="data/wing-colors.js?v=holdings1"></script>
+<script src="palette-colors.js?v=holdings1"></script>
+<script src="inspiration.js?v=holdings1"></script>
+<script src="looking/collection-swatches.js?v=holdings1"></script>
+<script src="looking/collection.js?v=holdings1"></script>
+<script src="color-directory.js?v=holdings1"></script>
+<script src="prints.js?v=holdings1"></script>
+<script src="palette-folder.js?v=holdings1"></script>
+<script src="studio.js?v=holdings1"></script>
+<script src="color-finder.js?v=holdings1"></script>
+<script src="data/motifs.js?v=holdings1"></script>
+<script src="looking/collection-motifs.js?v=holdings1"></script>
+<script src="motif-library.js?v=holdings1"></script>
+<script src="motif-patterns.js?v=holdings1"></script>
+<script src="motif-export.js?v=holdings1"></script>
+<script src="atelier.js?v=holdings1"></script>
+<script src="looking/core.js?v=holdings1"></script>
+<script src="looking/library.js?v=holdings1"></script>
+<script src="looking/viewer.js?v=holdings1"></script>
+<script src="looking/archive.js?v=holdings1"></script>
+<script src="looking/colors.js?v=holdings1"></script>
+<script src="looking/works.js?v=holdings1"></script>
+<script src="looking/reading.js?v=holdings1"></script>
+<script src="looking/swatches.js?v=holdings1"></script>
+<script src="looking/start.js?v=holdings1"></script>
 </body></html>

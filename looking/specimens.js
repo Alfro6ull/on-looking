@@ -43,7 +43,7 @@ function registerSpecimens(records) {
       cover: image ? p.wallSrc : null,
       width: p.displayWidth,
       height: p.displayHeight,
-      fr: specimenColors.frame,
+      fr: typeof specimenColors === 'undefined' ? undefined : specimenColors.frame,
     };
     specimenKeys.set(r.id, r.id);
     extra.push(r.id);

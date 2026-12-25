@@ -247,7 +247,7 @@
     const ground=r.clear?"":'<rect width="'+W+'" height="'+H+'" fill="'+r.colors[0].hex+'"/>';
     return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+
       round(W*ratio)+'" height="'+round(H*ratio)+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" stroke-linejoin="round">'+
-      '<title>蝴蝶标本馆 · '+M.styles[r.style]+'</title><desc>'+escaped+'</desc><defs>'+(tile.defs||"")+
+      '<title>观物 · '+M.styles[r.style]+'</title><desc>'+escaped+'</desc><defs>'+(tile.defs||"")+
       '<pattern id="cloth" patternUnits="userSpaceOnUse" width="'+w+'" height="'+h+'" overflow="hidden">'+g(turn,tile.body)+
       '</pattern></defs>'+ground+'<rect width="'+W+'" height="'+H+'" fill="url(#cloth)"/></svg>';
   }

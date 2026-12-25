@@ -1,10 +1,11 @@
 (() => {
   "use strict";
 
+  const imageColors = window.MuseumImageColors || window.VERIFIED_WING_COLORS;
   const groups = [
     ["red", "红", "#a63b32"], ["orange", "橙", "#d77d2f"],
     ["yellow", "黄", "#d8bd42"], ["green", "绿", "#69894e"],
-    ["blue", "蓝", "#547caa"], ["violet", "紫", "#80649a"],
+    ["cyan", "青", "#208e92"], ["gray", "灰", "#858484"], ["blue", "蓝", "#547caa"], ["violet", "紫", "#80649a"],
     ["pink", "粉", "#c77c91"], ["brown", "褐", "#79563d"],
     ["black", "黑", "#292725"], ["white", "白", "#f4f0e8"]
   ];
@@ -14,7 +15,7 @@
     (date, record) => record.batch > date ? record.batch : date, "");
 
   function collectionTerms(record) {
-    return [record.batch, latest && record.batch === latest ? "新入藏" : "",
+    return [record.category || "动物 蝴蝶 蝴蝶标本", record.batch, latest && record.batch === latest ? "新入藏" : "",
       record.institution, record.locality, record.sex, record.observation, record.keywords]
       .filter(Boolean).join(" ");
   }
@@ -24,7 +25,7 @@
       const photos = (record.photos || []).map((photo, index) => ({
         photo,
         index,
-        colors: new Set(window.VERIFIED_WING_COLORS?.[photo.key] || [])
+        colors: new Set(imageColors?.[photo.key] || [])
       })).filter(item => item.photo.hasImage && item.photo.src && item.colors.size);
       cache.set(record, {photos, colors: new Set(photos.flatMap(item => [...item.colors]))});
     }
@@ -32,10 +33,10 @@
   }
 
   function controls(host, selected, onChange) {
-    const available = new Set((window.MUSEUM_DATA?.records || []).flatMap(record => (record.photos || [])
-      .flatMap(photo => window.VERIFIED_WING_COLORS?.[photo.key] || [])));
+    const available = new Set(((window.MuseumCollection || window.MUSEUM_DATA)?.records || []).flatMap(record => (record.photos || [])
+      .flatMap(photo => imageColors?.[photo.key] || [])));
     const shownGroups = groups.filter(([id]) => available.has(id));
-    host.innerHTML = `<h3>按翅色浏览</h3><p class="color-directory-note">按照片中的翅色筛选，可多选（符合任一颜色）</p><div class="color-directory-options">${shownGroups.map(([id, label, color]) =>
+    host.innerHTML = `<h3>按原色浏览</h3><p class="color-directory-note">按图像原色筛选，可多选，符合任一颜色即可</p><div class="color-directory-options">${shownGroups.map(([id, label, color]) =>
       `<button type="button" data-color="${id}" aria-pressed="${selected.has(id)}"><i style="--color-chip:${color}"></i>${label}</button>`).join("")}</div><button class="color-directory-reset" type="button" ${selected.size ? "" : "hidden"}>重置颜色</button>`;
     host.querySelectorAll("[data-color]").forEach(button => button.addEventListener("click", () => {
       const next = new Set(selected);
@@ -47,7 +48,7 @@
   }
   window.MuseumColorDirectory = {
     collectionTerms,
-    groups: groups.filter(([id]) => Object.values(window.VERIFIED_WING_COLORS || {}).some(colors => colors.includes(id))),
+    groups: groups.filter(([id]) => Object.values(imageColors || {}).some(colors => colors.includes(id))),
     mount: controls,
     reset: controls,
     matchingPhoto: (record, selected) => palette(record).photos.find(item => !selected.size || [...selected].some(color => item.colors.has(color))) || null

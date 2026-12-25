@@ -1,0 +1,139 @@
+/* Shared gallery tools inside the light catalogue. */
+:root {
+  --ui: var(--sans);
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+header.wrap nav a {
+  font: 500 clamp(17px, 1.38vw, 25px) / 1.5 var(--sans);
+  letter-spacing: .06em;
+  text-decoration: none;
+}
+header.wrap nav .palette-open { position: relative }
+.palette-open.has-mix::after {
+  content: "";
+  position: absolute;
+  right: -.4em;
+  top: .7em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #994a32;
+}
+.catalogTools .find-colors {font-size:clamp(15px,1.2vw,22px);font-weight:500}
+.previewStrip {
+  width:100%;
+  height:20px;
+  padding-top:3px;
+  display:flex;
+  gap:0;
+}
+.previewStrip i {height:100%; flex:1;box-shadow:inset 0 0 0 1px #00000009}
+.previewStrip:hover {outline:1px solid currentColor;outline-offset:2px}
+.whole {position:relative}
+#samplePin {
+  pointer-events:none;
+  transform:translate(-50%,-50%);
+  position:absolute;
+  width:21px;
+  height:21px;
+  border:3px solid white;
+  box-shadow:0 0 0 1px #18160d,0 2px 9px #0006;
+  border-radius:50%;
+}
+.galleryLinks, .swatchTools, #bridge {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px clamp(12px,1.35vw,28px);
+}
+.galleryLinks {
+  border-block:1px solid var(--hair);
+  padding-block:5px;
+  font-size:clamp(14px,1.1vw,18px);
+}
+.galleryLinks a { text-decoration:none;padding:6px 0;white-space:nowrap }
+.galleryLinks a:hover, header.wrap nav a:hover {text-decoration:underline}
+.reader article {min-width:0}
+.holdingPalette {
+  border-block:1px solid var(--hair);
+  padding:10px 0;
+  margin:20px 0;
+}
+.holdingPalette + dl {padding-top:0;margin-top:0;border:0}
+.swatchHeading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:0 0 9px;
+}
+.swatchHeading h2 {
+  font:700 clamp(20px,1.65vw,28px) / 1.5 var(--serif);
+  margin:0;
+}
+.swatchHeading select {
+  background:transparent;
+  font:500 clamp(14px,1.1vw,18px) / 1.45 var(--sans);
+  color:var(--ink);
+  border:none;
+  border-radius:0;
+  text-align:right;
+  min-height:36px;
+  cursor:pointer;
+}
+#swatches {display:flex;gap:3px}
+#swatches > div {flex:1; min-width:0; text-align:center}
+#swatches button {display:flex;justify-content:center;width:100%;min-width:0}
+#swatches .traceSwatch {height:clamp(52px,4.65vw,84px);font-size:clamp(12px,1vw,18px)}
+.traceSwatch:hover, .traceSwatch[aria-pressed=true] {outline:2px solid white;outline-offset:-5px;box-shadow:inset 0 0 0 1px #222}
+#swatches .hexCopy {font:500 clamp(11px,.99vw,17px)/1.2 var(--mono);padding:10px 0 6px}
+#swatches [data-act=addSwatch] {height:30px;font-size:18px}
+#swatchOrigin {color:var(--muted);font-size:clamp(13px,1vw,17px);line-height:1.5;margin:5px 0}
+.swatchTools {
+  gap:0 15px;
+  justify-content:space-between;
+  font-size:clamp(14px,1.1vw,18px);
+}
+.swatchTools button {min-height:36px}
+.swatchTools button:hover,.hexCopy:hover {text-decoration:underline}
+.swatchTools button:first-child {font-weight:600}
+#bridge {justify-content:center}
+dialog:is(.palette-folder,.color-finder,.print-studio,.loom) header { height:auto; border:0 }
+dialog:is(.palette-folder,.color-finder,.print-studio,.loom) nav button {font:inherit;letter-spacing:normal}
+dialog:is(.palette-folder,.color-finder,.print-studio,.loom) button {white-space:normal}
+@media (min-width: 761px) {
+  .reader figure {position:sticky;top:16px}
+}
+@media (min-width:761px) and (max-width: 1020px) {
+  .catalogTools .search {width:25vw;min-width:150px}
+  .swatchTools {gap:0 11px}
+  #swatches .hexCopy {font-size:11px}
+}
+@media (max-width: 760px) {
+  header.wrap nav {gap:clamp(7px,2.7vw,20px)}
+  header.wrap nav :is(a,button) {font-size:clamp(13px,3.65vw,17px);letter-spacing:.02em}
+  #main .catalogHead { grid-template-columns:1fr auto auto; column-gap:16px }
+  #main .catalogTools .search {grid-column:1/-1;width:100%}
+  .catalogTools .plain { grid-column:3; font-size:14px }
+  .catalogTools .find-colors {grid-area:1/2;font-size:14px;min-height:40px}
+  .catalogTools .find-colors i {width:11px;height:11px}
+  .galleryLinks {justify-content:space-between;gap:5px}
+  .swatchTools {gap:0 9px}
+  .holdingPalette {margin:12px 0 18px}
+  #swatches .hexCopy {font-size:clamp(11px,3.16vw,14px)}
+  .previewStrip {height:16px}
+  .swatchTools, #bridge .plain {font-size:13px}
+  #bridge {gap:0 12px}
+}
+@media (max-width: 390px) {
+  #main .catalogHead { column-gap:10px }
+  .catalogTools .find-colors span {display:none}
+  .catalogHead h1 {font-size:27px}
+  .catalogTools .plain {gap:4px}
+}
+@media (max-width: 350px) {
+  .catalogTools .plain svg {display:none}
+  #swatches .hexCopy {font-size:10px}
+  .swatchTools {font-size:12px;gap:0 6px}
+  .galleryLinks {font-size:13px}
+}

@@ -22,7 +22,7 @@
   }
 
   function fieldSection(profile, record, inlinePhoto, escape, external) {
-    const fields = profile ? [
+    const fields = record.fields || (profile ? [
       ["观察地域", profile.region], ["栖息地", profile.habitat],
       ["成蝶季节", profile.season], ["生活史", profile.lifeCycle], ["幼虫寄主", profile.host]
     ] : [
@@ -31,7 +31,7 @@
       ["性别", record.sex],
       ["采集地", record.locality || record.country],
       ["科", [record.familyZh, record.family].filter(Boolean).join(" ")]
-    ];
+    ]);
     const rows = fields.filter(([, value]) => value).map(([key, value]) =>
       `<div><dt>${escape(key)}</dt><dd>${escape(value)}</dd></div>`).join("");
     const lead = profile?.lead || record.observation;
@@ -55,7 +55,7 @@
   }
 
   window.renderFieldJournal = ({record, photo, page, total, profile, title, imageHTML, creditHTML, toolsHTML, navigationHTML, studyHref, bookHref, featured, viewsHTML, escape, external}) => {
-    const latin = record.latin || record.binomial || profile?.binomial || "";
+    const latin = record.subtitle || record.latin || record.binomial || profile?.binomial || "";
     const profileImages = profile?.images || [];
     const heroFieldPhoto = profileImages.find(item => item.kind === "host" || item.kind === "plate") || profileImages[0];
     const inlinePhoto = heroFieldPhoto ? journalPhoto(heroFieldPhoto, escape, external) : "";
@@ -75,7 +75,7 @@
           <div class="journal-room-name"><span class="journal-room-mark" aria-hidden="true"></span><span>自然手账</span></div>
           ${index}
           ${toolsHTML}
-          <div class="journal-navigation" aria-label="标本 ${page} / ${total}">${navigationHTML}</div>
+          <div class="journal-navigation" aria-label="藏品 ${page} / ${total}">${navigationHTML}</div>
         </header>
         <div class="journal-page journal-left">
           <header class="journal-entry-heading">
@@ -88,7 +88,7 @@
               <span class="journal-mount">${imageHTML}</span>
             </a>
             <figcaption>
-              <button class="plaque" type="button" data-plaque="${escape(record.id)}" aria-haspopup="dialog" aria-controls="specimen-placard" aria-label="${escape(`查看${title}展签`)}"><span>标本展签</span>${chevron}</button>
+              <button class="plaque" type="button" data-plaque="${escape(record.id)}" aria-haspopup="dialog" aria-controls="specimen-placard" aria-label="${escape(`查看${title}展签`)}"><span>藏品展签</span>${chevron}</button>
               ${creditHTML}
             </figcaption>
           </figure>
@@ -98,7 +98,7 @@
         <div class="journal-page journal-right">
           <div class="journal-right-inner">
             ${fieldSection(profile, record, inlinePhoto, escape, external)}
-            <a class="journal-book-link" href="${escape(bookHref)}">打开百科 ${chevron}</a>
+            <a class="journal-book-link" href="${escape(bookHref)}">查看档案 ${chevron}</a>
           </div>
           ${profile ? "" : `<footer class="journal-page-footer">
             <a class="journal-botanical" href="journal/botanical/index.html" aria-label="页角植物图版出处">

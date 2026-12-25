@@ -1,9 +1,10 @@
 (() => {
   "use strict";
+  const studyPage = document.getElementById("museum") ? "" : "butterflies.html";
   const storageKey = "butterfly-museum-palettes-v1";
   const modes = {...window.MuseumInspiration.modes, manual: "自由取色"};
   const photos = new Map();
-  for (const record of window.MUSEUM_DATA?.records || []) {
+  for (const record of (window.MuseumCollection || window.MUSEUM_DATA)?.records || []) {
     record.photos.forEach((photo, index) => {
       if (photo.hasImage) photos.set(photo.key, {
         id: record.id, name: record.name || record.latin || record.binomial || record.id,
@@ -171,13 +172,13 @@
     const params = new URLSearchParams({id, photo: index + 1, hall: document.body.dataset.hall, palette: color.mode});
     if (color.added) params.set("added", "1");
     else if (pinpoint || color.mode === "manual") params.set("point", color.x + "," + color.y);
-    return `<a data-source href="#study?${esc(params)}" title="${esc(titleFor(color))}">${esc(label)}</a>`;
+    return `<a data-source href="${studyPage}#study?${esc(params)}" title="${esc(titleFor(color))}">${esc(label)}</a>`;
   }
   function draw() {
     const {mix, saved} = state;
     const ratios = proportions(mix);
     const first = document.querySelector("#museum [data-exhibit].main .frame-link, .journal-specimen .frame-link, #museum .frame-link")
-      ?.getAttribute("href") || "#study";
+      ?.getAttribute("href") || studyPage + "#study?id=wave";
     const rows = mix.map((color, i) => {
       const {photoKey, weight, hex, mode} = color;
       const {name, view} = photos.get(photoKey);
@@ -205,11 +206,11 @@
         <form class="mix-save"><label>组合名称<input maxlength="36" name="title" placeholder="我的配色" value="${esc(state.name)}"></label>
         <button class="save-combination">保存组合</button><button type="button" data-copy-mix>复制配色</button>
         <div class="duplicate-name" hidden>已有同名组合 <button name="replace" value="yes">更新原组合</button></div></form>`
-        : `<p class="folder-empty">点色值右侧的「＋」，就能把不同蝴蝶的颜色拼在一起。
+        : `<p class="folder-empty">点色值右侧的「＋」，就能把不同藏品的颜色拼在一起。
           ${document.querySelector(".palette-panel") ? '<button type="button" data-close>继续选色</button>' :
-            `<a data-source href="${esc(first)}">去标本取色 →</a>`}</p>`}
+            `<a data-source href="${esc(first)}">去藏品取色 →</a>`}</p>`}
       <h3 class="saved-heading">已收藏</h3>
-      ${saved.length ? `<ul class="saved-list">${entries}</ul>` : '<p class="folder-empty">喜欢某只蝴蝶的配色时，点「收藏整套」即可留在这里。</p>'}`;
+      ${saved.length ? `<ul class="saved-list">${entries}</ul>` : '<p class="folder-empty">喜欢某件藏品的配色时，点「收藏整套」即可留在这里。</p>'}`;
     updateSaveAction();
   }
   function updateSaveAction() {

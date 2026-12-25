@@ -125,7 +125,7 @@ def run(browser, url, width, height, out, quick):
     try:
         p.goto(url)
         p.wait_for_selector('#grid .entryCard')
-        assert p.locator('header nav button').all_text_contents() == ['藏品百科', '我的手帐']
+        assert p.locator('header.wrap nav > *').all_text_contents() == ['藏品百科', '展厅', '配色夹', '我的手帐']
         assert p.locator('#grid .entryCard').count() == 900
         assert js('specimenKeys.size') == 377
         assert js('ids.filter(k=>DB[k].src).length') == 898
@@ -184,7 +184,7 @@ def run(browser, url, width, height, out, quick):
         act('.animalTypes [data-id="蝴蝶"]')
         assert p.locator('#grid .entryCard').count() == 377
         assert p.locator('#grid .entryCard img').count() == 375
-        assert p.locator('.catalogMeta a').get_attribute('href').endswith('butterflies.html#book')
+        assert p.locator('header.wrap nav a').get_attribute('href').endswith('butterflies.html#gallery')
         p.wait_for_function('Array.from(document.querySelectorAll("#grid img")).slice(0,4).every(i=>i.complete && i.naturalWidth)')
         snap('butterflies')
         act('.animalTypes [data-id="其他动物"]')

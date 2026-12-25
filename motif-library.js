@@ -7,10 +7,10 @@
   const analysis = window.MUSEUM_MOTIFS;
   const tiers = ["CC0 1.0","CC BY 4.0","CC BY-SA 4.0"];
   const links = ["publicdomain/zero/1.0","licenses/by/4.0","licenses/by-sa/4.0"].map(t=>"https://creativecommons.org/"+t+"/");
-  const styles = {field:"等高线",fan:"弧扇",trail:"曲带",print:"蝶影",seal:"纹章",border:"边饰"};
-  const features = {outline:"翅廓",lines:"翅脉线",patch:"斑块"};
+  const styles = {field:"等高线",fan:"弧扇",trail:"曲带",print:"剪影",seal:"纹章",border:"边饰"};
+  const features = {outline:"轮廓",lines:"结构线",patch:"斑块"};
   const library = new Map();
-  for (const record of window.MUSEUM_DATA.records) {
+  for (const record of (window.MuseumCollection || window.MUSEUM_DATA).records) {
     for (const photo of record.photos) {
       const key=photo.key, data=analysis?.[key];
       const tier=tiers.indexOf(photo.license);
@@ -92,14 +92,14 @@
   ];
   function attribution(r) {
     const tier=tierOf(r);
-    const lines=["蝴蝶标本馆 · "+styles[r.style]+" / "+features[r.feature],notes[tier]];
+    const lines=["观物 · "+styles[r.style]+" / "+features[r.feature],notes[tier]];
     if(tier===2) lines.push("Adapted artwork · CC BY-SA 4.0 · "+links[2]);
     lines.push("颜色 "+r.colors.map(c=>c.hex).join(" / "));
     if(r.colors.some(c=>c.mode==="adjusted"))lines.push("含自行修改的颜色，保留原始配色的照片来源。");
     if(r.colors.some(c=>c.mode==="custom"))lines.push("含自行选择或自动补齐的颜色。");
     for(const e of sources(r)){
       const p=e.photo;
-      const changes=e.roles.map(role=>({取色:"采色与配色重组",取形:"提取并变换翅廓和线条",取纹:"提取局部斑纹特征并重新排列"})[role]);
+      const changes=e.roles.map(role=>({取色:"采色与配色重组",取形:"提取并变换轮廓和线条",取纹:"提取局部斑纹特征并重新排列"})[role]);
       lines.push("",e.roles.join("、")+" · "+e.label,p.title+" · "+(e.record.accession||e.key),p.credit,
         p.source,p.license+" · "+p.licenseURL,
         "图像处理 · "+[p.displayTreatment,p.wallCropped?p.wallTreatment:"",...changes].filter(Boolean).join("，"));
