@@ -160,7 +160,9 @@ function entryCard(k, mode = 'catalog') {
   const preview = d.src
     ? `<img loading="lazy" decoding="async" alt="${esc(d.title)}" src="${esc(d.cover || d.thumb)}">`
     : `<span class="externalPlate">${esc(d.origin)}<strong>馆方看图 ↗</strong><small>${esc(d.number)}</small></span>`;
-  return `<article class="entryCard${d.hall ? ' specimen' : ''}">
+  const fullFrame = d.added && (d.width < d.height || ['动物', '植物', '工艺', '矿物'].includes(d.cat));
+  const style = d.hall ? ' specimen' : fullFrame ? ' uncropped' : '';
+  return `<article class="entryCard${style}">
   <button class="cardThumb" data-act="read" data-id="${k}" aria-label="阅读${esc(d.title)}">${preview}</button>
   <div class="cardFoot"><div>${btn('read', esc(d.title), '', k, 'objectName')}<small>${esc(label)}</small></div>${favorite(k, true)}</div>
   ${d.hall ? `<small class="catalogNumber">${esc(d.number)}</small>` : ''}
@@ -180,20 +182,22 @@ function facet(c) {
   );
 }
 function drawCatalog() {
-  const found = searchKeys();
+  const results = searchKeys();
+  const found = recentOnly ? results.filter(isRecent) : results;
   const keys = found.filter((k) => inCategory(k, filter));
   for (const el of $$('.catButton')) {
     const n = found.filter((k) => inCategory(k, el.dataset.id)).length;
     $('.facetCount', el).textContent = n;
+    el.disabled = recentOnly && n === 0 && !el.matches('[aria-pressed=true]');
     el.setAttribute('aria-label', el.firstChild.textContent + ' ' + n + ' 件');
   }
   $('#total').textContent = (query.trim() ? '找到 ' : '共 ') + keys.length + ' 件';
-  const jump = $('#butterflyLink');
-  if (jump) {
-    const count = found.filter((k) => DB[k].hall).length;
-    jump.hidden = !count || count === keys.length;
-    jump.textContent = `其中蝴蝶标本 ${count} 件 →`;
-  }
+  const recent = $('#recentLink');
+  recent.setAttribute('aria-pressed', String(recentOnly));
+  const count = results.filter((k) => inCategory(k, filter) && isRecent(k)).length;
+  recent.hidden = !recentOnly && !count;
+  recent.textContent = recentOnly ? '新收录 ×' : `新收录 ${count} 件 →`;
+  recent.setAttribute('aria-label', recentOnly ? '取消新收录筛选' : `只看新收录的 ${count} 件藏品`);
   $('#grid').innerHTML = keys.length
     ? keys.map((k) => entryCard(k)).join('')
     : `<div class="emptySearch"><h2>没有找到这件藏品</h2>${btn('resetCatalog', '查看全部', 'left', '', 'plain')}</div>`;
@@ -205,7 +209,7 @@ function showCatalog() {
    <div class="catalogTools"><label class="search">${icon('zoom')}<input id="query" type="search" maxlength="150" placeholder="名称、作者、学名或馆藏号" value="${esc(query)}" aria-label="搜索藏品百科"></label>
    ${btn('shuffle', '随机读一件', 'shuffle', '', 'plain')}</div></div>
    <div class="catRow"><div class="catList" role="group" aria-label="按类别筛选">${categories.map(facet).join('')}</div>
-   <div class="catalogMeta"><span id="total" aria-live="polite"></span>${filter === '全部' ? '<button id="butterflyLink" data-act="filter" data-id="蝴蝶"></button>' : isAnimalFilter(filter) ? link(museumHref, '标本档案 ↗') : ''}</div></div>
+   <div class="catalogMeta"><span id="total" aria-live="polite"></span><button id="recentLink" data-act="toggleRecent"></button>${isAnimalFilter(filter) ? link(museumHref, '标本档案 ↗') : ''}</div></div>
    ${isAnimalFilter(filter) ? `<div class="animalRow"><div class="animalTypes" role="group" aria-label="筛选动物">${animalFilters.map((c) => btn('filter', `${c === '动物' ? '全部动物' : c === '蝴蝶' ? '蝴蝶标本' : c}<span class="facetCount"></span>`, '', c, 'catButton', `aria-pressed="${filter === c}"`)).join('')}</div></div>` : ''}
    <div class="entryGrid" id="grid"></div><div class="inline">${btn('rights', '图像来源与许可', 'arrow', '', 'plain')}</div>`;
   $('#query').oninput = (e) => {
@@ -237,7 +241,8 @@ function imageLinks(d) {
   return [
     [d.url, '馆方记录'],
     [d.original, '原始图像'],
-    [d.proof, '影像标识'],
+    [d.proof, d.check?.startsWith('share_license_status') ? '馆方数据' : '影像标识'],
+    [d.sourceData, '开放数据分卷'],
     [d.policy, '开放说明'],
     [d.licenseURL, d.license],
   ]
@@ -250,6 +255,9 @@ function entrySource(k) {
     p = d.archive?.photos[0];
   return `<details class="recordSource"><summary>原题、来源与图像许可 · ${esc(d.license)}</summary>
  <p>${esc(d.sourceTitle)}</p><p>${esc(d.credit)}</p>
+ ${d.technique ? `<p>${esc([d.culture, d.technique].filter(Boolean).join(' · '))}</p>` : ''}
+ ${d.added ? '<p>中文短题由观物用 AI 辅助翻译或简写，原题见上方。</p>' : ''}
+ ${d.added ? `<p>馆方图像许可记录<br><code>${esc(d.check)}</code></p>` : ''}
  ${p ? `<p>${esc(p.conditions)} ${esc(p.displayTreatment || '')}</p>` : ''}
  ${shorts[k] || visitNote(k) ? '<p>中文短题、简介和观察提示由观物用 AI 辅助编写。馆方原文见下方链接。</p>' : ''}
  <div class="inline">${imageLinks(d)}</div></details>`;
@@ -271,6 +279,9 @@ function readEntry() {
   const lines = [
     [who, d.sub === d.title ? null : d.sub],
     ['科 · 属', [s.familyZh, s.genus].filter(Boolean).join(' · ')],
+    ['科名', d.family],
+    ['产地', d.locality],
+    ['地质年代', d.age],
     ['采集地', s.locality || s.country],
     ['性别', s.sex],
     ['年代', d.year],
@@ -321,6 +332,7 @@ Object.assign(actions, {
     if (view === 'catalog') {
       filter = '全部';
       query = '';
+      recentOnly = false;
     }
     showPage(view);
   },
@@ -344,6 +356,7 @@ Object.assign(actions, {
   entryCategory: (cat) => {
     filter = cat;
     query = '';
+    recentOnly = false;
     showPage('catalog');
   },
   writeEntry: (k) =>
@@ -388,6 +401,8 @@ Object.assign(actions, {
   },
 });
 
+const latestDate = originalKeys.map((k) => DB[k].added).filter(Boolean).sort().at(-1);
+const isRecent = (k) => Boolean(latestDate && DB[k].added === latestDate);
 const categories = ['全部', '绘画', '工艺', '织物', '摄影', '动物', '植物', '矿物'];
 const animalFilters = ['动物', '蝴蝶', '其他动物'];
 const indexText = Object.fromEntries(
@@ -401,6 +416,11 @@ const indexText = Object.fromEntries(
         r.cat,
         r.sourceTitle,
         r.material,
+        r.culture,
+        r.technique,
+        r.family,
+        r.locality,
+        r.age,
         r.year,
         r.origin,
         r.credit,
@@ -425,11 +445,12 @@ function searchKeys() {
   return words.length ? ids.filter((k) => words.every((word) => indexText[k].includes(word))) : ids;
 }
 function matches() {
-  return searchKeys().filter((k) => inCategory(k, filter));
+  return searchKeys().filter((k) => (!recentOnly || isRecent(k)) && inCategory(k, filter));
 }
 actions.resetCatalog = () => {
   filter = '全部';
   query = '';
+  recentOnly = false;
   showCatalog();
   storeRoute(true);
 };
@@ -447,6 +468,11 @@ function sourceLine(k) {
   return `<p>${link(d.url, esc(d.title) + ' ↗')}　${d.sub === d.title ? '' : esc(d.sub)}<br><small>${esc(d.origin)} · ${esc(d.number)} · ${esc(d.credit)} · ${link(d.licenseURL, esc(d.license))}${d.src ? '' : ' · 仅馆方看图'}</small></p>`;
 }
 Object.assign(actions, {
+  toggleRecent: () => {
+    recentOnly = !recentOnly;
+    drawCatalog();
+    storeRoute(true);
+  },
   filter: (t) => {
     filter = t;
     showCatalog();

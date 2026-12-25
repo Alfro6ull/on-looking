@@ -178,7 +178,7 @@ function routeState(y = 0) {
   return {
     y,
     entry: view === 'revisit' ? revisitId : null,
-    ...(view === 'entry' ? { filter, query } : {}),
+    ...(view === 'entry' ? { filter, query, recentOnly } : {}),
   };
 }
 function storeRoute(replace = false) {
@@ -186,6 +186,7 @@ function storeRoute(replace = false) {
   if (view === 'catalog') {
     if (filter !== '全部') args.set('type', filter);
     if (query) args.set('q', query);
+    if (recentOnly) args.set('new', '1');
   }
   if (view === 'entry') args.set('piece', readingKey);
   const hash = '#' + view + (args.size ? '?' + args : '');
@@ -210,6 +211,7 @@ const oldFeatures = [
 function resolvePage(name, p, state) {
   if (name === 'catalog' || !name) {
     filter = [...categories, ...animalFilters].includes(p.get('type')) ? p.get('type') : '全部';
+    recentOnly = p.get('new') === '1';
     query = (p.get('q') || '').slice(0, 150);
     return 'catalog';
   }
@@ -227,12 +229,14 @@ function resolvePage(name, p, state) {
   piece = specimenKeys.get(piece) || piece;
   if (ids.includes(piece)) {
     filter = [...categories, ...animalFilters].includes(state.filter) ? state.filter : '全部';
+    recentOnly = state.recentOnly === true;
     query = typeof state.query === 'string' ? state.query.slice(0, 150) : '';
     readingKey = piece;
     return 'entry';
   }
   filter = '全部';
   query = '';
+  recentOnly = false;
   return 'catalog';
 }
 function restoreRoute() {

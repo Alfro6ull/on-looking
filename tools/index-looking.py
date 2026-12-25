@@ -24,6 +24,8 @@ def check_register(catalog):
     assert len(catalog) == len(rows) == len(set(row[0] for row in rows))
     assert len(catalog) == len({r['sha256'] for r in catalog.values()})
     assert len(catalog) == len({r['original'] for r in catalog.values()})
+    assert len(catalog) == len({r['url'] for r in catalog.values()})
+    assert len(catalog) == len({(r['origin'], r['number']) for r in catalog.values()})
     for row in rows:
         key = row[0]
         r = catalog[key]
@@ -37,10 +39,25 @@ def check_register(catalog):
         site = urlsplit(r['url']).hostname
         if site == 'www.gbif.org':
             assert r['check'].replace('http:', 'https:') == 'media[].license = ' + CC0
-        elif site in ('www.si.edu', 'qrius.si.edu'):
+        elif site in ('www.si.edu', 'qrius.si.edu', 'n2t.net'):
+            if site == 'n2t.net':  # Smithsonian's permanent mineral record identifiers
+                assert r['url'].startswith('https://n2t.net/ark:/65665/3')
+                assert r['sourceData'].startswith(
+                    'https://smithsonian-open-access.s3-us-west-2.amazonaws.com/metadata/edan/nmnhminsci/')
+            if r.get('added'):
+                assert r['policy'] == 'https://www.si.edu/openaccess/faq'
+                assert r['proof'].startswith('https://n2t.net/ark:/65665/m3')
+                assert r['original'].startswith('https://ids.si.edu/ids/')
+                assert r['check'].startswith('media.usage.access = CC0 · media:NMNH-')
+                if site == 'qrius.si.edu':
+                    assert r['url'].endswith('/browse/object/' + key.removeprefix('si'))
+                    assert '/edan/nmnheducation/' in r['sourceData']
             assert r['check'].startswith('media.usage.access = CC0 · media:')
         elif site == 'www.clevelandart.org':
             assert r['check'] == 'share_license_status = CC0'
+            if r.get('added'):
+                assert r['proof'] == 'https://openaccess-api.clevelandart.org/api/artworks/' + r['number']
+                assert r['original'].startswith('https://openaccess-cdn.clevelandart.org/' + r['number'] + '/')
         elif site == 'www.metmuseum.org':
             assert r['check'] == 'Public Domain · isPublicDomain = true'
         else:

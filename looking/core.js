@@ -56,6 +56,7 @@ const images = {},
 let routing = false,
   view = 'catalog',
   query = '',
+  recentOnly = false,
   filter = '全部',
   persistOK = true;
 

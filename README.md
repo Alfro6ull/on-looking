@@ -2,7 +2,9 @@
 
 [藏品百科](https://alfro6ull.github.io/on-looking/) · [我的手帐](https://alfro6ull.github.io/on-looking/#favorites)
 
-首页收录 455 件藏品。按馆藏记录计数，同一件标本的不同照片合在一条记录里。[动物](https://alfro6ull.github.io/on-looking/#catalog?type=动物)有 387 件，包含 [377 件蝴蝶标本](https://alfro6ull.github.io/on-looking/#catalog?type=蝴蝶)和 10 件其他动物。另有绘画 27 件、工艺 18 件、植物 8 件、矿物 7 件、织物 5 件、摄影 3 件。
+[藏品百科](https://alfro6ull.github.io/on-looking/)收录 900 件藏品，同一件标本的不同照片合在一条记录里。[动物](https://alfro6ull.github.io/on-looking/#catalog?type=动物)有 445 件，包含 [377 件蝴蝶标本](https://alfro6ull.github.io/on-looking/#catalog?type=蝴蝶)和 [68 件其他动物](https://alfro6ull.github.io/on-looking/#catalog?type=其他动物)。另有绘画 100 件、工艺 85 件、织物 78 件、摄影 72 件、植物和矿物各 60 件。
+
+[新收录的 445 件](https://alfro6ull.github.io/on-looking/#catalog?new=1)均按图像的 CC0 标记收录。克利夫兰艺术博物馆提供绘画 73 件、工艺 67 件、织物 73 件、摄影 69 件。史密森学会国家自然历史博物馆提供植物 52 件、矿物 53 件、其他动物 58 件。可按类别和关键词继续筛选，点「新收录 ×」取消限制。
 
 - 按类别浏览，也可以搜题名、作者、中文名、学名、科名或馆藏号。搜「蝴蝶」还会找到《蝶纹方盒》。只看标本时，选择「动物」下的「蝴蝶标本」。
 - 每条标本记录都保留原始编号和出处。只对已核实的名称显示中文名。点[柑橘凤蝶](https://alfro6ull.github.io/on-looking/#entry?piece=papilio-xuthus-eo401045)可看首张照片，点「查看第 2 张照片」可打开标本档案中的另一张。
@@ -12,13 +14,13 @@
 
 ### 图像来源与许可
 
-[原 80 件的来源清单](looking/credits.csv)和[蝴蝶标本照片清单](credits.csv)独立维护。欢乐女神闪蝶与美眼蛱蝶已按档案标识合并，原有条目链接、收藏与笔记仍然有效。
+[525 件 CC0 藏品的来源清单](looking/credits.csv)和[蝴蝶标本照片清单](credits.csv)独立维护。欢乐女神闪蝶与美眼蛱蝶已按档案标识合并，原有条目链接、收藏与笔记仍然有效。
 
-- 原有 80 件的展示图按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 收录。
+- 清单保留馆藏号、原图、影像许可依据及原始下载文件的 SHA-256。清单中的 525 件展示图按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 收录。
 - 蝴蝶档案有 465 张照片，其中 187 张 CC0、191 张 CC BY 4.0、84 张 CC BY-SA 4.0。另有 3 张受限图像分属 2 件标本，仅保留馆方链接。两件标本也可收藏和写文字笔记。
-- 单件详情中展开「原题、来源与图像许可」即可查看相应记录和许可。取色搜索覆盖有站内图片的 453 件藏品。导出笔记画面时可另存署名和来源，请按每张图片的许可使用。部分中文短题、简介和观察提示由观物用 AI 辅助编写。
+- 单件详情中展开「原题、来源与图像许可」即可查看相应记录和许可。取色搜索覆盖有站内图片的 898 件藏品。导出笔记画面时可另存署名和来源，请按每张图片的许可使用。部分中文短题、简介和观察提示由观物用 AI 辅助编写。
 - [大都会艺术博物馆](https://www.metmuseum.org/policies/image-resources)依据开放政策和作品记录的 `isPublicDomain` 核对图像。[克利夫兰艺术博物馆](https://www.clevelandart.org/open-access)核对 `share_license_status`。
-- [史密森学会](https://www.si.edu/openaccess/faq)核对具体影像的 `usage.access`。[通过 GBIF 找到的照片](https://www.gbif.org/faq?question=can-i-use-the-images-i-find-via-gbif-org)逐张核对 `media[].license`。
+- [史密森学会](https://www.si.edu/openaccess/faq)核对具体影像的 `usage.access`。新收录的每件标本均保留影像标识与开放数据分卷链接。[通过 GBIF 找到的照片](https://www.gbif.org/faq?question=can-i-use-the-images-i-find-via-gbif-org)逐张核对 `media[].license`。
 
 ### 本地使用和校验
 

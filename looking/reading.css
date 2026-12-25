@@ -304,12 +304,19 @@ header.wrap .logo {
 #popup .entryCard .objectName {
   font-size: 16px;
 }
-#butterflyLink {
+#recentLink {
   color: var(--ink);
   text-underline-offset: 4px;
   min-height: 36px;
 }
-#butterflyLink:hover {
+#recentLink[aria-pressed='true'] {
+  color: #87412e;
+  font-weight: 600;
+}
+#recentLink[hidden] {
+  display: none;
+}
+#recentLink:hover {
   text-decoration: underline;
 }
 .animalRow,
@@ -346,17 +353,18 @@ header.wrap .logo {
 .catalogMeta {
   margin-inline-start: auto;
 }
+.uncropped .cardThumb img,
 .specimen .cardThumb img {
   object-fit: contain;
   background: #eeece7;
 }
-.specimen .cardFoot > div {
+.entryCard .cardFoot > div {
   min-width: 0;
 }
-.specimen .cardFoot .objectName {
+.entryCard .cardFoot .objectName {
   max-width: 100%;
 }
-.specimen .cardFoot .icon {
+.entryCard .cardFoot .icon {
   flex-shrink: 0;
 }
 .entryCard .catalogNumber {
@@ -636,7 +644,7 @@ header.wrap .logo {
   .reader .shortActions a {
     font-size: 14px;
   }
-  #butterflyLink {
+  #recentLink {
     min-height: 28px;
   }
   .personalHint {

@@ -15,15 +15,27 @@ def inline(path, mime):
     return 'data:' + mime + ';base64,' + contents
 
 
+# Reuse one object URL for each embedded thumbnail, even after repeated searches.
+BLOB_HELPER = """
+    function localWebp(base64) {
+        const raw = atob(base64);
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
+        return URL.createObjectURL(new Blob([bytes], {type: 'image/webp'}));
+    }
+"""
+
+
 def embed_script(match):
     path = match[1]
     script = (ROOT / path).read_text(encoding='utf-8')
     if path == 'looking/catalog.js':
         data = json.loads(script.split('const DB = ', 1)[1].strip(' ;\n'))
         for entry in data.values():
-            for key in ('src', 'thumb'):
-                entry[key] = inline(entry[key], 'image/webp')
-        script = 'const DB = ' + json.dumps(data, ensure_ascii=False) + ';'
+            entry['src'] = inline(entry['src'], 'image/webp')
+            entry['thumb'] = inline(entry['thumb'], 'image/webp').split(',', 1)[1]
+        script = BLOB_HELPER + 'const DB = ' + json.dumps(data, separators=(',', ':')) + ';'
+        script += 'for (const d of Object.values(DB)) d.thumb = localWebp(d.thumb);\n'
     elif path == 'data/catalog.js':
         gallery = json.JSONDecoder().raw_decode(script.split('=', 1)[1])[0]
         records = gallery['records']
@@ -35,14 +47,11 @@ def embed_script(match):
             if entry['id'] not in existing and photo['hasImage']:
                 photo['embedded'] = inline(photo['src'], 'image/webp').split(',', 1)[1]
         script = 'window.MUSEUM_DATA = ' + json.dumps({'records': records}, ensure_ascii=False, separators=(',', ':')) + ';'
-        # Keep base64 text out of the 455-card DOM. A single local blob backs each cover and original.
+        # Keep full-resolution data URLs out of the grid.
         script += """
         for (const {photos:[photo]} of window.MUSEUM_DATA.records) {
             if (!photo.embedded) continue;
-            const raw = atob(photo.embedded);
-            const bytes = new Uint8Array(raw.length);
-            for(let i=0; i<bytes.length; i++) bytes[i]=raw.charCodeAt(i);
-            photo.wallSrc = photo.src = URL.createObjectURL(new Blob([bytes], {type:'image/webp'}));
+            photo.wallSrc = photo.src = localWebp(photo.embedded);
             delete photo.embedded;
         }
         """

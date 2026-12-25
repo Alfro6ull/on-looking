@@ -48,14 +48,25 @@ function registerSpecimens(records) {
     specimenKeys.set(r.id, r.id);
     extra.push(r.id);
   }
-  // Keep the first two rows of the original catalogue, then mix in specimens.
-  const all = [];
-  let next = 0;
-  for (const k of originalKeys) {
-    if (all.length >= 8 && all.length % 4 === 0 && next < extra.length) all.push(extra[next++]);
-    all.push(k);
+  // Keep the opening selection, then space each subject throughout the catalogue.
+  // A new acquisition changes the proportions without leaving a single-subject tail.
+  const opening = [
+    'wave', 'si11039524', 'cma128056', 'cma165186',
+    'cma153753', 'si1105408', 'cma125249', 'morpho',
+    'si11230924', 'cma137298', 'si10009373', 'cma141639',
+    'cma164667', 'eye', 'cma313228', 'si1154106',
+  ].filter((k) => DB[k]);
+  const groups = new Map();
+  for (const k of [...originalKeys, ...extra]) {
+    if (opening.includes(k)) continue;
+    const group = DB[k].hall ? '蝴蝶' : DB[k].cat;
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(k);
   }
-  return all.concat(extra.slice(next));
+  const rest = [...groups.values()].flatMap((keys) =>
+    keys.map((k, index) => ({ k, position: (index + 0.5) / keys.length }))
+  );
+  return opening.concat(rest.sort((a, b) => a.position - b.position).map((item) => item.k));
 }
 const ids = registerSpecimens(window.MUSEUM_DATA.records);
 const newestBatch = window.MUSEUM_DATA.records.reduce(
