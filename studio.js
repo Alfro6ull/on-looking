@@ -51,7 +51,7 @@
     const p = folder.info(item.colors[0].photoKey);
     const names = state.choices.map((opt,i) => `<option value="${i}" ${i === index ? "selected" : ""}>${opt.original ? "实拍" : "衍生"} · ${esc(opt.title)} · ${lib.modes[opt.mode] || ""}</option>`);
     q(".studio-selector").innerHTML = state.choices.length === 1 ?
-      `<p>自由拼色 · ${state.colors.length} 色</p><h3>${esc(item.title)}</h3>` :
+      `<p>自选配色 · ${state.colors.length} 色</p><h3>${esc(item.title)}</h3>` :
       `<p>${esc(p.name)}　${esc(p.view)}</p>
       <label><select aria-label="对照其他配色" data-version>${names.join("")}</select></label>`;
     render();

@@ -77,7 +77,7 @@
     </div>
     <div class="finder-status" role="status"></div>
   </section>`;
-  let tab = "moods";
+  let tab = "moods", picking = false;
   const finderInput = q(".finder-search");
   let lastScope, subject = "全部";
   function searchChanged() {
@@ -185,11 +185,14 @@
     </li>`;
   }
   function syncSwatches() {
+    const count = folder.selected().length;
+    q("[data-folder]").textContent = picking ? `完成选色 · ${count} 色` : count ? `调色板 · ${count} 色` : "我的配色";
     list.querySelectorAll("[data-swatch]").forEach(b => {
       const color = cards[b.closest("li").dataset.rank].active.p.colors[b.dataset.swatch];
-      b.disabled = folder.inMix(color);
-      b.textContent = b.disabled ? "✓" : "+";
-      b.title = color.hex + (b.disabled ? " 已在自由拼色" : " 加入自由拼色");
+      const selected = folder.inMix(color);
+      b.setAttribute("aria-pressed", selected);
+      b.textContent = selected ? "✓" : "+";
+      b.title = color.hex + (selected ? " 移出调色板" : " 加入调色板");
       b.setAttribute("aria-label", b.title);
     });
   }
@@ -268,7 +271,7 @@
     const action = special?.similar ? '<span class="similar-title">'+folder.strip(special.similar.colors)+'与「'+esc(special.similar.title)+'」相似</span>' : special?.random ? "随机发现" : "";
     q(".finder-summary").innerHTML = special ?
       `<button data-back>← 返回</button> ${action} · ${cards.length} 件` :
-      `<span>${results.length ? cards.length+" 件藏品 · "+results.length+" 套" : "0 套完全匹配"}</span><span>点图看配色 · ＋ 拼色</span>`;
+      `<span>${results.length ? cards.length+" 件藏品 · "+results.length+" 套" : "0 套完全匹配"}</span><span>${picking ? "点色块选色，再点一次取消" : "点图看配色 · ＋ 选色"}</span>`;
     if (!pool.length && special) q(".finder-summary").append("，请减少筛选条件");
     q("[data-done]").textContent = results.length ? "查看 "+results.length+" 套" : near.length ? "看相近结果" : "查看结果";
     if (!keepPosition) limit = pageSize;
@@ -303,10 +306,16 @@
     history.replaceState({...history.state,y:0}, "", resultLink(choice(cards[index])));
     restoreRoute();
   }
-  function show() {
+  function show(pick = false) {
     if (!catalog) catalog = index();
     if (!archive.isConnected) document.body.append(archive);
     if (archive.open) return;
+    const changed = picking !== pick;
+    picking = pick;
+    q("#finder-title").textContent = picking ? "选颜色" : "找配色";
+    q("[data-folder]").classList.toggle("folio-primary", picking);
+    q("[data-random]").hidden = picking;
+    q(".finder-status").replaceChildren();
     const browsing = view === "gallery" || view === "catalog";
     const scope = browsing ? [category,query] : ["全部",""];
     if (!history.state?.fromPaletteFinder) lastOpened = null;
@@ -314,7 +323,7 @@
       lastScope = JSON.stringify(scope);
       [subject,finderInput.value] = scope;
       searchChanged();
-    } else if (!results) render();
+    } else if (!results || changed) render();
     else if (archive.dataset.hall !== document.body.dataset.hall) drawCards();
     else syncSwatches();
     archive.dataset.hall = document.body.dataset.hall;
@@ -333,7 +342,7 @@
   }
   document.addEventListener("click", e => {
     if (e.target.closest("[data-return-finder], .find-colors") && returning()) history.back();
-    else if (e.target.closest(".find-colors, [data-return-finder]")) show();
+    else if (e.target.closest(".find-colors, [data-return-finder]")) show(Boolean(e.target.closest(".pick-more")));
   });
   document.addEventListener("palettechange",()=>{if(archive.open)syncSwatches()});
   archive.addEventListener("change",e=>{
@@ -362,7 +371,7 @@
     const b = e.target.closest("button");
     if (!b) return;
     const d = b.dataset;
-    if ("folder" in d) return folder.open();
+    if ("folder" in d) return picking ? archive.close() : folder.open();
     if ("tab" in d) {tab=d.tab;selectFilters();return;}
     if ("toggle" in d || "done" in d) return setFilterOpen("toggle" in d);
     if ("more" in d) {
@@ -393,8 +402,7 @@
       if ("like" in d) return explore({similar:p});
       if ("swatch" in d) {
         const color = p.colors[d.swatch];
-        folder.add(color,true);
-        folder.message(color.hex+" 已加入自由拼色");
+        folder.toggle(color);
       }
       return;
     }

@@ -71,8 +71,6 @@ body.light {background:var(--paper)}
 .object-info .links,.object-info .license-item {display:block;margin-top:8px;padding:0;font:14px/1.7 var(--ui);color:inherit}
 .object-info .links a {display:inline-block;margin:0 18px 5px 0}
 .object-info .license-item h3 {color:var(--soft);font-size:16px}
-#museum .plate-choice [data-mode] .palette-strip {height:clamp(38px,3.6vw,57px)}
-#museum .journal-palette .plate-choice [data-mode] .palette-strip {height:36px}
 #museum .palette-panel .all-samples summary {color:inherit;font-weight:600}
 #museum .all-samples {margin:0 0 16px;border-bottom:1px solid var(--rule);padding-bottom:10px}
 #museum .all-samples summary {cursor:pointer}
@@ -85,25 +83,6 @@ body.light {background:var(--paper)}
 #museum .restricted {color:inherit;background:transparent;border:1px solid var(--rule);line-height:1.7}
 #museum .restricted h2 {margin-bottom:12px}
 #museum .restricted a {color:var(--gold);margin-top:15px;display:inline-block}
-/* The colour mixer is the colours section of the same shelf. */
-#main .palette-folder {
-  display:block;position:static;width:100%;max-width:1060px;max-height:none;
-  border:0;border-radius:0;box-shadow:none;color:inherit;background:none;margin:0;
-  padding-bottom:64px;--gold:#79592c;--hair:#cac7bd
-}
-#main .folder-sheet {background:none;padding:0}
-#main .folder-sheet header {height:auto;display:flex;gap:6px 20px;align-items:center;justify-content:space-between;background:var(--paper);border-color:#cac7bd;position:static;padding:18px 0 12px}
-#main .folder-sheet .storage-tip {font:14px/1.5 var(--sans);color:var(--muted);margin:0}
-#main .folder-sheet h3 {font-size:23px}
-#main .folder-jumps {width:auto;margin:0;flex-wrap:wrap;gap:5px 18px;font:15px/1.5 var(--ui)}
-#main .folder-jumps label {margin-left:0}
-#main .folder-sheet :is(.mix-title,.saved-heading) {scroll-margin-top:90px}
-#main .folder-sheet .saved-heading {border-color:var(--hair)}
-#main .palette-folder {scroll-margin-top:80px}
-#main .folder-content > .saved-list:first-child {margin-top:18px}
-#main .folder-empty {font:16px/1.65 var(--ui);color:var(--muted)}
-#main .folder-status {position:sticky;bottom:12px}
-#main .folder-status:not(:empty) {background:#39332a;color:#fff;padding:8px 16px;border-radius:4px}
 dialog:is(.color-finder,.print-studio,.loom) button {white-space:normal}
 @media(max-width:840px) {
  .topbar {height:62px;padding-inline:4vw}
@@ -134,11 +113,10 @@ dialog:is(.color-finder,.print-studio,.loom) button {white-space:normal}
  .museum-brand {font-size:23px}
  .site-tools {gap:12px}
  #museum .step-tools svg {display:none}
- #main .folder-jumps {font-size:13px;gap:5px 10px}
 }
 
 /* One search, one count and the same view switch in every layout. */
-body[data-page=catalog], body[data-page=favorites] {--paper:#f8f6f1}
+body[data-page=catalog], body[data-page=favorites], body[data-page=palettes] {--paper:#f8f6f1}
 body[data-page=catalog] .topbar, body[data-page=favorites] .topbar,
 body[data-page=records] .topbar, body[data-page=palettes] .topbar {
   background:#201a1e; color:#f4eadc; border-color:#574740;
@@ -290,9 +268,10 @@ body.journal-open #browse {background:#334638}
   border:1px solid var(--rule);margin-bottom:18px
 }
 .color-views button {color:inherit;font:15px/1.5 var(--ui);padding:7px 17px;border-radius:3px}
+.color-views button span {font-size:.86em;margin-left:3px}
 .color-views [aria-pressed=true],#saveItemNote {background:var(--highlight);color:var(--pressed)}
 #museum.study .palette-panel :is(.journal-palette-heading,.all-samples summary),
-#museum.study[data-color-view=raw] :is(.paired-palettes,.try-bar,.palette-scheme,.palette-actions,.palette-origin:not(.with-locator)),
+#museum.study[data-color-view=raw] :is(.scheme-options,.try-bar,.palette-scheme,.palette-actions,.palette-origin:not(.with-locator)),
 #museum.study[data-color-view=schemes] :is(.all-samples,.curated-swatches) {display:none}
 #museum.study .all-samples {border-top:0}
 #museum .curated-swatches {margin-top:20px;font:14px/1.6 var(--ui)}
@@ -335,4 +314,173 @@ body.journal-open #browse {background:#334638}
   #museum .photo-tools:has(.viewtabs) .sample-hint {display:none}
   #museum .color-views button {font-size:14px}
   #itemNote {height:122px}
+}
+
+/* The journal and narrow landscape screens can have a small palette column. */
+.palette-panel {container:palette / inline-size}
+#museum .palette-actions {margin-top:14px}
+#museum .palette-actions button {gap:5px;letter-spacing:0;white-space:nowrap;min-height:42px}
+#museum .palette-actions [data-tools] {border-color:var(--rule)}
+#museum .palette-more [data-add-set] {border:1px solid var(--rule);border-radius:4px;padding:7px 12px}
+#museum .palette-more [data-add-set]:hover {border-color:var(--gold);background:color-mix(in srgb,var(--gold) 7%,transparent)}
+#museum .palette-more [data-folder] {text-decoration:underline;text-underline-offset:4px}
+#museum .palette-panel .scheme-options {margin:8px 0 15px}
+#museum .palette-panel .palette-origin {margin:12px 0;font-size:14px}
+#museum .palette-panel .palette-row [data-copy] {justify-content:center;gap:9px;padding:0}
+#museum .palette-panel .palette-row [data-point] span {font:15px var(--ui);font-variant-numeric:tabular-nums}
+#museum .palette-row [data-point] {font:15px var(--ui)}
+#museum .palette-row [data-point] i {width:26px}
+#museum .palette-scheme .palette-row code {font-size:15px}
+#museum.study[data-color-view=raw] .palette-more {padding-top:0}
+@container palette (max-width:440px) {
+  #museum .scheme-options {gap:6px}
+  #museum .scheme-options button {font-size:13px;padding:3px}
+  #museum .scheme-options .palette-strip {height:21px}
+  #museum .palette-actions {font-size:14px;gap:6px}
+  #museum .palette-actions button {gap:3px}
+  #museum .palette-panel .palette-row {grid-template-columns:44% 1fr auto;gap:1.5%}
+  #museum .palette-panel .palette-row [data-copy] {gap:5px}
+  #museum .palette-panel .palette-row :is([data-copy] code,[data-point],[data-point] span) {font-size:14px}
+  #museum .palette-panel .palette-row i {width:22px}
+  #museum .palette-panel :is([data-add],[data-extra]) {font-size:13px}
+  #museum .palette-more {font-size:13px}
+  #museum .palette-more .palette-strip {width:33px}
+}
+@container palette (max-width:350px) {
+  #museum .scheme-options button {font-size:12px}
+  #museum .scheme-options button span::before {font-size:11px;margin-right:1px}
+  #museum .palette-row button {gap:2px;padding-inline:0}
+  #museum .palette-panel .palette-row [data-point] {width:100%}
+  #museum .palette-panel .palette-row :is([data-copy] code,[data-point],[data-point] span) {font-size:13px;letter-spacing:0}
+  #museum .palette-panel .palette-row [data-point] i {width:18px}
+  #museum .palette-panel .palette-row .added-tag {font-size:10px;padding:0 1px}
+  #museum .palette-row svg {width:13px}
+  #museum .palette-more button {gap:2px}
+  #museum .palette-more .palette-strip {display:none}
+  #museum .palette-more [data-add-set] {padding-inline:7px}
+  #museum .palette-actions {font-size:13px;gap:4px}
+  #museum .palette-actions .palette-save svg {display:none}
+  #museum .try-bar button {font-size:13px}
+}
+
+/* Keep the editable colours separate from the saved copies. */
+#main :is(.workNav,.notebook) {margin-block:10px 16px}
+#main .notebook h1 {font:650 clamp(28px,2.7vw,42px)/1.35 var(--serif)}
+#main .notebook .plain {font-size:14px;color:var(--muted)}
+#main .workNav .sectionLink {min-height:39px;font-size:17px}
+#main.palettes {width:89%;max-width:1540px;padding-top:18px;min-height:calc(100svh - 72px)}
+.palette-folder {
+  font:15px/1.6 var(--ui);padding:14px 0 50px;
+  --hair:#d7d0c5;--dim:#625b51;--strong:#352a28;--gold:#794620;
+}
+.folder-content {display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:clamp(28px,4vw,74px)}
+.folder-content section {min-width:0}
+.folder-content ul {padding:0;margin:0;list-style:none}
+.kept-palettes {border-left:1px solid var(--hair);padding-left:clamp(28px,4vw,74px)}
+.palette-folder button {font:inherit;color:var(--strong);min-height:36px}
+.palette-folder button:hover:not(:disabled),.palette-folder a:hover {color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+.palette-folder button[aria-expanded=true] {font-weight:600}
+.palette-folder button:disabled {opacity:.5}
+.palette-folder h2 {font:650 clamp(22px,1.85vw,30px)/1.45 var(--serif);letter-spacing:.04em;scroll-margin-top:95px}
+.palette-folder h2 small,.saved-title small {color:var(--dim);font:14px/1.4 var(--ui);letter-spacing:0;margin-left:12px;white-space:nowrap}
+.mix-title,.saved-heading,.mix-tools,.saved-title,.draft-actions,.saved-actions,.mix-save,.mix-steps {
+  display:flex;align-items:center;gap:10px;justify-content:space-between
+}
+.mix-title,.saved-heading {min-height:40px;margin-bottom:16px;flex-wrap:wrap}
+.palette-folder .pick-more {display:inline-flex;gap:6px;font:500 15px var(--ui);padding:0 13px;border:1px solid #897867;border-radius:4px}
+.palette-folder .pick-more span {font:20px/1 var(--ui)}
+.mix-preview {display:flex;gap:13px}
+.mix-bar {flex:1;min-width:0}
+.mix-bar .palette-strip {height:78px;border-radius:4px;outline:1px solid #4c352522;outline-offset:-1px}
+.mix-preview .pick-more {width:42%;border:1px dashed #938472;justify-content:center;background:#efebe355}
+.mix-tools {margin:7px 0 2px;font-size:14px}
+.mix-tools button[data-clear],.saved-actions button[data-action=delete] {color:var(--dim)}
+.mix-editor[data-editing=false] .adjust {display:none}
+.mix-editor p.adjust,.single-tip {color:var(--dim);font-size:14px;margin:12px 0}
+.mix-preview+.mix-list {margin-top:10px}
+.mix-row {
+  display:flex;align-items:center;gap:clamp(10px,1.5vw,23px);padding:14px 0;
+  border-bottom:1px solid var(--hair);flex-wrap:wrap
+}
+.mix-row [data-hex] {display:flex;align-items:center;gap:9px}
+.mix-row [data-hex] i {display:block;flex:none;width:29px;height:29px;border-radius:3px;box-shadow:inset 0 0 0 1px #36251729}
+.mix-row [data-hex] svg {width:16px;color:var(--dim)}
+.mix-row code {font:15px var(--mono)}
+.mix-source {flex:1;min-width:90px;overflow-wrap:anywhere;line-height:1.35}
+.mix-source a,.saved-title a {text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:#a49379}
+.mix-source small {display:block;margin-top:4px;color:var(--dim);font-size:13px}
+.mix-row output {font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
+.mix-row [data-action=remove] {font:22px/1 var(--ui);color:var(--dim);width:32px}
+.mix-row label {display:flex;gap:7px;align-items:center}
+.mix-steps {gap:6px}
+.mix-steps button {width:34px;border:1px solid var(--hair);border-radius:3px}
+.mix-save input,.mix-row input {
+  border:1px solid #ada18f;border-radius:4px;background:#fffefa;color:inherit;
+  min-width:0;padding:9px 11px;font:16px/1.4 var(--ui)
+}
+.mix-row input {width:64px;padding:5px}
+.mix-save {margin-top:21px;flex-wrap:wrap}
+.mix-save label {display:flex;align-items:center;gap:12px;flex:1;white-space:nowrap}
+.mix-save input {flex:1;width:0}
+.mix-save .save-combination {padding:9px 20px;background:var(--strong);color:white;border-radius:4px;min-height:42px;font-weight:600}
+.mix-save .save-combination:hover:not(:disabled) {color:white;background:#4b3930;text-decoration:none}
+.duplicate-name {width:100%;font-size:14px}
+.duplicate-name button {margin-left:12px;text-decoration:underline;text-underline-offset:4px}
+.draft-actions,.saved-actions {justify-content:flex-start;gap:clamp(16px,2.2vw,34px);font-size:14px;flex-wrap:wrap}
+.draft-actions {margin-top:12px}
+.ratio-option {margin-left:auto;display:inline-flex;gap:6px;align-items:center;cursor:pointer;color:var(--dim);font-size:13px}
+.ratio-option input {width:15px;height:15px;accent-color:var(--strong);margin:0}
+.saved-set {margin-bottom:22px}
+.saved-set+.saved-set {border-top:1px solid var(--hair);padding-top:20px}
+.saved-set .palette-strip {height:49px;outline:1px solid #4c352522;outline-offset:-1px;border-radius:3px}
+.saved-title {margin:0 0 12px;font-weight:550;overflow-wrap:anywhere}
+.saved-actions {margin-top:5px}
+.saved-actions [data-action=delete] {margin-left:auto}
+.palette-empty {font-size:15px;color:var(--dim);line-height:1.75;max-width:29em}
+.palette-empty p {margin-bottom:14px}
+.palette-folder .browse-schemes {font-weight:550}
+.palette-folder .storage-tip {margin-top:40px;padding-top:16px;border-top:1px solid var(--hair);color:var(--dim);font:13px/1.6 var(--ui)}
+.folder-status:not(:empty) {
+  position:fixed;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:38vw;
+  background:#39332a;color:#fff;padding:8px 16px;border-radius:4px;z-index:12
+}
+.folder-status button,.folder-status button:hover:not(:disabled) {color:#ffdfa9;margin-left:14px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:1050px) {
+  #main.palettes {width:92%}
+  .folder-content {gap:26px}
+  .kept-palettes {padding-left:26px}
+}
+@media(max-width:860px) {
+  .folder-content {grid-template-columns:minmax(0,1fr);gap:30px}
+  .folder-status:not(:empty) {
+    position:sticky;top:72px;left:auto;transform:none;max-width:100%;width:100%;
+    margin-bottom:12px;font-size:13px;padding:6px 10px;z-index:2
+  }
+  .kept-palettes {padding:24px 0 0;border:0;border-top:1px solid var(--hair)}
+  .folder-content:has(.saved-list):not(:has(.mix-row)) .kept-palettes {order:-1;border:0;padding:0}
+  .mix-bar .palette-strip {height:60px}
+  .mix-row {gap:9px}
+  .mix-row [data-hex] {gap:6px}
+  .mix-source {min-width:80px;font-size:14px}
+  .mix-save .save-combination {padding-inline:14px}
+}
+@media(max-width:560px) {
+  #main.palettes {padding-top:9px}
+  #main .workNav .sectionLink {font-size:clamp(13px,3.9vw,16px)}
+  #main .notebook {margin:6px 0 10px}
+  .palette-folder {font-size:14px;padding-top:4px}
+  .mix-title,.saved-heading {margin-bottom:12px}
+  .mix-row {padding:11px 0;display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+  .mix-row [data-hex] {grid-column:1;justify-content:start}
+  .mix-source {grid-row:2;grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 9px}
+  .mix-source small {margin:0}
+  .mix-row [data-action=remove] {grid-column:3;grid-row:1}
+  .mix-row output {grid-column:2;grid-row:1}
+  .mix-row label {grid-row:3;grid-column:1}
+  .mix-steps {grid-row:3;grid-column:2/-1}
+  .mix-preview .pick-more {font-size:14px;padding:0 4px;gap:3px}
+  .mix-save label {gap:8px}
+  .saved-actions,.draft-actions {gap:12px}
+  .ratio-option {font-size:12px}
+  .palette-folder h2 small,.saved-title small {font-size:13px;margin-left:7px}
 }

@@ -359,7 +359,7 @@
       ${available ? `<section role="tabpanel" id="itemPanel-colors" aria-labelledby="itemTab-colors">
         <div class="color-views" role="group" aria-label="配色方式">
           <button type="button" data-colors="raw">原图五色</button>
-          <button type="button" data-colors="schemes">配色方案</button>
+          <button type="button" data-colors="schemes">配色方案 <span>8 套</span></button>
         </div>
         ${window.MuseumPalette.panel(photo)}
         ${palette.length ? `<details class="curated-swatches"><summary>馆内色签 · 人工选区</summary><div class="swatches">${palette.map((color, index) =>
@@ -395,6 +395,7 @@
       }
       for (const b of choices) b.setAttribute("aria-pressed", colorView === b.dataset.colors);
       if (!update) return;
+      window.MuseumPalette.sync();
       const args = new URLSearchParams(location.hash.split("?")[1]);
       args.set("tab", section);
       if (choices.length) args.set("colors", colorView);
@@ -457,7 +458,7 @@
       result.hidden = false;
       result.innerHTML = `<span>手取色</span><b style="background:${lastPick.hex}" aria-hidden="true"></b>
         <input aria-label="取色结果" readonly value="${lastPick.hex}" size="7">
-        <button type="button">复制 HEX</button><button type="button" data-mix-pick>＋ 加入拼色</button>`;
+        <button type="button">复制 HEX</button><button type="button" data-mix-pick>＋ 加入调色板</button>`;
       result.querySelector("[data-mix-pick]").addEventListener("click", () => {
         window.MuseumPaletteFolder.add({
           mode: "manual", weight: 10, photoKey: photo.key, hex: lastPick.hex,

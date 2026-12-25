@@ -4,6 +4,15 @@
   const lib = window.MuseumInspiration;
   const styles = Object.keys(lib.modes);
   const roles = ["主色", "辅色", "点缀"];
+  const labels = {...lib.modes, native:"原色", wing:"主辅互换", spot:"点缀为主"};
+  const schemeOptions = key => styles.map(style => {
+    const option = lib.palette(key, style);
+    const title = (option.original ? "取自原图" : "衍生配色") + " · " + option.title;
+    return `<button type="button" data-mode="${style}" title="${folder.esc(title)}"
+      aria-label="切换到${labels[style]}，${folder.esc(title)}">
+      ${folder.strip(option.colors)}<span>${labels[style]}</span>
+    </button>`;
+  }).join("");
   const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const bookmark = icon("M5 3h14v18l-7-5-7 5Z");
   const duplicate = icon("M9 8h11v13H9zM6 16H4V3h11v2");
@@ -35,22 +44,23 @@
       <div class="journal-palette-heading"><h2 id="palette-title">配色方案</h2>
         ${studyHref ? `<a href="${studyHref}&amp;tab=colors">近观取色 ${icon("m9 5 7 7-7 7")}</a>` : ""}
       </div>
-      <div class="paired-palettes"></div>
-      <div class="try-bar">
-        <button type="button" data-try aria-haspopup="dialog">${icon("M3 3h18v18H3zM3 16l6-6 4 4 3-3 5 5M16 7h.1")}作品试色</button>
-        <button type="button" data-loom-here aria-haspopup="dialog">制纹样</button>
-        <button type="button" data-akin>找相似</button>
-        <button type="button" data-share>分享配色</button>
-      </div>
+      <div class="scheme-options" role="group" aria-label="切换配色方案">${schemeOptions(photo.key)}</div>
       <div class="palette-details"><p class="palette-origin" aria-live="polite"></p>
       <div class="palette-scheme"></div>
       <div class="palette-actions">
         <button type="button" class="palette-save"></button>
-        <button type="button" class="palette-copy">复制配色</button>
+        <button type="button" class="palette-copy">复制色值</button>
+        <button type="button" data-try aria-haspopup="dialog">试色</button>
+        <button type="button" data-tools aria-expanded="false" aria-controls="schemeTools">更多 ${icon("m6 9 6 6 6-6")}</button>
+      </div>
+      <div id="schemeTools" class="try-bar" hidden>
+        <button type="button" data-loom-here aria-haspopup="dialog">制作纹样</button>
+        <button type="button" data-akin>找相似配色</button>
+        <button type="button" data-share>复制分享链接</button>
       </div>
       <div class="palette-more">
-        <button type="button" data-folder>查看我的配色 ${icon("m9 5 7 7-7 7")}</button>
-        <span>＋ 加入自由拼色</span>
+        <button type="button" data-folder></button>
+        <button type="button" data-add-set></button>
       </div>
       </div>
     </section>`;
@@ -60,39 +70,37 @@
     if (!current) return;
     const {panel, colors, samples} = current;
     const saved = folder.contains(colors);
-    panel.querySelector("[data-save-raw]").textContent = folder.contains(samples) ? "五色已收藏" : "收藏五色";
-    panel.querySelector(".palette-save").innerHTML = saved ? check + "已收藏整套" : bookmark + "收藏整套";
+    const raw = panel.closest(".study")?.dataset.colorView === "raw";
+    const selection = raw ? samples : colors;
+    const picked = folder.selected();
+    const included = selection.every(folder.inMix);
+    const desk = panel.querySelector("[data-folder]");
+    desk.innerHTML = (picked.length ? folder.strip(picked) + `调色板 · ${picked.length} 色` : "我的配色") +
+      icon("m9 5 7 7-7 7");
+    const bulk = panel.querySelector("[data-add-set]");
+    bulk.innerHTML = included ? check + "已加入，去调整" : add + (raw ? "五色加入调色板" : "整套加入调色板");
+    bulk.title = included ? "打开调色板" : "保留已选颜色，加入这" + selection.length + "色并打开调色板";
+    panel.querySelector("[data-save-raw]").textContent = folder.contains(samples) ? "查看已收藏" : "收藏五色";
+    panel.querySelector(".palette-save").innerHTML = saved ? check + "查看已收藏" : bookmark + "收藏整套";
     for (const button of panel.querySelectorAll(".palette-row [data-add], .journal-swatches [data-extra]")) {
       const color = button.hasAttribute("data-add") ? colors[button.dataset.add] : samples[button.dataset.extra];
       const included = folder.inMix(color);
-      button.innerHTML = included ? check : add;
-      button.title = included ? `${color.hex} 已加入，查看我的配色` : `将 ${color.hex} 加入自由拼色`;
+      button.innerHTML = included ? check + "已选" : add + "选色";
+      button.setAttribute("aria-pressed", included);
+      button.title = included ? `从调色板移除 ${color.hex}` : `将 ${color.hex} 加入调色板`;
       button.setAttribute("aria-label", button.title);
     }
   }
   document.addEventListener("palettechange", sync);
 
   function draw() {
-    const {panel, photo, choices} = current;
+    const {panel, photo} = current;
     const entry = lib.palette(photo.key, mode);
     const colors = current.colors = entry.colors;
-    choices[entry.original ? 0 : 1] = mode;
-    panel.querySelector(".paired-palettes").innerHTML = choices.map((version,i) => {
-      const opt = lib.describe(lib.palette(photo.key,version));
-      const label = i ? "艺术衍生" : "原色搭配";
-      const options = (i ? lib.art : lib.real).map(m => {
-        const p = lib.palette(photo.key,m);
-        return `<option value="${m}" ${m === version ? "selected" : ""}>${p.title}${p.title === lib.modes[m] ? "" : " · " + lib.modes[m]}</option>`;
-      });
-      return `<div class="plate-choice">
-        <button type="button" data-mode="${version}" aria-pressed="${version === mode}" aria-label="选用${label} ${opt.title}">
-          <span>${label}<b>${version === mode ? "✓" : ""}</b></span>
-          ${folder.strip(opt.colors)}
-        </button>
-        <select aria-label="切换${label}" data-treatment="${i}">${options.join("")}</select>
-      </div>`;
-    }).join("");
-    current.caption = entry.original ? "取自原图 · 百分比为建议用量" : "艺术衍生 · 选择颜色查看来源";
+    for (const b of panel.querySelectorAll("[data-mode]")) {
+      b.setAttribute("aria-pressed", b.dataset.mode === mode);
+    }
+    current.caption = (entry.original ? "取自原图" : "衍生配色") + " · " + entry.title;
     panel.querySelector(".palette-origin").textContent = current.caption;
     panel.querySelector(".palette-scheme").innerHTML = `<div class="palette-strip">${colors.map(({hex, weight}, i) =>
       `<button type="button" data-point="${i}" style="background:${hex};flex:${weight}" aria-label="查看${roles[i]}来源"></button>`).join("")}</div>
@@ -162,7 +170,7 @@
     mode = styles.includes(sourceMode) ? sourceMode : "native";
     const data = window.FIELD_SWATCHES[photo.key];
     const samples = data.points.map(([hex, x, y]) => ({hex, x, y, mode: "native", photoKey: photo.key, weight: 20}));
-    current = {photo, panel, samples, route, reset, choices:["native","mist"]};
+    current = {photo, panel, samples, route, reset};
     draw();
     const overlay = document.createElement("span");
     overlay.className = "sample-overlay";
@@ -234,21 +242,22 @@
       journalLinks(panel,dest);
     }
 
-    const change = event => {
-      const selector = event.target.closest("[data-treatment]");
-      if (!selector) return;
-      mode = selector.value;
-      draw();
-      mark();
-      syncLink(mode);
-      panel.querySelector('[data-treatment="'+selector.dataset.treatment+'"]').focus({preventScroll:true});
-    };
     const click = event => {
       const button = event.target.closest("button");
       if (!button?.closest(".palette-panel")) return;
       const {colors} = current;
       const {mode: style, point, copy, add, sample, extra} = button.dataset;
       const name = folder.info(photo.key).name;
+      if (button.hasAttribute("data-tools")) {
+        const tools = panel.querySelector("#schemeTools");
+        tools.hidden = !tools.hidden;
+        button.setAttribute("aria-expanded", !tools.hidden);
+        return;
+      }
+      if (button.hasAttribute("data-add-set")) {
+        const raw = panel.closest(".study")?.dataset.colorView === "raw";
+        return folder.addSet(raw ? samples : colors);
+      }
       if (button.hasAttribute("data-save-raw")) return folder.save(samples, name + " · 原图五色");
       if (button.hasAttribute("data-copy-raw")) return folder.copySet(samples);
       if (button.hasAttribute("data-try-raw")) return window.MuseumStudio.custom({colors:samples, name});
@@ -265,12 +274,12 @@
         mark(index);
         syncLink(mode,colors[index]);
       } else if (copy !== undefined) folder.copy(colors[copy].hex);
-      else if (add !== undefined) folder.add(colors[add]);
+      else if (add !== undefined) folder.toggle(colors[add]);
       else if (sample !== undefined) {
         mark(Number(sample),true);
         syncLink(mode, samples[sample]);
         folder.copy(samples[sample].hex);
-      } else if (extra !== undefined) folder.add(samples[extra]);
+      } else if (extra !== undefined) folder.toggle(samples[extra]);
       else if (button.hasAttribute("data-loom-here")) window.MuseumLoom.open({key:photo.key,colors});
       else if (button.hasAttribute("data-try")) window.MuseumStudio.open(photo.key,mode);
       else if (button.hasAttribute("data-akin")) window.MuseumFinder.similar(lib.palette(photo.key,mode));
@@ -283,7 +292,6 @@
       else if (button.matches(".palette-copy")) folder.copySet(colors);
       else if (button.matches("[data-folder]")) folder.open();
     };
-    panel.addEventListener("change", change);
     panel.addEventListener("click", click);
     if (params.has("print")) setTimeout(() => {
       if (current?.panel === panel) window.MuseumStudio.restore(params);
@@ -294,7 +302,6 @@
         details.classList.remove("palette-panel");
         mainPanel.append(details);
       }
-      panel.removeEventListener("change", change);
       panel.removeEventListener("click", click);
       observer.disconnect();
       image.removeEventListener("load", fit);
@@ -303,6 +310,6 @@
     };
   }
   window.MuseumPalette = Object.freeze({mount, preview, panel, manual,
-    study: () => current?.route.mode==="study" ? {key:current.photo.key,colors:current.colors,mode} : null
+    sync, study: () => current?.route.mode==="study" ? {key:current.photo.key,colors:current.colors,mode} : null
   });
 })();

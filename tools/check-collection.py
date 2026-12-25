@@ -107,9 +107,12 @@ def exercise(browser, base, width, out):
         snap("studio")
         act(".print-studio [data-dismiss]")
         act("[data-colors=schemes]")
+        assert p.locator(".scheme-options [data-mode]:visible").count() == 8
         act("[data-mode=mist]")
         act('.palette-row [data-point="2"]')
         assert "加色" in p.inner_text(".palette-origin") and p.locator(".sample-overlay").is_hidden()
+        assert p.locator("[data-loom-here]").is_hidden()
+        act("[data-tools]")
         act("[data-loom-here]")
         p.wait_for_selector(".loom[open] .loom-canvas img")
         snap("workshop")
@@ -398,6 +401,85 @@ def exercise(browser, base, width, out):
         act('[data-act=stepRead][data-id="1"]')
         assert p.locator(".study .palette-scheme").is_visible() and "palette=mist" in p.url
         print("PASS category + search, tab routing, drafts, note origin and photo isolation",width,flush=True)
+
+        # Reopen the original folder schema with one manually collected swatch.
+        js("""key => {
+          const blue = MuseumInspiration.palette(holding('morpho').photos[0].key,'mist').colors[1];
+          localStorage.setItem(key, JSON.stringify({mix:[blue],saved:[],name:""}));
+        }""", folder)
+        p.reload()
+        p.wait_for_function("MuseumPaletteFolder.snapshot().mix.length === 1")
+        view("#palettes", ".mix-row")
+        assert p.locator(".mix-row code").inner_text() == "#22437A"
+        assert p.locator(".mix-row i").bounding_box()["height"] > 18
+        assert not p.locator(".mix-row :is(input,output), .mix-steps, .mix-tools").count()
+        assert not p.locator(".ratio-option").count()
+        snap("one-color")
+        act(".pick-more")
+        p.wait_for_selector(".color-finder[open] .finder-samples")
+        assert p.inner_text("#finder-title") == "选颜色"
+        act('.finder-samples [aria-pressed=false]')
+        assert js("MuseumPaletteFolder.snapshot().mix.length") == 2
+        act(".color-finder [data-folder]")
+        p.wait_for_selector(".color-finder", state="hidden")
+        assert not p.locator(".mix-row input:visible").count()
+        act("[data-edit]")
+        p.locator(".mix-row input").first.fill("25")
+        p.locator(".mix-row input").last.fill("75")
+        assert p.locator(".mix-row output").all_text_contents() == ["25%", "75%"]
+        act('.mix-row [data-action="down"]')
+        assert p.locator(".mix-row output").all_text_contents() == ["75%", "25%"]
+        act("[data-edit]")
+        p.fill(".mix-save input", "闪蝶蓝")
+        act(".save-combination")
+        p.wait_for_selector(".saved-set")
+        assert "闪蝶蓝" in p.inner_text(".saved-title")
+        act(".mix-tools [data-clear]")
+        assert not p.locator(".mix-row").count()
+        assert p.locator(".saved-set").count() == 1
+        act(".folder-status button")
+        assert p.locator(".mix-row").count() == 2
+        act(".mix-tools [data-clear]")
+        act('.saved-set [data-action=load]')
+        assert p.locator(".mix-row").count() == 2
+        snap("saved-colors")
+        view("#study?id=si1154106&photo=1&hall=cabinet&type=矿物&tab=colors&colors=schemes",
+             ".scheme-options [data-mode]")
+        p.wait_for_function("document.querySelector('.sample img')?.naturalWidth>0")
+        assert p.locator(".scheme-options [data-mode]:visible").count() == 8
+        assert not p.locator(".scheme-options select").count()
+        snap("azurite")
+        for mode in js("Object.keys(MuseumInspiration.modes)"):
+            act(f".scheme-options [data-mode={mode}]")
+            assert p.locator(".scheme-options [aria-pressed=true]").get_attribute("data-mode") == mode
+            assert p.locator(".palette-row code").all_text_contents() == js(
+                "mode=>MuseumInspiration.palette(MuseumPalette.study().key,mode).colors.map(c=>c.hex)", mode
+            )
+            assert ("palette=" + mode) in p.url
+        act('[data-add="0"]')
+        assert js("MuseumPaletteFolder.snapshot().mix.length") == 3
+        act('[data-add="0"]')
+        assert js("MuseumPaletteFolder.snapshot().mix.length") == 2
+        act("[data-add-set]")
+        p.wait_for_selector(".mix-row")
+        assert p.locator(".mix-row").count() == 5
+        assert p.locator(".saved-set").count() == 1
+        act(".folder-status button")
+        assert p.locator(".mix-row").count() == 2
+        act(".back-wall")
+        p.wait_for_selector('.scheme-options [data-mode=vintage][aria-pressed=true]')
+        assert "palette=vintage" in p.url and js("category") == "矿物"
+        act('[data-colors="raw"]')
+        act("[data-add-set]")
+        assert p.locator(".mix-row").count() == 7
+        act(".back-wall")
+        p.wait_for_selector(".all-samples [data-save-raw]")
+        act("[data-add-set]")
+        assert p.locator(".mix-row").count() == 7
+        p.reload()
+        p.wait_for_selector(".saved-set")
+        assert p.locator(".mix-row").count() == 7
+        print("PASS eight scheme buttons, single swatch, editor, saved sets, bulk add and undo",width,flush=True)
         assert not errors, errors
         print(
             "PASS both halls, unified details, merged bookmarks, palette sources and legacy routes",

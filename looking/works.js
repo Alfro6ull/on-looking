@@ -66,7 +66,7 @@ function libraryNav(tab) {
     ['records', '观察笔记', allNotes().length],
     ...(hasArchive() ? [['works', '旧作品', listedWorks().length]] : []),
   ];
-  return `${returnToWall()}<div class="notebook"><h1>我的收藏</h1><div class="inline">${btn('backup', '导出 JSON', 'save', '', 'plain')}</div></div><div class="workNav">${rows.map(([k, n, total]) => btn('go', n + `<span class="itemCount">${total || ''}</span>`, '', k, 'sectionLink', k === tab ? 'aria-current="page"' : '')).join('')}</div>`;
+  return `${returnToWall()}<div class="notebook"><h1>我的收藏</h1><div class="inline">${btn('backup', '备份收藏', 'save', '', 'plain', 'title="下载全部收藏和笔记的 JSON 备份"')}</div></div><div class="workNav">${rows.map(([k, n, total]) => btn('go', n + `<span class="itemCount">${total || ''}</span>`, '', k, 'sectionLink', k === tab ? 'aria-current="page"' : '')).join('')}</div>`;
 }
 function openWork(id) {
   const doc = saved.works[id];
