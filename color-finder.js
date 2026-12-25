@@ -4,7 +4,7 @@
   const lib = window.MuseumInspiration;
   const folder = window.MuseumPaletteFolder;
   const {esc} = folder;
-  const groups = {place:"自然意境", mood:"情绪与气质", style:"艺术与设计风格", tone:"色彩特征", hue:"配色用色"};
+  const groups = {place:"自然意境", mood:"情绪与气质", tone:"色彩特征", hue:"配色用色"};
   const filters = Object.fromEntries(Object.keys(groups).map(key => [key,new Set()]));
   const wingGroups = window.MuseumColorDirectory.groups;
   const {records, categories} = window.MuseumCollection;
@@ -23,8 +23,8 @@
     for (const [i,record] of records.entries()) {
       for (const photo of record.photos) {
         if (!photo.hasImage || !window.FIELD_SWATCHES[photo.key]) continue;
-        const featured = ["native","mist","atelier","neon","wing","vintage"][i%6];
-        for (const mode of Object.keys(lib.modes)) {
+        const featured = "native";
+        for (const mode of lib.options(photo.key)) {
           const p = lib.describe(lib.palette(photo.key,mode));
           rows.push({p,record,photo,wings:(window.MuseumImageColors || window.VERIFIED_WING_COLORS)[photo.key] || [],
             rank:i * 2 + (mode === featured ? 0 : 1)});
@@ -38,7 +38,7 @@
     <header class="folio-bar">
       <h2 id="finder-title">找配色</h2>
       <button data-random class="folio-primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3c5 0 6 14 12 14h3m-4-4 4 4-4 4M3 19h3c2 0 3-2 4-4m4-7c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg>随机一套</button>
-      <button data-folder>打开调色板</button>
+      <button data-folder>搭配颜色</button>
       <button class="folio-close" data-close aria-label="关闭找配色" autofocus>×</button>
     </header>
     <div class="finder-body">
@@ -46,6 +46,7 @@
         <div class="finder-tabs">
           ${button("tab","moods","按灵感找")}${button("tab","wings","按原色找")}
         </div>
+        <div class="applied-filters" hidden></div>
         <input class="finder-search" type="search" maxlength="150" autocomplete="off" aria-label="搜索配色来源" placeholder="搜索藏品、作者或馆藏号">
         <fieldset><legend>藏品类别</legend><div>
           ${categories.map(cat => button("subject",cat,cat)).join("")}
@@ -129,6 +130,9 @@
     for (const [attr,value] of Object.entries({tab,source,subject})) {
       archive.querySelectorAll(".finder-filters [data-"+attr+"], .source-switch [data-"+attr+"]").forEach(b => b.setAttribute("aria-pressed",b.dataset[attr]===value));
     }
+    const inside = q(".applied-filters");
+    inside.innerHTML = (source==="all"?"":`<button data-source="all">${source==="real"?"原图取色":"艺术衍生"} ×</button>`) + tags.join("");
+    inside.hidden = !inside.childElementCount;
     q(".selection-line").innerHTML = tags.join("");
     q(".selection-line").hidden = !tags.length;
     q("[data-toggle]").textContent = tags.length ? "筛选 "+tags.length : "筛选";
@@ -142,7 +146,7 @@
     if (missing?.length) return "未满足 · "+missing.join("、");
     const matches = matchesFor(p);
     const tags = new Set(matches);
-    for (const tag of [p.tags.place[0],p.tags.style[0],p.tags.mood[0]]) {
+    for (const tag of [p.tags.place[0],p.tags.mood[0]]) {
       if (tags.size >= 2) break;
       if (tag !== title) tags.add(tag);
     }
@@ -162,11 +166,11 @@
     const info = folder.info(photo.key);
     const hue = p.colors;
     const name = info.name + (info.view ? " · "+info.view : "");
-    const title = p.title;
-    const badge = p.source + " · " + lib.modes[p.mode];
+    const title = name;
+    const badge = p.original ? lib.names[p.mode] : p.source + " · " + lib.names[p.mode];
     const more = entries.map((entry,k) => {
       const other = folder.info(entry.photo.key);
-      return `<option value="${k}" ${p===entry.p ? "selected" : ""}>${other.view ? esc(other.view)+" · " : ""}${esc(entry.p.title)} · ${lib.modes[entry.p.mode]}</option>`;
+      return `<option value="${k}" ${p===entry.p ? "selected" : ""}>${other.view ? esc(other.view)+" · " : ""}${esc(entry.p.title)} · ${lib.names[entry.p.mode]}</option>`;
     });
     return `<li data-rank="${i}">
       <a class="folio-open" href="${resultLink(row.active)}" aria-label="查看${esc(name)} ${esc(p.title)}配色">
@@ -174,7 +178,7 @@
           <img alt="" loading="lazy" src="${esc(photo.wallSrc || photo.src)}">
         </div>
         <div class="folio-name"><strong>${esc(title)}</strong><span>${esc(badge)}</span></div>
-        <small>${esc(name)}</small>
+        <small>${esc(p.title)}</small>
       </a>
       <div class="finder-samples">${hue.map((c,j)=>`<button data-swatch="${j}" style="background:${c.hex};color:${window.MuseumColors.ink(c.hex) }"></button>`).join("")}</div>
       <div class="folio-meta">${cardTags(p,title,missing)}</div>
@@ -185,14 +189,20 @@
     </li>`;
   }
   function syncSwatches() {
-    const count = folder.selected().length;
-    q("[data-folder]").textContent = picking ? `完成选色 · ${count} 色` : count ? `调色板 · ${count} 色` : "打开调色板";
+    const picked = folder.selected();
+    const count = picked.length;
+    const action = q("[data-folder]");
+    const text = picking ? `完成选色 · ${count} 色` : count===2 ? "去借第三色 →" : count ? `搭配 ${count} 色 →` : "搭配颜色";
+    action.innerHTML = (count ? `<span class="chosen-dots" aria-hidden="true">${picked.slice(0,3).map(c=>`<i style="background:${c.hex}"></i>`).join("")}</span>` : "") + text;
+    action.classList.toggle("folio-primary",picking||count>0);
+    q("[data-random]").classList.toggle("folio-primary",!count&&!picking);
+    action.setAttribute("aria-label",text);
     list.querySelectorAll("[data-swatch]").forEach(b => {
       const color = cards[b.closest("li").dataset.rank].active.p.colors[b.dataset.swatch];
       const selected = folder.inMix(color);
       b.setAttribute("aria-pressed", selected);
       b.textContent = selected ? "✓" : "+";
-      b.title = color.hex + (selected ? " 移出调色板" : " 加入调色板");
+      b.title = color.hex + (selected ? " 取消选择" : " 选取颜色");
       b.setAttribute("aria-label", b.title);
     });
   }
@@ -371,7 +381,7 @@
     const b = e.target.closest("button");
     if (!b) return;
     const d = b.dataset;
-    if ("folder" in d) return picking ? archive.close() : folder.open();
+    if ("folder" in d) return picking && view==="palettes" ? archive.close() : folder.open();
     if ("tab" in d) {tab=d.tab;selectFilters();return;}
     if ("toggle" in d || "done" in d) return setFilterOpen("toggle" in d);
     if ("more" in d) {

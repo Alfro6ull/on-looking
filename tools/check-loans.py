@@ -1,0 +1,234 @@
+"""Run the borrowing and draft workflows against a local build in a fresh context."""
+
+import argparse
+import os
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+def exercise(browser, args):
+    narrow = args.width < 700
+    context = browser.new_context(
+        viewport={"width": args.width, "height": 710 if narrow else 940},
+        locale="zh-CN",
+        is_mobile=narrow,
+        has_touch=narrow,
+        reduced_motion="reduce",
+    )
+    p = context.new_page()
+    p.set_default_timeout(5500)
+    problems = []
+    p.on("pageerror", lambda error: problems.append(str(error)))
+    p.on(
+        "console",
+        lambda msg: (
+            problems.append(msg.text) if msg.type in ("error", "warning") else None
+        ),
+    )
+    p.on(
+        "response", lambda res: problems.append(res.url) if res.status >= 400 else None
+    )
+
+    def selected():
+        return p.evaluate("MuseumPaletteFolder.selected()")
+
+    def click(selector):
+        p.locator(selector).first.click()
+
+    def capture(name):
+        assert not problems, problems
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), name
+        assert (
+            not p.locator("dialog[open]").count()
+            or p.locator("dialog[open]").last.is_visible()
+        )
+        if args.out:
+            p.mouse.move(0, 0)
+            p.wait_for_timeout(180)
+            p.screenshot(path=args.out / f"{args.width}-{name}.png")
+
+    def visit(page):
+        p.goto(args.base.rstrip("/") + "/#" + page)
+        p.wait_for_function(
+            "!!document.querySelector('#main:not([hidden]) h1, #museum:not([hidden]) h1')"
+        )
+        assert "观物" in p.title() and p.url.endswith("#" + page)
+
+    try:
+        visit("palettes")
+        capture("empty")
+        click("[data-starter]")
+        assert [c["hex"] for c in selected()] == ["#213E5D", "#3E7599"]
+        p.wait_for_function(
+            "[...document.querySelectorAll('.loan-photo img')].every(i=>i.naturalWidth)"
+        )
+        # Markers must refer to actual approved images and stay inside their fitted rectangles.
+        assert p.evaluate("""() => [...document.querySelectorAll('.loan-photo')].every(a=>{
+          const image=a.querySelector('img').getBoundingClientRect();
+          const pin=a.querySelector('i').getBoundingClientRect();
+          const link=new URLSearchParams(a.hash.split('?')[1]);
+          const photo=MuseumCollection.byId.get(link.get('id')).photos[Number(link.get('photo'))-1];
+          const [x,y]=link.get('point').split(',').map(Number);
+          return Math.abs(image.left+(x+.5)*image.width/photo.displayWidth-pin.x-pin.width/2)<1 &&
+                 Math.abs(image.top+(y+.5)*image.height/photo.displayHeight-pin.y-pin.height/2)<1;
+        })""")
+        assert p.evaluate("""() => {
+          const mix=MuseumPaletteFolder.selected(), refs=MuseumLoans.recommend(mix,mix);
+          return refs.length>=3 && refs.every(r=>r.tier===0 && r.matched.length===2 &&
+            new Set([r.candidate,...r.matched].map(c=>c.hex)).size===3 &&
+            r.matched.every(c=>c.photoKey===r.candidate.photoKey && c.mode===r.candidate.mode) &&
+            [r.candidate,...r.matched].every(MuseumMaterials.legalColor) &&
+            r.candidate.photoKey!==mix[0].photoKey);
+        }""")
+        capture("two")
+        refs = selected()
+        item = p.locator(".loans li").filter(has_text="蓝色水烟壶座")
+        assert item.count() == 1
+        before = item.locator(".trial-colors i").evaluate_all(
+            "es=>es.map(e=>[e.style.background,e.style.flexGrow])"
+        )
+        item.locator("button").click()
+        assert selected()[:2] == refs
+        assert selected()[2]["hex"] == "#DBC078" and selected()[2]["borrowed"]
+        assert (
+            p.locator(".mix-bar .palette-strip span").evaluate_all(
+                "es=>es.map(e=>[e.style.background,e.style.flexGrow])"
+            )
+            == before
+        )
+        assert p.locator(".pct").all_text_contents() == ["55%", "30%", "15%"]
+        click(".mix-row:nth-child(3) a")
+        p.wait_for_selector(".photo-locator")
+        assert "#DBC078" in p.locator(".palette-origin").inner_text()
+        capture("trace")
+        click("[data-act=returnToList]")
+        click("[data-name]")
+        capture("naming")
+        p.locator(".mix-save input").fill("青浪与金釉")
+        click(".save-combination")
+        saved = selected()
+        click("[data-name]")
+        p.reload()
+        p.wait_for_selector(".saved-set")
+        assert "青浪与金釉" in p.locator(".saved-title").inner_text()
+        capture("saved")
+        click("[data-action=load]")
+        assert selected() == saved
+        click("[data-action=choose]")
+        click("[data-ref='2']")
+        click("[data-action=choose]")
+        click("[data-borrow]")
+        draft = selected()
+        assert len(draft) == 4 and draft[:2] == saved[1:] and draft[3] == saved[0]
+        assert len(p.locator(".pct").all_text_contents()) == 4
+        capture("four")
+        anchors = p.locator(".basis-chip").all_text_contents()
+        click(".loan-photo")
+        p.wait_for_selector(".photo-locator")
+        click("[data-act=returnToList]")
+        p.wait_for_selector(".mix-editor")
+        assert p.locator(".basis-chip").all_text_contents() == anchors
+        p.select_option("[data-output-scope]", "three")
+        assert p.locator(".mix-bar .palette-strip span").count() == 3
+        click("[data-copy-mix]")
+        if args.engine == "chromium":
+            context.grant_permissions(["clipboard-read", "clipboard-write"])
+            assert p.evaluate("navigator.clipboard.readText()") == " ".join(
+                c["hex"] for c in draft[:3]
+            )
+        click("[data-name]")
+        p.locator(".mix-save input").fill("只存三色")
+        click(".save-combination")
+        assert p.evaluate("MuseumPaletteFolder.snapshot().saved[0].colors") == draft[:3]
+        click(".site-tools [data-id=favorites]")
+        click("[data-action=load]")
+        assert p.locator(".confirm-load").is_visible()
+        click("[data-action=cancel-load]")
+        assert selected() == draft
+        click("[data-action=load]")
+        click("[data-replace=save]")
+        assert selected() == draft[:3]
+        p.reload()
+        p.wait_for_selector(".mix-row")
+        assert p.evaluate("MuseumPaletteFolder.snapshot().saved[0].colors") == draft
+        assert p.locator(".mix-row").count() == 3
+        print(
+            "PASS ratios, real source, previews, multi-colour drafts, save, reload and protect",
+            flush=True,
+        )
+        click(".mix-editor [data-clear]")
+        click(".site-tools .find-colors")
+        click(".finder-samples [data-swatch='1']")
+        click(".finder-samples [data-swatch='2']")
+        assert "借第三色" in p.inner_text(".folio-bar:visible [data-folder]")
+        capture("finder")
+        click(".color-finder [data-folder]")
+        p.wait_for_selector(".loans li")
+        click(".mix-editor [data-clear]")
+        visit("study?id=cma165186&tab=colors")
+        click("[data-extra='0']")
+        click("[data-extra='1']")
+        assert "借第三色" in p.inner_text(".palette-more [data-folder]")
+        click(".palette-more [data-folder]")
+        assert p.locator(".mix-row").count() == 2
+        click(".mix-editor [data-clear]")
+        visit("study?id=cma165186&tab=colors")
+        click(".palette-more [data-folder]")
+        assert p.evaluate(
+            "MuseumPaletteFolder.selected().every(c=>c.photoKey===MuseumCollection.byId.get('cma165186').photos[0].key)"
+        )
+        click(".mix-editor [data-clear]")
+        click("[data-starter]")
+        click(".work-actions [data-action=try]")
+        click("[data-to-loom]")
+        assert p.locator(".loom-inks input").evaluate_all(
+            "es=>es.map(e=>e.value.toUpperCase())"
+        ) == ["#213E5D", "#3E7599", "#3E7599"]
+        click(".loom-work [data-do=save]")
+        p.locator(".loom-panel [name=title]").fill("浪")
+        click(".loom-panel button[value=new]")
+        click(".loom-work [data-do=close]")
+        click(".print-studio [data-dismiss]")
+        click(".site-tools [data-id=favorites]")
+        p.reload()
+        p.wait_for_selector("#savedPatterns button")
+        assert "浪" in p.inner_text("#savedPatterns")
+        click("#savedPatterns button")
+        assert p.locator(".loom-work").is_visible()
+        click(".loom-work [data-do=close]")
+        capture("recover")
+        assert not problems, problems
+        print(
+            "PASS find, detail, handoff, two-colour pattern, saved work",
+            args.width,
+            args.engine,
+            flush=True,
+        )
+    except Exception:
+        print(p.url, problems, flush=True)
+        if args.out:
+            p.screenshot(path=args.out / f"{args.width}-fail.png")
+        raise
+    finally:
+        context.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base", default="http://127.0.0.1:8000/")
+    parser.add_argument("--width", type=int, default=1440)
+    parser.add_argument("--engine", choices=["chromium", "webkit"], default="chromium")
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
+    if args.out:
+        args.out.mkdir(exist_ok=True, parents=True)
+    with sync_playwright() as pw:
+        opts = {}
+        if args.engine == "webkit" and os.getenv("WEBKIT_BIN"):
+            opts["executable_path"] = os.getenv("WEBKIT_BIN")
+        browser = getattr(pw, args.engine).launch(**opts)
+        try:
+            exercise(browser, args)
+        finally:
+            browser.close()

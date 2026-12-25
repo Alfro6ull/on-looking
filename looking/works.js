@@ -195,7 +195,8 @@ Object.assign(actions, {
   backup: () => jsonFile({
     notes: saved.notes,
     favorites: Object.fromEntries(favoriteKeys().map(k => [k, saved.favorites[k] || 1])),
-    palettes: window.MuseumPaletteFolder.snapshot()
+    palettes: window.MuseumPaletteFolder.snapshot(),
+    patterns: window.MuseumLoom.saved()
   }, '观物-我的收藏'),
   retryExport: () => {
     popup.close();

@@ -207,6 +207,9 @@ function syncBrowse() {
   $('.museum-brand').href = browseLink();
 }
 function emptyResults() {
+  const total = query.trim() && category !== '全部' && matches(query, '全部').length;
+  if (total) return `<div class="emptySearch"><h2>“${esc(query)}”在${esc(category)}中没有结果</h2>
+    ${btn('searchEverywhere', '在全部藏品中查看 ' + total + ' 件', 'right', '', 'plain')}</div>`;
   return `<div class="emptySearch"><h2>没有符合条件的藏品</h2>${btn('resetFilters', '清空筛选', 'left', '', 'plain')}</div>`;
 }
 function showCatalog() {
@@ -279,7 +282,7 @@ function returnToWall() {
   return `<a class="back-wall" href="${esc(browseLink())}">${icon('left')}返回藏品</a>`;
 }
 function showPalettes() {
-  document.title = '调色板 · 观物';
+  document.title = '搭配颜色 · 观物';
   main.innerHTML = returnToWall();
   window.MuseumPaletteFolder.mount(main, 'editor');
 }
@@ -287,8 +290,9 @@ function showFavorites() {
   const items = favoriteKeys(), notes = allNotes();
   document.title = '我的收藏 · 观物';
   main.innerHTML = `${returnToWall()}
-    <header class="shelf-title"><h1>我的收藏</h1></header>
+    <header class="shelf-title"><h1>我的收藏</h1><button class="plain" data-act="visit" data-id="palettes">搭配颜色 →</button></header>
     <div id="savedPalettes"></div>
+    <div id="savedPatterns"></div>
     <div class="saved-library">
     ${items.length ? `<section class="shelf" aria-labelledby="savedItems">
       <h2 id="savedItems">藏品书签<small>${items.length} 件</small></h2>
@@ -307,6 +311,7 @@ function showFavorites() {
       ${btn('go', '浏览藏品', 'right', 'catalog', 'action')}
     </div>
     <footer class="shelf-footer">仅保存在当前浏览器${btn('backup', '下载备份', 'save', '', 'plain', 'title="下载收藏与笔记的 JSON 文件"')}</footer>`;
+  window.MuseumLoom.renderShelf($('#savedPatterns'));
   window.MuseumPaletteFolder.mount($('#savedPalettes'), 'saved');
   renderNotes();
 }
@@ -325,6 +330,7 @@ function openReading(k, options) {
   showPage('entry', true, options);
 }
 Object.assign(actions, {
+  searchEverywhere: () => { category='全部'; searchCollection(query); },
   visit: target => target === 'palettes' ? window.MuseumPaletteFolder.open() : showPage(target),
   expandShelf: (_, button) => {
     const expanded = button.getAttribute('aria-expanded') === 'true';
@@ -333,6 +339,7 @@ Object.assign(actions, {
     else if (button.previousElementSibling.matches('.note-list')) renderNotes();
   },
   returnToList: (target) => {
+    if (history.state?.fromFolder && target === history.state.origin) return history.back();
     showPage(target);
     if (target === 'favorites' && favoriteKeys().indexOf(readingKey) >= 4) {
       $('.shelf:has(.entryGrid) .expand-shelf')?.click();

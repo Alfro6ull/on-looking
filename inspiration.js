@@ -9,10 +9,14 @@
   };
   const real = ["native", "wing", "spot"];
   const art = ["mist", "neon", "atelier", "muted", "vintage"];
+  const names = {...modes, native:"原图三色", subject:"主体取色", detail:"局部取色"};
+  function options(key) {
+    const info = window.COLOR_STUDIES?.[key];
+    return ["native", ...(info?.subject ? ["subject"] : []), ...(info?.detail ? ["detail"] : []), "muted","vintage","mist","neon","atelier"];
+  }
   const groups = {
     place: ["雨后苔林","午夜海岸","暮色花园","雪山晨光","秋日林间","海边日落","晴空海湾","月下花园"],
     mood: ["清冷","宁静","神秘","温柔","热烈","浪漫","明快","沉静"],
-    style: ["新艺术运动","印象派","日系杂志","赛博朋克","自然博物","复古印刷","现代平面"],
     tone: ["低饱和","鲜艳","高对比","柔和","冷色调","暖色调","冷暖撞色","浅色系","深色系"],
     hue: ["绿","青","蓝","紫","粉","红","橘红","橙","黄","褐","黑","白","灰"]
   };
@@ -64,6 +68,14 @@
   function palette(key, mode = "native") {
     const id = key + "/" + mode;
     if (cache.has(id)) return cache.get(id);
+    if (mode === "detail" || mode === "subject") {
+      const group = window.COLOR_STUDIES?.[key]?.[mode];
+      if (!group) return palette(key);
+      const colors = group.map(([hex,x,y],i) => ({hex,x,y,photoKey:key,mode,weight:[55,30,15][i]}));
+      const p = {id,key,mode,colors,title:colorPair(colors),source:"原图取色",original:true};
+      cache.set(id,p);
+      return p;
+    }
     const raw = scheme(key, "native");
     const lab = raw.map(c => oklch(c.hex));
     const selected = studies[key]?.[mode];
@@ -191,12 +203,6 @@
     if (hue.includes("粉") || hue.includes("紫") || (bright && !cold)) mood.push("浪漫");
     if (bright && soft) mood.push("温柔");
     if (mode === "neon") mood.push("神秘");
-    const style = p.original ? ["自然博物"] : ({
-      mist:["新艺术运动","印象派"], neon:["赛博朋克"], atelier:["现代平面","复古印刷"],
-      muted:["日系杂志"], vintage:["复古印刷","新艺术运动"]
-    })[mode];
-    if (p.original && span > .54) style.push("现代平面");
-    if (bright && soft) style.push("日系杂志");
     const featured = {
       d62d344f324b01b84069: {native:"雨后苔林",mist:"雨后苔林",neon:"午夜海岸",atelier:"暮色花园"},
       a9bb2a9e164aaf512b7f: {mist:"雪山晨光",atelier:"海边日落"},
@@ -205,7 +211,7 @@
       "7844e2f300f32d223e97": {mist:"晴空海湾",neon:"海边日落",atelier:"晴空海湾"}
     }[p.key]?.[mode];
     if (featured) place.splice(0,place.length,featured);
-    p.tags = {place:[...new Set(place)],mood:[...new Set(mood)],style:[...new Set(style)], tone, hue};
+    p.tags = {place:[...new Set(place)],mood:[...new Set(mood)], tone, hue};
     p.vector = points.map(([l,c,h],i) => [l,c*Math.cos(h),c*Math.sin(h),colors[i].weight / 100]);
     return p;
   }
@@ -219,5 +225,5 @@
     return Object.keys(filters).filter(group => filters[group].size &&
       !tags[group].some(tag => filters[group].has(tag)));
   }
-  window.MuseumInspiration = Object.freeze({modes,real,art,palette,describe,groups,missing,distance,hueName});
+  window.MuseumInspiration = Object.freeze({names,options,modes,real,art,palette,describe,groups,missing,distance,hueName});
 })();

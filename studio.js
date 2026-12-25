@@ -49,7 +49,7 @@
     if (!state.drafts.has(index)) state.drafts.set(index,item.colors.map(c => ({...c})));
     state.colors = state.drafts.get(index);
     const p = folder.info(item.colors[0].photoKey);
-    const names = state.choices.map((opt,i) => `<option value="${i}" ${i === index ? "selected" : ""}>${opt.source} · ${esc(opt.title)} · ${lib.modes[opt.mode] || ""}</option>`);
+    const names = state.choices.map((opt,i) => `<option value="${i}" ${i === index ? "selected" : ""}>${opt.source} · ${esc(opt.title)} · ${lib.names[opt.mode] || ""}</option>`);
     q(".studio-selector").innerHTML = state.choices.length === 1 ?
       `<p>自选配色 · ${state.colors.length} 色</p><h3>${esc(item.title)}</h3>` :
       `<p>${esc(p.name)}　${esc(p.view)}</p>
@@ -63,7 +63,7 @@
     if (used.length === 2) used.push(used[1]);
     q(".studio-picture").innerHTML = print(used,scene);
     modal.querySelectorAll("[data-scene]").forEach(b => b.setAttribute("aria-pressed",b.dataset.scene === scene));
-    const ratios = folder.proportions(colors);
+    const ratios = folder.proportions(colors.slice(0,3));
     const rows = colors.slice(0,3).map((c,i) => {
       const info = folder.info(c.photoKey);
       const options = colors.map((other,k) => `<option value="${k}" ${i === k ? "selected" : ""}>#${k+1}　${other.hex}</option>`);
@@ -74,14 +74,14 @@
     });
     const [a,b] = used.map(c=>window.MuseumColors.oklch(c.hex)[0]);
     const hint = Math.abs(a-b)<.28 ? "底色和图案的明暗接近，可试着换色。 " : "";
-    const extra = colors.length > 3 ? "从下拉菜单换入其余颜色。另存会保留全部色样。" :
+    const extra = colors.length > 3 ? "试色只用前三色，可下拉换色。保存包含全部颜色。" :
       colors.length === 1 ? "单色用临时深浅墨色搭配，另存只保留所选色。" :
       colors.length === 2 ? "两色作品用图案色兼作点缀。" : "比例为建议用量，作品中的实际面积随构图变化。";
-    q(".studio-roles").innerHTML = `<div class="studio-label">用色安排<button data-revert>还原配色</button></div>
-      ${folder.strip(colors)}${rows.join("")}
+    q(".studio-roles").innerHTML = `<div class="studio-label">${colors.length>3?`试用 3 色，共 ${colors.length} 色`:"用色安排"}<button data-revert>还原配色</button></div>
+      ${folder.strip(colors.slice(0,3))}${rows.join("")}
       <p class="studio-hint">${hint}${extra}</p>`;
     const saved = folder.contains(colors,scene);
-    q("[data-save-print]").textContent = saved ? "已收藏这版" : "收藏这版配色";
+    q("[data-save-print]").textContent = saved ? "已保存" : colors.length>3 ? `保存全部 ${colors.length} 色` : "保存这版配色";
     q("[data-save-print]").disabled = saved;
   }
   function reorder(i,k) {
@@ -124,7 +124,7 @@
       const name = state.choices[state.index].title + " · " + scenes[state.scene];
       folder.save(state.colors,name,state.scene);
       render();
-    } else if (b.hasAttribute("data-to-loom")) window.MuseumLoom.open({colors:state.colors});
+    } else if (b.hasAttribute("data-to-loom")) window.MuseumLoom.open({key:state.colors[0].photoKey,colors:state.colors});
     else if (b.hasAttribute("data-share-print")) share();
   });
   modal.addEventListener("close", () => {
@@ -141,7 +141,7 @@
     if (folder.validColors(colors)) start([{title:name,colors}],0,scene);
   }
   function open(key,mode) {
-    const options = Object.keys(lib.modes).map(m => lib.palette(key,m));
+    const options = lib.options(key).map(m => lib.palette(key,m));
     start(options,Math.max(0,options.findIndex(p => p.mode === mode)));
   }
   function restore(params) {

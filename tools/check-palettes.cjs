@@ -84,17 +84,18 @@ const bird = "d62d344f324b01b84069";
 const mist = lib.palette(bird,"mist");
 assert.deepEqual(mist.colors.map(c=>c.hex),["#CFE2C1","#10463F","#F1794E"]);
 assert.ok(mist.colors[2].added);
-const filters = {place:new Set(["雨后苔林"]),mood:new Set(["清冷"]),style:new Set(["新艺术运动"]),tone:new Set(["低饱和"])};
+const filters = {place:new Set(["雨后苔林"]),mood:new Set(["清冷"]),tone:new Set(["低饱和"])};
 assert.deepEqual(lib.missing(mist,filters),[]);
 filters.mood.add("热烈");
 assert.deepEqual(lib.missing(mist,filters),[]);
-assert.ok(lib.missing(lib.palette(bird,"native"),filters).includes("style"));
+assert.ok(!("style" in lib.groups));
+assert.ok(!("style" in mist.tags));
 assert.ok(!lib.palette(bird,"native").tags.hue.includes("橘红"));
 assert.ok(mist.tags.hue.includes("橘红"));
 const sides = ["a9bb2a9e164aaf512b7f","d50255879852a1f8d502"].map(k=>lib.palette(k,"native"));
 const test = {place:new Set(["秋日林间"]),hue:new Set(["蓝"])};
 assert.ok(sides.every(p=>lib.missing(p,test).length===1));
-assert.ok(all.every(p=>lib.missing(p,{style:new Set(["赛博朋克"]),tone:new Set(["低饱和"])}).length));
+assert.ok(all.every(p=>lib.missing(p,{tone:new Set(["不存在的标签"])}).length));
 console.log("Verified",all.length,"schemes, unique treatments, references, palette filters and artistic additions.");
 
 

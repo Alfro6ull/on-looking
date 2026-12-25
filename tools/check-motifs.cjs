@@ -58,7 +58,8 @@ for (const {key,photo:p,tier,data} of lib.values()) {
     for(const size of [1,2]){
       const parts=M.triple(colors.slice(0,size));
       assert.ok(parts.every(M.legalColor));
-      assert.ok(!parts.slice(0,2).some(c=>c.hex===parts[2].hex),key+" repeated accent");
+      assert.deepEqual(parts[2],parts[1],key+" should reuse the pattern color as accent");
+      assert.deepEqual(parts.slice(0,size),colors.slice(0,size));
     }
     const recipe={...preset,colors,shape:key,motif:key};
     assert.equal(M.tierOf(recipe),tier);

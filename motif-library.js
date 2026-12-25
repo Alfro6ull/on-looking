@@ -32,6 +32,7 @@
     if (c.mode==="adjusted") return library.has(c.photoKey);
     if (!library.has(c.photoKey) || !folder.validColors([c])) return false;
     if (c.mode==="manual") return true;
+    if (["subject","detail"].includes(c.mode)) return !!window.COLOR_STUDIES?.[c.photoKey]?.[c.mode]?.some(([h,x,y])=>c.hex===h && c.x===x && c.y===y);
     if (!modes.includes(c.mode)) return false;
     if (c.mode==="native") return window.FIELD_SWATCHES[c.photoKey].points.some(([h,x,y])=>c.hex===h && x===c.x && y===c.y);
     return lib.palette(c.photoKey,c.mode).colors.some(p=>p.hex===c.hex && c.x===p.x && c.y===p.y && !!c.added===!!p.added);
@@ -48,21 +49,8 @@
     if (!colors?.length || !colors.slice(0,3).every(legalColor)) throw Error("配色来源未通过核对");
     const a=colors.slice(0,3).map(c=>({...c}));
     if(a.length===1) a.push({mode:"custom",hex:window.MuseumColors.ink(a[0].hex)});
-    if(a.length===2){
-      // Keep both chosen swatches. Pick an accent with perceptual separation
-      // from both, even for two near-neutral samples.
-      const {oklch,srgb}=window.MuseumColors;
-      const lab=hex=>{const [l,c,h]=oklch(hex);return [l,c*Math.cos(h),c*Math.sin(h)];};
-      const pair=a.map(c=>lab(c.hex));
-      const hue=oklch(a[0].hex)[2];
-      const rank=hex=>{
-        const point=lab(hex);
-        return Math.min(...pair.map(p=>Math.hypot(...p.map((v,i)=>v-point[i]))));
-      };
-      const candidates=[.46,.64,.80].flatMap(l=>[2.3,3.15,-2.2].map(shift=>srgb(l,.18,hue+shift)));
-      const hex=candidates.sort((x,y)=>rank(y)-rank(x))[0];
-      a.push({mode:"custom",hex});
-    }
+    // The accent inherits the pattern colour, just like the two-colour preview.
+    if(a.length===2) a.push({...a[1]});
     return a;
   }
   function preset(){

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const storageKey = "butterfly-museum-palettes-v1";
-  const modes = {...window.MuseumInspiration.modes, manual: "自由取色"};
+  const modes = {...window.MuseumInspiration.names, manual: "自由取色"};
   const photos = new Map();
   for (const record of window.MuseumCollection.records) {
     record.photos.forEach((photo, index) => {
@@ -16,6 +16,8 @@
   const isColor = color => {
     const p = photos.get(color?.photoKey)?.photo;
     return p && typeof color.hex === "string" && /^#[0-9A-F]{6}$/.test(color.hex) &&
+      (!["subject","detail"].includes(color.mode) ||
+        window.COLOR_STUDIES[color.photoKey]?.[color.mode]?.some(([h,x,y])=>h===color.hex && x===color.x && y===color.y)) &&
       typeof color.mode === "string" && Object.hasOwn(modes, color.mode) &&
       Number.isInteger(color.weight) && color.weight > 0 && color.weight <= 100 &&
       (color.added === true ? ["mist","neon","atelier"].includes(color.mode) && color.x == null && color.y == null :
@@ -54,16 +56,19 @@
   const warning = "当前无法写入浏览器，改动仅在本页有效";
   const timers = new Map();
   let undo;
-  function message(text, {revert = false, manual = ""} = {}) {
+  function message(text, {revert = false, manual = "", compact = false} = {}) {
     const status = document.querySelector(".print-studio[open] .studio-status") ||
       document.querySelector(".color-finder[open] .finder-status") || (folder.isConnected ? folderStatus : notice);
     clearTimeout(timers.get(status));
+    status.classList.toggle("brief", compact);
     status.textContent = text;
     if (revert) {
       const button = document.createElement("button");
       button.textContent = "撤销";
       button.onclick = () => {
+        if (!undo) return;
         state = undo;
+        resetBorrow();
         undo = null;
         persist();
         draw();
@@ -125,14 +130,17 @@
   const contains = (colors, scene) => Boolean(findSaved(colors, scene));
   function sync() {
     const count = document.querySelector(".site-tools .mix-count");
-    count.textContent = state.mix.length || "";
-    count.hidden = !state.mix.length;
-    count.parentElement.setAttribute("aria-label", state.mix.length ? `调色板，已选 ${state.mix.length} 色` : "调色板");
+    const btn = count.parentElement;
+    count.textContent = state.mix.length;
+    btn.hidden = !state.mix.length;
+    btn.querySelector(".selected-inks").innerHTML = state.mix.slice(0,3).map(c => `<i style="background:${c.hex}"></i>`).join("");
+    btn.setAttribute("aria-label", `已选 ${state.mix.length} 色，打开搭配颜色`);
     storageTip.textContent = persistent ? "" : warning;
     document.dispatchEvent(new Event("palettechange"));
   }
   function persist() {
     // An undo for an earlier draft must never discard newer picks or saves.
+    undo = null;
     folderStatus.replaceChildren();
     try { localStorage.setItem(storageKey, JSON.stringify(state)); persistent = true; }
     catch { persistent = false; }
@@ -142,37 +150,36 @@
     if (!isColor(color)) return;
     if (state.mix.some(c => same(c, color))) return open();
     state.mix.push({...color});
+    resetBorrow();
     persist();
     if (folder.isConnected) draw();
-    if (!inlineFeedback) message(persistent ? `${color.hex} 已加入调色板` : warning);
+    if (!inlineFeedback) message(persistent ? `${color.hex} 已选中` : warning);
   }
   function toggle(color) {
     const index = state.mix.findIndex(c => same(c, color));
     if (index < 0) return add(color);
     state.mix.splice(index, 1);
+    resetBorrow();
     if (!state.mix.length) state.name = "";
     persist();
     if (folder.isConnected) draw();
-    message(persistent ? `已从调色板移除 ${color.hex}` : warning);
+    message(persistent ? `已取消选择 ${color.hex}` : warning);
   }
   function addSet(colors) {
     if (!validColors(colors)) return;
     const before = JSON.stringify(state);
-    const count = state.mix.length;
-    for (const c of colors) {
-      if (!state.mix.some(existing => same(existing, c))) state.mix.push({...c});
-    }
-    const added = state.mix.length - count;
-    if (added) persist();
+    const rest = state.mix.filter(c => !colors.some(n=>same(n,c)));
+    state.mix = [...colors.map(c=>({...c})), ...rest];
+    state.name = "";
+    resetBorrow();
+    persist();
     open();
-    if (added) {
-      undo = JSON.parse(before);
-      message(persistent ? `已加入 ${added} 色` : warning, {revert:true});
-    }
+    undo = JSON.parse(before);
+    message(persistent ? rest.length ? `已放在前面，原有的 ${rest.length} 色也保留了` : `已选 ${colors.length} 色` : warning, {revert:true,compact:!rest.length && persistent});
   }
   function titleFor(color) {
     const {name, view} = photos.get(color.photoKey);
-    const title = color.mode === "manual" ? modes.manual : window.MuseumInspiration.palette(color.photoKey, color.mode).title;
+    const title = color.raw ? "原图取色" : modes[color.mode];
     return [name, view, title].filter(Boolean).join(" · ");
   }
   function uniqueName(name) {
@@ -188,7 +195,7 @@
     if (folder.isConnected && mode === "editor" && !scene) state.name = state.saved[0].name.slice(0, 80);
     persist();
     if (folder.isConnected) draw();
-    message(persistent ? "已保存到「我的收藏」" : warning);
+    message(persistent ? "已保存到「我的」" : warning);
   }
   function sourceLink(color, pinpoint = true) {
     const {id, index} = photos.get(color.photoKey);
@@ -199,51 +206,118 @@
     return "#study?" + esc(params);
   }
   function provenance(color) {
+    if (color.borrowed) return "借自原图";
     if (color.mode === "manual") return "自由取色";
+    if (color.mode === "detail" || color.mode === "subject") return modes[color.mode];
     const scheme = window.MuseumInspiration.palette(color.photoKey, color.mode);
-    if (scheme.original) return window.FIELD_SWATCHES[color.photoKey].picked ? "原图取色 · 手选取样点" : "原图取色 · 自动选点";
+    if (scheme.original) return window.FIELD_SWATCHES[color.photoKey].picked ? "预设取色" : "原图取色";
     return scheme.source + " · " + modes[color.mode];
   }
-  function sources(mix) {
-    const groups = new Map();
-    mix.forEach((c, index) => {
-      const key = c.photoKey + "/" + c.mode;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push({color:c, index});
-    });
-    return `<section class="mix-sources" aria-labelledby="source-title">
-      <h2 id="source-title">颜色来源<small>点小色块查看取色位置或参考色</small></h2>
-      <ul>${[...groups.values()].map(group => {
-        const first = group[0].color;
-        const {name, view, photo} = photos.get(first.photoKey);
-        return `<li>
-          <a data-source class="source-photo" href="${sourceLink(first, group.length === 1)}">
-            <img src="${esc(photo.wallSrc || photo.src)}" alt="" loading="lazy">
-            <span><strong>${esc(name)}${["背面","腹面"].includes(view) ? " · " + view : ""}</strong>
-            <small>${provenance(first)}</small></span>
-          </a>
-          <div class="source-colors">${group.map(({color, index}) =>
-            `<a data-source data-index="${index}" href="${sourceLink(color)}" title="查看 ${color.hex} 的来源" aria-label="查看 ${color.hex} 的来源" style="background:${color.hex}"></a>`
-          ).join("")}</div>
-        </li>`;
-      }).join("")}</ul></section>`;
+  let editing = false, naming = false, firstThree = false;
+  const outputColors = (colors=state.mix) => firstThree ? colors.slice(0,3) : colors;
+  let anchorIds = [], page = 0, results = [], choosing = false;
+  // Keep a visit to the source photo from resetting a narrowed selection.
+  const selectionKey=()=>JSON.stringify(state.mix.map(c=>[c.photoKey,c.hex,c.mode,c.weight]));
+  function rememberEditor(){
+    const paletteSelection={key:selectionKey(),anchorIds,page,firstThree,editing};
+    history.replaceState({...history.state,paletteSelection},"");
   }
-  let editing = false;
+  function resetBorrow(){
+    anchorIds = [];
+    page = 0;
+    choosing = false;
+  }
   const copyIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 8h11v13H9zM6 16H4V3h11v2"/></svg>';
+  const thumb = (color,pin=false) => {
+    const {photo} = photos.get(color.photoKey);
+    if(!pin) return `<span class="color-image"><img alt="" src="${esc(photo.wallSrc||photo.src)}"></span>`;
+    // Keep the marker inside the fitted image, ignoring any letterboxing.
+    const scale = photo.displayWidth / photo.displayHeight / 1.15;
+    const x = (color.x+.5) / photo.displayWidth;
+    const y = (color.y+.5) / photo.displayHeight;
+    return `<span class="color-image">
+      <span style="width:${Math.min(1,scale)*100}%;height:${Math.min(1,1/scale)*100}%">
+        <img alt="" src="${esc(photo.src)}">
+        <i style="left:${x*100}%;top:${y*100}%;background:${color.hex}"></i>
+      </span></span>`;
+  };
+  function borrowedSet(mix,candidate){
+    const refs=anchorIds.map(i=>mix[i]);
+    const sum=refs.reduce((s,c)=>s+c.weight,0);
+    const weight=Math.max(1, Math.min(100,Math.round(sum*(refs.length===1 ? .55 : 15/85))));
+    return [...refs,{...candidate,weight,borrowed:true},...mix.filter((_,i)=>!anchorIds.includes(i))];
+  }
   function colorRow(color, i, ratio) {
-    const {weight, hex} = color;
-    return `<li class="mix-row" data-index="${i}">
-      <button type="button" data-hex="${hex}" aria-label="复制 ${hex}" title="复制色值 ${hex}">
-        <i style="background:${hex}"></i><span><code>${hex}</code>${copyIcon}</span>
+    const {weight,hex} = color;
+    const info = photos.get(color.photoKey);
+    const label = info.name + (["背面","腹面"].includes(info.view) ? " · " + info.view : "");
+    const extra = state.mix.length>3;
+    return `<li class="mix-row${extra&&i>=3?" reserve":""}" data-index="${i}">
+      <button type="button" data-hex="${hex}" aria-label="复制 ${hex}" title="复制色值">
+        <i style="background:${hex}"></i><code>${hex}</code>${copyIcon}
       </button>
+      <a class="color-source" data-source href="${sourceLink(color)}" aria-label="查看 ${hex} 的来源 · ${esc(label)}">
+        ${thumb(color)}<span>${esc(label)}<small>${esc(provenance(color))} ↗</small></span>
+      </a>
+      <span class="pct">${ratio||"—"}</span>
+      ${extra && i>=3 ? `<button class="swap-in" data-action="promote" aria-label="换入 ${hex} 试色">换入</button>` : ""}
       <button type="button" data-action="remove" title="移除颜色" aria-label="移除 ${hex}">×</button>
-      ${ratio ? `<div class="adjust">
-        <label><input type="number" min="1" max="100" step="1" inputmode="numeric" value="${weight}" aria-label="${hex} 份数"> 份</label>
-        <output aria-label="${hex} 占比">${esc(ratio)}</output>
-        <div class="mix-steps"><button type="button" data-action="up" title="前移" aria-label="前移 ${hex}" ${i === 0 ? "disabled" : ""}>←</button>
-        <button type="button" data-action="down" title="后移" aria-label="后移 ${hex}" ${i === state.mix.length-1 ? "disabled" : ""}>→</button></div>
-      </div>` : ""}
+      ${state.mix.length>1? `<div class="adjust">
+        <label>用量 <input type="range" min="1" max="100" value="${weight}" aria-label="${hex} 相对用量"></label>
+        <output>${esc(ratio||"—")}</output>
+        <div class="mix-steps"><button type="button" data-action="up" aria-label="前移 ${hex}" ${!i?"disabled":""}>↑</button>
+        <button type="button" data-action="down" aria-label="后移 ${hex}" ${i===state.mix.length-1?"disabled":""}>↓</button></div>
+      </div>`:""}
     </li>`;
+  }
+  function borrowedPanel(mix){
+    if (!anchorIds.length || anchorIds.some(i=>!mix[i])) anchorIds = mix.length===1 ? [0] : [0,1];
+    const anchors = anchorIds.map(i=>mix[i]);
+    results = window.MuseumLoans.recommend(anchors,mix);
+    if (page>=results.length) page=0;
+    const list = results.slice(page,page+3);
+    const exact = list[0]?.tier===0;
+    const single = list[0]?.tier===2;
+    const note = !list.length ? "暂时没有合适的来源，试试换个颜色。" :
+      single ? "以下藏品只匹配其中一色，借来试试。" :
+      anchors.length===1 ? (exact ? "这些藏品里有相近的颜色。再选一色试试。" : "已放宽色差范围，试试下面几件藏品的颜色。") :
+      exact ? "这些藏品都有相近的两色。选一种新颜色加入搭配。" : "两色很少一起出现，已放宽色差范围。";
+    return `<aside class="loan-panel" aria-labelledby="loan-title">
+      <div class="work-line"><h2 id="loan-title">从其他藏品借色</h2>
+        ${results.length>3 ? '<button data-action="next" type="button">换一组 ↻</button>' : ""}
+      </div>
+      <div class="basis"><span>参考色</span>${anchors.map(c=>`<span class="basis-chip"><i style="background:${c.hex}"></i>${c.hex}</span>`).join("")}
+        ${mix.length>1?`<button data-action="choose" aria-expanded="${choosing}">${choosing?"完成":"更换"}</button>`:""}</div>
+      ${choosing?`<div class="basis-select"><p>选 1–2 色作为参考，点已选色可取消。</p>
+        ${mix.map((c,i)=>`<button data-ref="${i}" aria-pressed="${anchorIds.includes(i)}">
+          <i style="background:${c.hex}"></i>${c.hex}${anchorIds.includes(i)?" ✓":""}</button>`).join("")}
+      </div>`:""}
+      <p class="loan-guide">${note}${mix.length>anchors.length ? `借来的颜色排在第 ${anchors.length+1} 位，其余颜色保留。` : ""}</p>
+      <ul class="loans">${list.map((item,i)=>{
+        const {candidate:c,anchor} = item;
+        const {name,photo} = photos.get(c.photoKey);
+        const title = "查看"+name+"的取色位置";
+        const seq = outputColors(borrowedSet(mix,c));
+        return `<li>
+          <a data-source href="${sourceLink(c)}" aria-label="${esc(title)}" class="loan-photo">${thumb(c,true)}</a>
+          <div class="loan-meta">
+            <a data-source href="${sourceLink(c)}">${esc(name)} ↗</a>
+            <div class="trial-colors" aria-label="借色后 ${seq.map(d=>d.hex).join(" ")}">
+              ${seq.map(d=>`<i style="background:${d.hex};flex:${d.weight}"></i>`).join("")}
+            </div>
+            <div class="loan-caption"><i style="background:${c.hex}"></i><code>${c.hex}</code><small>${single?`近似第 ${anchor+1} 色`:esc(photo.license.replace(/ (1|4)\.0$/,""))}</small></div>
+          </div>
+          <button data-borrow="${i+page}" aria-label="借用${esc(name)}的 ${c.hex}">＋ 借用</button>
+        </li>`;
+      }).join("")}</ul>
+      ${list.length?`<details class="loan-method"><summary>为什么推荐这些颜色？</summary>
+        <p>先在同一张图里找近似色，再借用图里另一种颜色。下方是原图的实际取色，点色值可以查看位置。</p>
+        ${list.map(r=>`<div class="loan-proof"><b>${esc(photos.get(r.candidate.photoKey).name)}</b>
+          <span>${[...r.matched,r.candidate].map((c,j)=>`${j===r.matched.length?" → ":""}
+            <a data-source href="${sourceLink(c)}" aria-label="查看${j===r.matched.length?"借用色":"近似色"} ${c.hex} 的取色位置">
+            <i style="background:${c.hex}"></i>${c.hex}</a>`).join("")}</span></div>`).join("")}
+      </details>`:""}
+    </aside>`;
   }
   function savedRow({name,colors,scene}, i) {
     const photo = photos.get(colors[0].photoKey).photo;
@@ -261,59 +335,71 @@
   }
   const copyOptions = {editor:false, saved:false};
   const ratiosOption = '<label class="ratio-option"><input type="checkbox" name="include-ratios">复制时含比例</label>';
-  // Start with actual three-color samples from different subjects in the collection.
+  const starters = ["wave","morpho-didius-eo400046-dsp","si11230924"];
+  function starterColors(key) {
+    const colors = window.MuseumInspiration.palette(key).colors;
+    const [a,b] = photos.get(key).id === "wave" ? colors.slice(1) : colors;
+    return [{...a,weight:55},{...b,weight:30}];
+  }
   function suggestions() {
-    const choices = [];
-    const seen = new Set();
-    for (const record of window.MuseumCollection.records) {
-      const photo = record.photos.find(p => p.hasImage);
-      if (!photo || seen.has(record.category)) continue;
-      const entry = window.MuseumInspiration.palette(photo.key);
-      const name = photos.get(photo.key).name;
-      choices.push(`<li><button type="button" data-starter="${photo.key}" aria-label="选用${esc(name)}的原图配色">
-        <img alt="" src="${esc(photo.wallSrc || photo.src)}">${strip(entry.colors)}
-        <span>${esc(name)}<b>＋ 选用</b></span></button></li>`);
-      seen.add(record.category);
-      if (choices.length === 3) break;
-    }
-    return `<ul class="starters">${choices.join("")}</ul>`;
+    const choices = starters.map(id=>[...photos.entries()].find(([,o])=>o.id===id)).filter(Boolean);
+    return `<ul class="starters">${choices.map(([key,{name,photo}])=>`<li>
+      <button type="button" data-starter="${key}" aria-label="选用${esc(name)}的两色">
+        <img alt="" src="${esc(photo.wallSrc||photo.src)}">${strip(starterColors(key))}
+        <span>${esc(name)}<b>用这两色 →</b></span>
+      </button></li>`).join("")}</ul>`;
   }
   function editor({mix, saved, name}) {
     const many = mix.length > 1;
-    if (!many) editing = false;
-    const ratios = many ? proportions(mix) : [];
-    const picker = `<button type="button" class="find-colors pick-more"><span aria-hidden="true">＋</span>${mix.length ? "继续选色" : "从藏品选色"}</button>`;
+    if (!many) { editing = false; copyOptions.editor=false; }
+    if (mix.length<=3) firstThree=false;
+    const ratios = proportions(outputColors());
+    const picker = `<button type="button" class="find-colors pick-more">＋ ${mix.length ? "添加颜色" : "从藏品选色"}</button>`;
+    const stored = findSaved(outputColors());
+    if (!mix.length || stored) naming = false;
+    const row = (color,i) => colorRow(color,i,ratios[i]);
     return `<section class="mix-editor" aria-labelledby="mix-title" data-editing="${editing}">
-      <div class="mix-title">
-        <h1 id="mix-title">调色板${mix.length ? `<small>${mix.length} 色</small>` : ""}</h1>
-        <div class="mix-tools">
-          ${many ? `<button type="button" data-edit aria-expanded="${editing}" aria-controls="mixList">${editing ? "完成调整" : "调整比例与顺序"}</button>` : ""}
-          ${picker}
-        </div>
+      <div class="work-header">
+        <h1 id="mix-title">搭配颜色</h1>
+        ${mix.length ? `<div class="work-actions">
+          <button type="button" data-copy-mix>复制色值</button>
+          <button type="button" data-action="try">试色</button>
+          <button type="button" data-name aria-expanded="${naming}">${stored?"已保存 · 查看":naming?"取消":"保存配色"}</button>
+        </div>` : picker}
       </div>
-      ${mix.length ? `${many ? `<div class="adjust ratio-guide">
-          <p>按份数分配用量，每色可填 1 到 100 份。箭头可移动颜色。</p>
-          <div class="mix-bar">${strip(mix)}</div></div>` : ""}
-        <ul class="mix-list" id="mixList" style="--colors:${Math.min(8,mix.length)}">
-          ${mix.map((color,i) => colorRow(color,i,ratios[i])).join("")}
-        </ul>
-        <div class="mix-actions">
-          <form class="mix-save">
-            <label><input maxlength="80" name="title" aria-label="配色名称" placeholder="给配色起个名字（选填）" value="${esc(name)}"></label>
-            <button class="save-combination">保存配色</button>
-            <div class="duplicate-name" hidden>已有同名配色 <button name="replace" value="yes">更新原配色</button></div>
-          </form>
-          <div class="draft-actions">
-            <button type="button" data-action="try">试色</button>
-            <button type="button" data-copy-mix>复制色值</button>
-            ${many ? ratiosOption : ""}
-            ${many ? '<button type="button" data-clear>清空</button>' : ""}
+      ${mix.length ? `<form class="mix-save" ${naming?"":"hidden"}>
+        <label>配色名称 <input maxlength="80" name="title" aria-label="配色名称" placeholder="配色名称（选填）" value="${esc(name)}"></label>
+        <button class="save-combination">保存到我的</button>
+        <div class="duplicate-name" hidden>已有同名配色 <button name="replace" value="yes">更新原配色</button></div>
+      </form>
+      <div class="work-grid">
+        <div class="mix-picks">
+          <div class="work-line">
+            <h2>已选 ${mix.length} 色</h2>
+            ${many ? `<button type="button" data-edit aria-expanded="${editing}" aria-controls="mixList">${editing ? "完成调整" : "调整比例与顺序"}</button>` : ""}
+            ${picker}
+          </div>
+          <div class="mix-bar">${strip(outputColors())}</div>
+          ${mix.length>3?`<div class="trial-info">
+            <span>试色用前 3 色</span>
+            <label>保存与复制 <select data-output-scope aria-label="保存与复制的颜色">
+              <option value="all">全部 ${mix.length} 色</option>
+              <option value="three" ${firstThree?"selected":""}>仅试色 3 色</option>
+            </select></label>
+          </div>`:""}
+          <ul class="mix-list" id="mixList">
+            ${mix.map((c,i)=>(i===3?'<li class="trial-rest">其他颜色 · 可换入第 3 位试色</li>':"")+row(c,i)).join("")}
+          </ul>
+          <div class="mix-foot">
+            ${many ? `<span class="adjust">${ratiosOption}</span>` : ""}
+            <button type="button" data-clear>清空已选</button>
           </div>
         </div>
-        ${sources(mix)}`
+        ${borrowedPanel(mix)}
+      </div>`
       : `<div class="palette-empty">
-          <h2>选一套原图配色开始搭配</h2>
-          <p>可以继续从其他藏品选色，调整后保存到「我的收藏」。</p>
+          <h2>先选两色，再向其他藏品借一色</h2>
+          <p>挑一张喜欢的图，看看和它搭配的第三色能从哪里找到。</p>
           ${suggestions()}
           ${saved.length ? `<button class="to-saved" type="button" data-action="saved">从已保存的 ${saved.length} 套配色中选取 →</button>` : ""}
         </div>`}
@@ -338,12 +424,13 @@
     }
     for (const box of content.querySelectorAll("[name=include-ratios]")) {
       box.checked = copyOptions[mode];
+      if (mode==="editor") content.querySelector("[data-copy-mix]").textContent=box.checked?"复制含比例":"复制色值";
     }
     updateSaveAction();
   }
   function updateSaveAction() {
     if (mode !== "editor" || !state.mix.length) return;
-    const stored = findSaved(state.mix);
+    const stored = findSaved(outputColors());
     const input = content.querySelector(".mix-save input");
     input.readOnly = !!stored;
     if (input.readOnly) input.value = stored.name;
@@ -352,7 +439,12 @@
     const conflict = !stored && state.saved.some(set => set.name === state.name.trim());
     content.querySelector(".save-combination").classList.toggle("stored", !!stored);
     content.querySelector(".duplicate-name").hidden = !conflict;
-    content.querySelector(".save-combination").textContent = stored ? "已保存 · 查看" : conflict ? "另存一份" : "保存配色";
+    content.querySelector(".save-combination").textContent = stored ? "已保存 · 查看" : conflict ? "另存一份" : "保存到我的";
+    const trigger=content.querySelector("[data-name]");
+    if (stored) naming=false;
+    input.form.hidden=!naming;
+    trigger.setAttribute("aria-expanded", naming);
+    trigger.textContent=stored?"已保存 · 查看":naming?"取消":"保存配色";
   }
   function mount(parent, destination) {
     mode = destination;
@@ -360,7 +452,12 @@
     folderStatus.replaceChildren();
     content.replaceChildren();
     parent.append(folder);
-    editing = false;
+    editing = naming = firstThree = false;
+    resetBorrow();
+    const last=history.state?.paletteSelection;
+    if(mode==="editor" && last?.key===selectionKey()) {
+      ({anchorIds,page,firstThree,editing}=last);
+    }
     draw();
     returnLink();
   }
@@ -404,12 +501,14 @@
   folder.addEventListener("input", event => {
     const input = event.target;
     if (input.name === "title") state.name = input.value;
-    else if (input.type === "number") {
+    else if (input.type === "range") {
       if (!input.value || !input.validity.valid) return;
       state.mix[input.closest("li").dataset.index].weight = input.valueAsNumber;
-      content.querySelector(".mix-bar").innerHTML = strip(state.mix);
-      const ratios = proportions(state.mix);
-      content.querySelectorAll("output").forEach((node, i) => { node.textContent = ratios[i]; });
+      content.querySelector(".mix-bar").innerHTML = strip(outputColors());
+      const ratios = proportions(outputColors());
+      content.querySelectorAll("output").forEach((node, i) => { node.textContent = ratios[i]||"—";
+        const pct=node.closest("li").querySelector(".pct");
+        if(pct) pct.textContent=ratios[i]||"—"; });
     } else return;
     folderStatus.replaceChildren();
     persist();
@@ -419,29 +518,33 @@
     const input = event.target;
     if (input.name === "include-ratios") {
       copyOptions[mode] = input.checked;
+      if(mode==="editor") content.querySelector("[data-copy-mix]").textContent=input.checked?"复制含比例":"复制色值";
     }
-    if (input.type === "number" && (!input.value || !input.validity.valid)) {
-      input.value = state.mix[input.closest("li").dataset.index].weight;
-      message("请填 1 到 100 之间的整数");
+    if (input.hasAttribute("data-output-scope")) {
+      firstThree=input.value==="three";
+      draw();
+      content.querySelector("[data-output-scope]").focus({preventScroll:true});
     }
+    if (input.type==="range") content.querySelector(".loan-panel").outerHTML=borrowedPanel(state.mix);
   });
   folder.addEventListener("submit", event => {
     event.preventDefault();
-    const stored = findSaved(state.mix);
+    const stored = findSaved(outputColors());
     if (stored) return showSaved(stored);
     if (event.submitter?.name === "replace") {
       const set = state.saved.find(set => set.name === state.name.trim());
       if (set) {
-        undo = JSON.parse(JSON.stringify(state));
+        const previous = JSON.parse(JSON.stringify(state));
         delete set.scene;
-        set.colors = state.mix.map(c => ({...c}));
+        set.colors = outputColors().map(c => ({...c}));
         persist();
         draw();
+        undo = previous;
         message("已更新原配色", {revert: true});
         return;
       }
     }
-    save(state.mix, state.name.trim() || `我的配色 ${state.saved.length + 1}`);
+    save(outputColors(), state.name.trim() || `我的配色 ${state.saved.length + 1}`);
   });
   function copySet(colors, withRatios = false) {
     const ratios = proportions(colors);
@@ -452,7 +555,8 @@
     if (link && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
       event.preventDefault();
       rememberPage();
-      history.pushState({origin:view, query, category, browseLayout}, "", link.hash);
+      if(mode==="editor") rememberEditor();
+      history.pushState({origin:view, query, category, browseLayout, fromFolder:true}, "", link.hash);
       restoreRoute();
       return;
     }
@@ -463,7 +567,46 @@
     const {saved, mix} = state;
     if (hex) return copy(hex);
     if (action === "saved") return open(true);
-    if (button.dataset.starter) return addSet(window.MuseumInspiration.palette(button.dataset.starter).colors);
+    if (action === "cancel-load") {
+      const row=button.closest(".saved-set");
+      row.querySelector(".confirm-load").remove();
+      row.querySelector('[data-action="load"]').focus();
+      return;
+    }
+    if (action === "load" && mix.length && !findSaved(mix) && !button.dataset.replace) {
+      content.querySelector(".confirm-load")?.remove();
+      button.closest(".saved-set").insertAdjacentHTML("beforeend",`<div class="confirm-load" role="group" aria-label="当前配色尚未保存">
+        <p>已选的 ${mix.length} 色还没保存。打开这套配色会替换它们。</p>
+        <button data-action="load" data-replace="save">先保存，再打开</button>
+        <button data-action="load" data-replace="discard">直接替换</button>
+        <button data-action="cancel-load">取消</button></div>`);
+      content.querySelector(".confirm-load button").focus();
+      return;
+    }
+    if (button.dataset.starter) return addSet(starterColors(button.dataset.starter));
+    if (button.hasAttribute("data-name")) {
+      const stored = findSaved(outputColors());
+      if (stored) return showSaved(stored);
+      naming = !naming;
+      updateSaveAction();
+      if (naming) content.querySelector(".mix-save input").focus();
+      return;
+    }
+    if (action === "next" || action === "choose" || button.hasAttribute("data-ref")) {
+      if (action==="next") page+=3;
+      else if (action==="choose") choosing=!choosing;
+      else {
+        const ref=Number(button.dataset.ref);
+        if (anchorIds.includes(ref)) {
+          if(anchorIds.length===1) return message("请至少保留一种参考色");
+          anchorIds=anchorIds.filter(n=>n!==ref);
+        } else anchorIds=[...anchorIds.slice(-1),ref];
+        page=0;
+      }
+      content.querySelector(".loan-panel").outerHTML=borrowedPanel(mix);
+      content.querySelector(action?`[data-action="${action}"]`:`[data-ref="${button.dataset.ref}"]`)?.focus({preventScroll:true});
+      return;
+    }
     if (button.hasAttribute("data-edit")) {
       folderStatus.replaceChildren();
       editing = !editing;
@@ -473,19 +616,27 @@
       return;
     }
     const withRatios = button.closest("section")?.querySelector("[name=include-ratios]")?.checked;
-    if (button.hasAttribute("data-copy-mix")) return copySet(mix, withRatios);
+    if (button.hasAttribute("data-copy-mix")) return copySet(outputColors(), withRatios);
     if (action === "copy") return copySet(saved[i].colors, withRatios);
     if (action === "try") {
-      const item = button.closest(".saved-set") ? saved[i] : {colors:mix, name:state.name || "自选配色"};
+      const item = button.closest(".saved-set") ? saved[i] : {colors:outputColors(), name:state.name || "自选配色"};
       return window.MuseumStudio.custom(item);
     }
     const before = JSON.stringify(state);
     let focus = "";
     let info;
-    if (button.hasAttribute("data-clear")) {
+    if (button.hasAttribute("data-borrow")) {
+      const candidate = results[Number(button.dataset.borrow)]?.candidate;
+      if (!isColor(candidate)) return message("无法取到这个颜色，请换一组");
+      state.mix = borrowedSet(mix,candidate);
+      info = `已借用${photos.get(candidate.photoKey).name}的 ${candidate.hex}`;
+    } else if (action==="promote") {
+      [mix[2],mix[i]]=[mix[i],mix[2]];
+      info = "已换入第三色";
+    } else if (button.hasAttribute("data-clear")) {
       state.mix = [];
       state.name = "";
-      info = "已清空调色板";
+      info = "已清空所选颜色";
     } else if (action === "delete") {
       saved.splice(i, 1);
       info = "已移除收藏";
@@ -494,16 +645,21 @@
       if (!mix.length) state.name = "";
       info = "已移除颜色";
     } else if (action === "load") {
-      state.mix = saved[i].colors.map(c => ({...c}));
-      state.name = validName(saved[i].name);
-      info = "已载入调色板";
+      const target=saved[i];
+      const keep=button.dataset.replace==="save";
+      if(keep) saved.unshift({name:uniqueName(state.name.trim() || `我的配色 ${saved.length+1}`),colors:mix.map(c=>({...c}))});
+      state.mix = target.colors.map(c => ({...c}));
+      state.name = validName(target.name);
+      info = keep ? "原配色已保存，已打开新配色" : "已选用这套配色";
       editing = false;
     } else if (action === "up" || action === "down") {
       const to = i + (action === "up" ? -1 : 1);
       [mix[i], mix[to]] = [mix[to], mix[i]];
       focus = `.mix-row[data-index="${to}"] [data-action="${action}"]:enabled`;
     } else return;
+    resetBorrow();
     persist();
+    if (button.hasAttribute("data-borrow") && innerWidth<=900) window.scrollTo(0,0);
     if (action === "load") open();
     else draw();
     if (info) {
@@ -518,6 +674,8 @@
   window.addEventListener("storage", event => {
     if (event.key !== storageKey && event.key !== null) return;
     state = read();
+    resetBorrow();
+    undo=null;
     sync();
     folderStatus.replaceChildren();
     if (folder.isConnected) draw();

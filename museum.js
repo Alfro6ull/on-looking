@@ -152,7 +152,7 @@
         ${record.name && latin(record) ? `<i>${escape(latin(record))}</i>` : ""}</span>
         ${rightArrow.replace("<svg ", '<svg class="plaque-arrow" ')}
       </a>
-      ${photo.hasImage ? `<a class="palette-preview" href="${escape(fragment("study", id, photoIndex, {tab:"colors"}))}" aria-label="看${label}的灵感配色">
+      ${photo.hasImage ? `<a class="palette-preview" href="${escape(fragment("study", id, photoIndex, {tab:"colors",scheme:"native"}))}" aria-label="看${label}的灵感配色">
         ${window.MuseumPalette.preview(photo)}<span>灵感配色 ${rightArrow}</span>
       </a>` : ""}
       ${collectionTools(record)}
@@ -298,7 +298,7 @@
     const question = visitNote(k) || record.observation;
     const via = entryOrigin;
     const filtered = category !== "全部" || query.trim();
-    const prior = via === "catalog" ? (filtered ? "结果" : "全部藏品") : via === "favorites" ? "我的收藏" : via === "palettes" ? "调色板" : "";
+    const prior = via === "catalog" ? (filtered ? "结果" : "全部藏品") : via === "favorites" ? "我的收藏" : via === "palettes" ? "搭配颜色" : "";
     const origin = window.MuseumFinder.returning
       ? '<button type="button" data-return-finder>← 返回配色结果</button>'
       : prior ? btn("returnToList", "返回" + prior, "left", via, "plain")
@@ -359,7 +359,7 @@
       ${available ? `<section role="tabpanel" id="itemPanel-colors" aria-labelledby="itemTab-colors">
         <div class="color-views" role="group" aria-label="配色方式">
           <button type="button" data-colors="raw">原图五色</button>
-          <button type="button" data-colors="schemes">配色方案 <span>8 套</span></button>
+          <button type="button" data-colors="schemes">三色搭配 <span>${window.MuseumInspiration.options(photo.key).length} 套</span></button>
         </div>
         ${window.MuseumPalette.panel(photo)}
         ${palette.length ? `<details class="curated-swatches"><summary>馆内色签 · 人工选区</summary><div class="swatches">${palette.map((color, index) =>
@@ -420,6 +420,7 @@
       if (main.dataset.colorView === b.dataset.colors) return;
       main.querySelector("[data-reset-point]")?.click();
       activate("colors", b.dataset.colors);
+      window.MuseumPalette.changeView();
     };
   }
 
@@ -458,7 +459,7 @@
       result.hidden = false;
       result.innerHTML = `<span>手取色</span><b style="background:${lastPick.hex}" aria-hidden="true"></b>
         <input aria-label="取色结果" readonly value="${lastPick.hex}" size="7">
-        <button type="button">复制 HEX</button><button type="button" data-mix-pick>＋ 加入调色板</button>`;
+        <button type="button">复制 HEX</button><button type="button" data-mix-pick>＋ 选取此色</button>`;
       result.querySelector("[data-mix-pick]").addEventListener("click", () => {
         window.MuseumPaletteFolder.add({
           mode: "manual", weight: 10, photoKey: photo.key, hex: lastPick.hex,

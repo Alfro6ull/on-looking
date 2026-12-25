@@ -518,7 +518,36 @@
     if(drawer.open&&currentPanel==="shelf")shelf();
   });
   document.querySelector(".loom-open")?.addEventListener("click",()=>open(window.MuseumPalette.study()||{}));
-  window.MuseumLoom=Object.freeze({open});
+  function renderShelf(parent) {
+    if(!parent) return;
+    const works=readSaved();
+    parent.replaceChildren();
+    if(!works.length) return;
+    const section=document.createElement("section");
+    section.className="shelf pattern-shelf";
+    section.innerHTML=`<h2>保存的纹样<small>${works.length} 幅</small></h2><div></div>`;
+    parent.append(section);
+    for(const work of works){
+      const item=M.decode(work.id);
+      const button=document.createElement("button");
+      button.innerHTML=`<img alt=""><span>${esc(work.name)}</span>`;
+      const img=button.firstElementChild, url=urlFor(item,true);
+      img.onload=img.onerror=()=>release(url);
+      img.src=url;
+      button.onclick=()=>{
+        r=item;scope=M.tierOf(r);editingId=work.uid;restoreLocks(work.keep);
+        historyStack.length=0;open();
+      };
+      section.lastElementChild.append(button);
+    }
+  }
+  desk.addEventListener("close",()=>{
+    const parent=document.getElementById("savedPatterns");
+    if(!parent) return;
+    renderShelf(parent);
+    document.querySelector("#main .emptyPocket").hidden=!!document.querySelector("#main .shelf,#main .kept-palettes");
+  });
+  window.MuseumLoom=Object.freeze({open,renderShelf,saved:readSaved});
   window.addEventListener("hashchange",route);
   route();
 })();

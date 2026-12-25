@@ -89,7 +89,7 @@ def run(browser, url, width, height, out, quick):
 
     try:
         p.goto(url)
-        assert p.locator('.site-tools button').all_text_contents() == ['找配色', '调色板', '我的收藏']
+        assert p.locator('.site-tools button:visible').all_text_contents() == ['藏品', '找配色', '我的']
         assert not p.locator('#book-link, .basket-open, .palette-open, .animalTypes, .catList').count()
         p.wait_for_selector('#grid .entryCard')
         assert p.locator('#grid .entryCard').count() == 900

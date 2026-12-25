@@ -20,6 +20,6 @@ Object.assign(actions, {
       x:Math.min(w-1, Math.floor(point.x*w)), y:Math.min(h-1, Math.floor(point.y*h))};
     if (paletteFolder.inMix(color)) return paletteFolder.open();
     paletteFolder.add(color, true);
-    $('[data-act=mixPick]').textContent = '已加入 · 打开调色板';
+    $('[data-act=mixPick]').textContent = '已选 · 搭配颜色';
   },
 });
