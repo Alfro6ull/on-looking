@@ -33,12 +33,14 @@ function dist(a, b) {
 // Scanning it avoids decoding the full collection to find three related pieces.
 function grid(k) {
   if (colorGrids[k]) return colorGrids[k];
-  const { cols, rows, pixels } = colorIndex,
+  const { cols, rows, pixels } = specimenColors.pixels[k] ? specimenColors : colorIndex,
     bytes = atob(pixels[k]),
     pts = [];
   for (let i = 0; i < bytes.length; i += 3)
     pts.push(ok(bytes.charCodeAt(i), bytes.charCodeAt(i + 1), bytes.charCodeAt(i + 2)));
   return (colorGrids[k] = {
+    cols,
+    rows,
     pts,
     bytes,
     penalty: backgroundPenalty(pts, cols, rows),
@@ -82,8 +84,7 @@ function backgroundPenalty(points, cols, rows) {
   return penalty;
 }
 function nearby(k, color) {
-  const { cols, rows } = colorIndex,
-    { pts, bytes, penalty, r } = grid(k),
+  const { cols, rows, pts, bytes, penalty, r } = grid(k),
     diff = pts.map((p) => dist(color, p));
   let score = Infinity,
     idx = 0;
@@ -116,7 +117,7 @@ async function findHue() {
     p = start.picks.at(-1);
   if (!p) return;
   const focus = lab(p.hex),
-    candidates = ids.filter((x) => x !== k);
+    candidates = ids.filter((x) => x !== k && DB[x].src);
   const me = $('[data-act=findHue]');
   me.disabled = true;
   me.textContent = '正在比对取景…';
@@ -125,8 +126,18 @@ async function findHue() {
     if (lens) colorList();
     return;
   }
-  colorList();
-  const rank = candidates.map((id) => nearby(id, focus)).sort((a, b) => a.score - b.score);
+  const rank = [];
+  for (let i = 0; i < candidates.length; i++) {
+    if (i % 40 === 0) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (lens !== start || p !== start.picks.at(-1) || popup.open || lens.mode !== 'pickColor') {
+        if (lens === start) colorList();
+        return;
+      }
+    }
+    rank.push(nearby(candidates[i], focus));
+  }
+  rank.sort((a, b) => a.score - b.score);
   hits = rank.slice(0, 3);
   let thumbs;
   try {
@@ -138,7 +149,7 @@ async function findHue() {
   if (!history.state?.candidates) history.pushState({ ...history.state, candidates: true }, '');
   modal(
     '以色寻物',
-    `<p class="findHue"><span style="background:${p.hex}"></span><code>${p.hex}</code>来自${DB[k].title}</p><p class="muted">从其余 ${candidates.length} 件里挑出三处近色，尽量避开大片纯色背景。点图阅读藏品百科。</p><div style="margin-top:16px">${hits.map((r, i) => `<button class="hueResult" data-act="match" data-id="${i}"><canvas width="304" height="190"></canvas><div><b>${DB[r.k].title}</b><div class="selectedHex"><span style="background:${r.hex}"></span><code>${r.hex}</code></div></div>${icon('right')}</button>`).join('')}</div>`
+    `<p class="findHue"><span style="background:${p.hex}"></span><code>${p.hex}</code>来自${DB[k].title}</p><p class="muted">从其余 ${candidates.length} 件有图藏品里挑出三处近色，尽量避开大片纯色背景。点图阅读藏品百科。</p><div style="margin-top:16px">${hits.map((r, i) => `<button class="hueResult" data-act="match" data-id="${i}"><canvas width="304" height="190"></canvas><div><b>${esc(DB[r.k].title)}</b><div class="selectedHex"><span style="background:${r.hex}"></span><code>${r.hex}</code></div></div>${icon('right')}</button>`).join('')}</div>`
   );
   $$('.hueResult canvas').forEach((c, i) => {
     let t = hits[i],
@@ -164,7 +175,11 @@ function rememberPage() {
   if ((history.state?.y || 0) !== scrollY) history.replaceState({ ...history.state, y: scrollY }, '');
 }
 function routeState(y = 0) {
-  return { y, entry: view === 'revisit' ? revisitId : null };
+  return {
+    y,
+    entry: view === 'revisit' ? revisitId : null,
+    ...(view === 'entry' ? { filter, query } : {}),
+  };
 }
 function storeRoute(replace = false) {
   const args = new URLSearchParams();
@@ -194,13 +209,13 @@ const oldFeatures = [
 ];
 function resolvePage(name, p, state) {
   if (name === 'catalog' || !name) {
-    filter = categories.includes(p.get('type')) ? p.get('type') : '全部';
+    filter = [...categories, ...animalFilters].includes(p.get('type')) ? p.get('type') : '全部';
     query = (p.get('q') || '').slice(0, 150);
     return 'catalog';
   }
   if (name === 'revisit') {
     revisitId = state.entry;
-    return saved.notes[revisitId]?.k ? 'revisit' : 'records';
+    return DB[saved.notes[revisitId]?.k]?.src ? 'revisit' : 'records';
   }
   if (name === 'board' || name === 'works') return hasArchive() ? 'works' : 'favorites';
   if (name === 'records' || name === 'favorites') return name;
@@ -209,7 +224,10 @@ function resolvePage(name, p, state) {
   else if (name === 'pair') piece = p.get('left');
   else if (['observe', 'exhibit', 'discover'].includes(name) && p.has('n'))
     piece = oldFeatures[Number(p.get('n')) - 1];
+  piece = specimenKeys.get(piece) || piece;
   if (ids.includes(piece)) {
+    filter = [...categories, ...animalFilters].includes(state.filter) ? state.filter : '全部';
+    query = typeof state.query === 'string' ? state.query.slice(0, 150) : '';
     readingKey = piece;
     return 'entry';
   }
@@ -236,7 +254,7 @@ function restoreRoute() {
     }
   }
   const next = resolvePage(name, p, state);
-  const redirect = name && next !== name;
+  const redirect = name && (next !== name || (next === 'entry' && p.get('piece') !== readingKey));
   routing = true;
   try {
     showPage(next);
@@ -248,7 +266,7 @@ function restoreRoute() {
     return;
   }
   if (state.y) window.scrollTo(0, state.y);
-  if (state.preview && ids.includes(state.preview.k)) {
+  if (state.preview && ids.includes(state.preview.k) && DB[state.preview.k].src) {
     const { k, rect, mode, picks } = state.preview;
     if (picks) colorMemory[k] = picks;
     openViewer(k, main, rect, true)

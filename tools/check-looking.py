@@ -126,38 +126,89 @@ def run(browser, url, width, height, out, quick):
         p.goto(url)
         p.wait_for_selector('#grid .entryCard')
         assert p.locator('header nav button').all_text_contents() == ['藏品百科', '我的手帐']
-        assert p.locator('#grid .entryCard').count() == 80
-        assert js('specialistFiles.length') == 375
+        assert p.locator('#grid .entryCard').count() == 455
+        assert js('specimenKeys.size') == 377
+        assert js('ids.filter(k=>DB[k].src).length') == 453
+        assert js('new Set(ids.map(k=>DB[k].hall||k)).size') == 455
+        assert js('ids.filter(k=>DB[k].hall && DB[k].cat!=="动物")') == []
+        assert js("ids.filter(k=>DB[k].src&&!colorIndex.pixels[k]&&!specimenColors.pixels[k])") == []
+        assert js("window.MUSEUM_DATA.records.every(r=>DB[specimenKeys.get(r.id)].archive===r)")
+        assert p.inner_text('#total') == '共 455 件'
         assert not js("['逛展','创作室','对照看'].some(t=>document.body.innerText.includes(t))")
-        p.wait_for_function('Array.from(document.querySelectorAll("#grid img")).slice(0,4).every(i=>i.naturalWidth)')
+        p.wait_for_function('Array.from(document.querySelectorAll("#grid img")).slice(0,4).every(i=>i.complete && i.naturalWidth)')
         snap('home')
+        act('#butterflyLink')
+        assert p.locator('#grid .entryCard').count() == 377
+        assert p.locator('#grid .entryCard img').count() == 375
+        assert p.locator('.catalogMeta a').get_attribute('href').endswith('butterflies.html#book')
+        p.wait_for_function('Array.from(document.querySelectorAll("#grid img")).slice(0,4).every(i=>i.complete && i.naturalWidth)')
+        snap('butterflies')
+        act('.animalTypes [data-id="其他动物"]')
+        assert p.locator('.entryCard').count() == 10
+        act('.catList [data-id="动物"]')
+        assert p.locator('.entryCard').count() == 387
+        p.fill('#query', '蝴蝶')
+        assert p.locator('.entryCard').count() == 377
+        assert js("matches().every(k=>!!DB[k].hall)")
+        p.fill('#query', '柑橘凤蝶')
+        assert p.locator('.entryCard').count() == 1
+        assert p.locator('[data-act=shuffle]').is_enabled()
+        act('[data-act=shuffle]')
+        p.wait_for_selector('.reader')
+        assert p.inner_text('h1') == '柑橘凤蝶'
+        assert not p.locator('[data-act=stepRead]').count()
+        assert 'EO401045' in p.inner_text('.reader')
+        assert p.locator('figure a[href*="photo=2"]').count()==1
+        p.wait_for_function("$('.whole img').complete && $('.whole img').naturalWidth")
+        snap('butterfly')
+        p.go_back()
+        p.wait_for_function("$('#query')?.value==='柑橘凤蝶'")
+        act('header .logo')
+        assert p.locator('.entryCard').count() == 455
         if not quick:
+            # Compare the inventory in both catalogues, including shared entries and link-only photos.
             assert js("""()=>ids.filter(k=>{
-                readingKey=k;readEntry();
-                return !shorts[k] || !visitNote(k) || !DB[k].url ||
-                    !$('.reader h1') || !$('.recordSource') || $('.reader a[href^="#lesson"]') ||
-                    !!document.body.innerText.match(/创作室|逛展|对照看|undefined/) ||
-                    !!$$('button[data-act]').find(b=>!actions[b.dataset.act])
+                const d=DB[k];
+                return !d.url || !d.license || !d.number || !d.credit ||
+                  (d.hall ? (d.archive.id!==d.hall || !!d.src!==d.archive.photos[0].hasImage ||
+                    d.license!==d.archive.photos[0].license) : (!shorts[k]||!visitNote(k)||!d.src)) ||
+                  (d.src && (!d.thumb || !d.width || !d.height));
             })""") == []
-            js("showCatalog()")
             for cat in js('categories.slice(1)'):
-                act(f'.catButton[data-id="{cat}"]')
+                act(f'.catList .catButton[data-id="{cat}"]')
                 assert js('matches().length>0 && matches().every(k=>DB[k].cat===filter)')
-            act('.catButton[data-id="动物"]')
-            assert p.locator('.catalogMeta a').get_attribute('href').endswith('butterflies.html#book')
-            p.fill('#query', '蝴蝶')
-            assert p.locator('.specialRecords a').count() == 375
-            snap('animals')
+            act('.catList [data-id="全部"]')
+            for term, count in [('蝴蝶',378),('蝴蝶标本',377),('新入藏',70),('凤蝶科',66),('蝴蝶 雄性',31),
+                                ('eo401045',1), ('Morpho didius',1), ('蝴蝶 CC BY-SA',80)]:
+                p.fill('#query',term)
+                assert p.locator('.entryCard').count()==count, (term,p.inner_text('#total'))
+            # The general search also finds the butterfly-decorated porcelain box.
+            p.fill('#query','蝴蝶')
+            assert js("matches().filter(k=>!DB[k].hall)") == ['butterflyBox']
+            assert '377' in p.inner_text('#butterflyLink')
+            p.fill('#query','Papilionidae')
+            act('.entryCard .cardThumb')
+            act('[data-act=stepRead][data-id="1"]')
+            assert js('DB[readingKey].archive.family')=='Papilionidae'
+            act('header .logo')
+            p.fill('#query','TMIN0850')
+            act('.cardThumb')
+            assert p.locator('.externalFigure a').count() == 1
+            assert p.locator('[data-act=zoom]').count() == 0
+            assert 'CC BY-NC' in p.inner_text('.recordSource summary')
+            snap('source-only')
+            act('header .logo')
             p.fill('#query', '不存在的名称')
             assert p.locator('[data-act=shuffle]').is_disabled()
             act('[data-act=resetCatalog]')
             act('[data-act=rights]')
-            assert p.locator('#popup .sourceList p').count() == 80
+            assert p.locator('#popup .sourceList p').count() == 455
+            assert 'CC BY-SA 4.0' in p.inner_text('#popup .sourceList')
             act('#popup [data-act=closePopup]')
         p.fill('#query', js("DB.wave.number"))
         act('#grid .cardThumb[data-id=wave]')
         p.wait_for_selector('.reader')
-        p.wait_for_function("$('.whole img').naturalWidth")
+        p.wait_for_function("$('.whole img').complete && $('.whole img').naturalWidth")
         snap('entry')
         p.go_back()
         p.wait_for_function("$('#query')?.value===DB.wave.number")

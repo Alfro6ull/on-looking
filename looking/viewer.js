@@ -11,11 +11,11 @@ function pointer(e, c) {
 }
 function sourceInfo(d) {
   return `<div class="byline">${esc(d.origin)}<br>${esc(d.number)} · ${link(d.licenseURL, d.license)}</div>
- <details><summary>原题与图像来源</summary><p>${esc(d.sourceTitle)}<br>${esc(d.credit)}</p><div class="inline">${link(d.url, '馆藏记录 ↗')}${link(d.original, '原始图像 ↗')}${link(d.proof, '影像标识 ↗')}${link(d.policy, '开放说明 ↗')}</div><p>保留原图比例。取色基于站内 WebP 图像，可能与原文件或实物存在色差。</p></details>`;
+ <details><summary>原题与图像来源</summary><p>${esc(d.sourceTitle)}<br>${esc(d.credit)}</p><div class="inline">${imageLinks(d)}</div><p>保留原图比例。取色基于站内 WebP 图像，可能与原文件或实物存在色差。</p></details>`;
 }
 async function openViewer(k, el, r = null, restoring = false) {
   const d = DB[k];
-  if (viewer.open || el.getAttribute('aria-busy')) return;
+  if (!d.src || viewer.open || el.getAttribute('aria-busy')) return;
   el.setAttribute('aria-busy', 'true');
   try {
     await ready(k);
@@ -41,7 +41,7 @@ async function openViewer(k, el, r = null, restoring = false) {
     picks: (colorMemory[k] || []).slice(),
     drag: null,
   };
-  viewer.innerHTML = `<div class="lensHead"><div><h2 id="viewTitle">${d.title}</h2><span>${d.sub}</span></div>${ib('closeViewer', '关闭近看', 'close', '', 'icon', 'autofocus')}</div>
+  viewer.innerHTML = `<div class="lensHead"><div><h2 id="viewTitle">${esc(d.title)}</h2><span>${esc(d.hall && !d.archive.name ? d.archive.familyZh : d.sub)}</span></div>${ib('closeViewer', '关闭近看', 'close', '', 'icon', 'autofocus')}</div>
  <div class="lensLayout"><div class="field">
  <div class="photoBg"><canvas id="photo" tabindex="0" aria-label="作品细节，可用方向键平移，加减键缩放，框选模式用方向键移动选区，取色模式用方向键移动光标，按回车或空格取色"></canvas></div>
  <div class="zoomBar">${ib('zminus', '缩小', 'minus')}<input type="range" id="range" aria-label="放大倍数" min="1" max="12" step=".01">${ib('zplus', '放大', 'plus')}<output id="multiple" for="range"></output>${btn('fit', '看全图', '', '', 'plain')}${btn('refocus', '看局部', '', '', 'plain')}</div></div>

@@ -185,9 +185,7 @@ header.wrap .logo {
   border-bottom: 1px solid var(--hair);
   padding-bottom: 4px;
 }
-.catList {
-  gap: clamp(15px, 2.45vw, 50px);
-}
+
 .catRow #total {
   font-size: var(--tiny);
   font-style: normal;
@@ -306,26 +304,141 @@ header.wrap .logo {
 #popup .entryCard .objectName {
   font-size: 16px;
 }
-#extra h2 {
-  margin: 30px 0 12px;
+#butterflyLink {
+  color: var(--ink);
+  text-underline-offset: 4px;
+  min-height: 36px;
 }
-.specialRecords {
-  margin: 22px 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px 25px;
+#butterflyLink:hover {
+  text-decoration: underline;
 }
-.specialRecords a {
-  display: grid;
-  gap: 3px;
-  border-top: 1px solid var(--hair);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-  padding-top: 12px;
+.animalRow,
+.animalTypes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px clamp(15px, 2.1vw, 36px);
 }
-.specialRecords span {
+.animalRow {
+  justify-content: space-between;
+  padding-top: 9px;
   font-size: var(--tiny);
+}
+.animalTypes .catButton {
+  font-size: clamp(14px, 1.13vw, 18px);
+  min-height: 36px;
+}
+.facetCount {
+  font: normal 0.8em var(--sans);
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
+}
+.catButton {
+  gap: 0.32em;
+}
+.catList {
+  gap: clamp(13px, 1.9vw, 33px);
+}
+.catRow {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.catalogMeta {
+  margin-inline-start: auto;
+}
+.specimen .cardThumb img {
+  object-fit: contain;
+  background: #eeece7;
+}
+.specimen .cardFoot > div {
+  min-width: 0;
+}
+.specimen .cardFoot .objectName {
+  max-width: 100%;
+}
+.specimen .cardFoot .icon {
+  flex-shrink: 0;
+}
+.entryCard .catalogNumber {
+  font-size: clamp(12px, 0.95vw, 17px);
+  font-variant-numeric: tabular-nums;
+  margin-top: 3px;
+}
+.reader article,
+.reader h1,
+.reader figcaption small,
+.lensHead > div,
+.entry > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reader figcaption small {
+  flex: 1 0 100%;
+  font-size: var(--tiny);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.reader figcaption a {
+  color: var(--muted);
+}
+.reader .shortActions a {
+  white-space: nowrap;
+}
+.catalogMeta a {
+  color: var(--ink);
+  text-underline-offset: 4px;
+  padding: 5px 0;
+}
+.entry .cover:has(.externalPlate) {
+  min-height: 130px;
+}
+.hueResult b {
+  overflow-wrap: anywhere;
+}
+
+.externalPlate,
+.externalFigure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: #edeae3;
+  height: 100%;
+  width: 100%;
+  padding: 5%;
+  gap: 5px;
+  color: var(--muted);
+  font-size: var(--tiny);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.externalPlate strong {
+  font: 600 clamp(15px, 1.35vw, 24px) var(--serif);
+  color: var(--ink);
+}
+.externalFigure {
+  min-height: 260px;
+  gap: 13px;
+  height: auto;
+}
+.externalFigure p {
+  margin: 0;
+  font-size: inherit;
+}
+@media (max-width: 1150px) {
+  .catList,
+  .catRow {
+    width: 100%;
+  }
+  .catList {
+    justify-content: space-between;
+  }
+  .catalogMeta {
+    width: 100%;
+    justify-content: space-between;
+    margin: 0;
+  }
 }
 .personalHint {
   margin: 18px 0 24px;
@@ -334,13 +447,6 @@ header.wrap .logo {
   align-items: center;
   gap: 7px 20px;
   flex-wrap: wrap;
-}
-.basketLinks {
-  margin-top: 32px;
-}
-.basketLinks h2 {
-  font: 700 clamp(22px, 1.9vw, 34px) / 1.35 var(--serif);
-  margin-bottom: 16px;
 }
 .personalHint a {
   white-space: nowrap;
@@ -499,8 +605,39 @@ header.wrap .logo {
     width: 27px;
     height: 27px;
   }
-  .specialRecords {
-    grid-template-columns: 1fr;
+  .catList .catButton {
+    flex-direction: column;
+    gap: 0;
+    padding: 4px 0 7px;
+    min-width: 31px;
+  }
+  .catList .facetCount {
+    font-size: 12px;
+  }
+  .animalRow {
+    padding: 0;
+    font-size: 13px;
+    gap: 2px;
+  }
+  .animalTypes {
+    gap: 12px;
+  }
+  .animalTypes .catButton {
+    font-size: 14px;
+  }
+  .externalPlate,
+  .externalPlate small {
+    font-size: 12px;
+  }
+  .reader figcaption small {
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .reader .shortActions a {
+    font-size: 14px;
+  }
+  #butterflyLink {
+    min-height: 28px;
   }
   .personalHint {
     font-size: 13px;

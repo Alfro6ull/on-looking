@@ -145,11 +145,28 @@ function downloadSources(keys, credits = [], title = '') {
       r.origin + ' · ' + r.number,
       r.credit,
       r.url,
-      r.original,
+      r.original || '仅提供馆方看图链接',
       r.license + ' · ' + r.licenseURL,
       r.check,
       r.proof,
-    ].join('\n');
+      ...(r.archive?.photos
+        .slice(1)
+        .map((p) =>
+          [
+            p.title,
+            p.credit,
+            p.source,
+            p.originalURL,
+            p.license + ' · ' + p.licenseURL,
+            p.conditions,
+            p.evidence,
+          ]
+            .filter(Boolean)
+            .join('\n')
+        ) || []),
+    ]
+      .filter(Boolean)
+      .join('\n');
   });
   emitFile(
     new Blob(

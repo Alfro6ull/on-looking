@@ -4,8 +4,7 @@ const $ = (s, el = document) => el.querySelector(s),
   main = $('#main'),
   viewer = $('#viewer'),
   popup = $('#popup');
-const ids = Object.keys(DB),
-  cut = (n, a, b) => Math.max(a, Math.min(b, n)),
+const cut = (n, a, b) => Math.max(a, Math.min(b, n)),
   esc = (s) =>
     String(s).replace(
       /[&<>"']/g,

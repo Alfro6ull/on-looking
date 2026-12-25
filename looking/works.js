@@ -67,7 +67,7 @@ function hasArchive() {
 }
 function libraryNav(tab) {
   const rows = [
-    ['favorites', '收藏', favoriteKeys().length + basketSize()],
+    ['favorites', '收藏', favoriteKeys().length],
     ['records', '观察笔记', allNotes().length],
     ...(hasArchive() ? [['works', '旧作品', listedWorks().length]] : []),
   ];
@@ -138,7 +138,7 @@ function recordPreview(n) {
   if (n.doc) return n.doc;
   if (isPairNote(n)) return pairedSheet(n.keys, n.pairRects || [n.rect], true);
   const k = n.k;
-  if (!DB[k]) return null;
+  if (!DB[k]?.src) return null;
   const t = photo(k, n.rect || full);
   t.w = BW;
   t.w *= Math.min(1, BH / ph(t));
@@ -150,9 +150,10 @@ function swatches(n) {
   return `<div class="noteColors">${colors.map((hex) => `<span><i style="background:${hex}"></i><code>${hex}</code></span>`).join('')}</div>`;
 }
 function noteCard(n) {
-  return `<article class="entry"><button class="cover" data-act="seeNote" data-id="${esc(n.id)}">${previewCanvas(n.title)}</button><div><small>${when(n.time)}${n.doc ? ' · 含当时画面' : ''}</small>
+  const noImage = DB[n.k]?.src === null && !n.doc;
+  return `<article class="entry"><button class="cover" data-act="seeNote" data-id="${esc(n.id)}">${noImage ? `<span class="externalPlate">${esc(DB[n.k].origin)}<strong>文字笔记</strong><small>${esc(DB[n.k].number)}</small></span>` : previewCanvas(n.title)}</button><div><small>${when(n.time)}${n.doc ? ' · 含当时画面' : ''}</small>
  <h2>${esc(n.title)}</h2>${n.question ? `<span class="muted">${esc(n.question)}</span>` : ''}<p>${esc(n.text || '')}</p>${swatches(n)}
- <div class="inline">${btn('seeNote', '看记录', '', n.id, 'action')}${ids.includes(n.k) && !isPairNote(n) ? btn('revisit', '重新看', 'fit', n.id, 'plain') : ''}${btn('editObservation', '改写', 'note', n.id, 'plain')}${ib('removeNote', '删除观察', 'remove', n.id)}</div></div></article>`;
+ <div class="inline">${btn('seeNote', '看记录', '', n.id, 'action')}${DB[n.k]?.src && !isPairNote(n) ? btn('revisit', '重新看', 'fit', n.id, 'plain') : ''}${btn('editObservation', '改写', 'note', n.id, 'plain')}${ib('removeNote', '删除观察', 'remove', n.id)}</div></div></article>`;
 }
 function renderShelfPage() {
   artObserver.disconnect();
@@ -170,15 +171,15 @@ function renderShelfPage() {
         ? list.map(noteCard).join('')
         : `<div class="blank"><h2>还没有观察笔记</h2><p>打开一件藏品，点「记一笔」写下你的发现，也可以放大后保存局部和色值。</p>${btn('go', '打开藏品百科', 'right', 'catalog', 'action')}</div>`);
   $$('.little').forEach((c) => artObserver.observe(c));
-  $$('.entry canvas').forEach((c, i) => {
-    const d = recordPreview(list[i]);
+  $$('.entry .cover canvas').forEach((c) => {
+    const d = recordPreview(saved.notes[c.closest('[data-id]').dataset.id]);
     if (d) renderProof(c, d, true);
   });
 }
 function noteDialog(info, done) {
   modal(
     '记一笔',
-    `<p class="muted">${esc(info.title)} · ${info.colors ? '画面和色值' : same(info.rect, full) ? '全图' : '局部'}</p>${swatches(info)}<textarea id="entryText" rows="3" maxlength="400" placeholder="我注意到……（可以不写）" aria-label="观察短句">${esc(info.text || '')}</textarea>
+    `<p class="muted">${esc(info.title)} · ${!DB[info.k]?.src ? '文字笔记' : info.colors ? '画面和色值' : same(info.rect, full) ? '全图' : '局部'}</p>${swatches(info)}<textarea id="entryText" rows="3" maxlength="400" placeholder="我注意到……（可以不写）" aria-label="观察短句">${esc(info.text || '')}</textarea>
  <div class="formrow">${btn('closePopup', '取消')}<button class="action" id="saveEntry">保存笔记</button></div>`
   );
   $('#saveEntry').onclick = () => {
@@ -198,7 +199,7 @@ function seeNote(id) {
     `<h3>${esc(n.title)}</h3><small>${when(n.time)}</small>${d ? previewCanvas(n.title) : ''}
  <p class="recordText">${esc(n.text || '')}</p>${swatches(n)}<div class="inline">
  ${n.work && saved.works[n.work] && !saved.works[n.work].removed ? btn('openWork', '查看旧作品', 'arrow', n.work) : ''}
- ${d ? btn('exportNote', '导出画面', 'save', id, 'plain') : ''}${btn('noteData', '另存记录', 'save', id, 'plain')}
+ ${d ? btn('exportNote', '导出画面', 'save', id, 'plain') : ''}${DB[n.k]?.hall ? btn('noteCredits', '另存署名与许可', 'save', n.k, 'plain') : ''}${btn('noteData', '另存记录', 'save', id, 'plain')}
  ${[...new Set([n.k, ...(n.keys || [])])]
    .filter((k) => ids.includes(k))
    .map((k) => btn('noteSource', DB[k].title, 'right', k, 'plain'))
@@ -208,7 +209,7 @@ function seeNote(id) {
 }
 function showRevisit() {
   const n = saved.notes[revisitId];
-  if (!n || n.removed || !DB[n.k]) {
+  if (!n || n.removed || !DB[n.k]?.src) {
     view = 'records';
     renderShelfPage();
     return;
@@ -309,6 +310,7 @@ Object.assign(actions, {
     const n = saved.notes[id];
     return exportBoard({ title: n.title, credits: [], ...recordPreview(n) });
   },
+  noteCredits: (k) => downloadSources([k]),
   noteData: (id) => jsonFile(saved.notes[id], '观物-观察笔记'),
   revisit: (id) => {
     revisitId = id;

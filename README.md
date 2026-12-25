@@ -2,28 +2,29 @@
 
 [藏品百科](https://alfro6ull.github.io/on-looking/) · [我的手帐](https://alfro6ull.github.io/on-looking/#favorites)
 
-首页收录 80 件藏品，包括 27 件绘画、18 件工艺品、12 件动物类藏品、8 件植物标本、7 件矿物、5 件织物和 3 件摄影。每件都能查到图像、简介、观察提示、馆藏资料和来源。
+首页收录 455 件藏品。按馆藏记录计数，同一件标本的不同照片合在一条记录里。[动物](https://alfro6ull.github.io/on-looking/#catalog?type=动物)有 387 件，包含 [377 件蝴蝶标本](https://alfro6ull.github.io/on-looking/#catalog?type=蝴蝶)和 10 件其他动物。另有绘画 27 件、工艺 18 件、植物 8 件、矿物 7 件、织物 5 件、摄影 3 件。
 
-- 按类别筛选，或搜索题名、作者、学名和馆藏号。搜索「蝴蝶」还能查到 375 份独立的[蝴蝶标本档案](https://alfro6ull.github.io/on-looking/butterflies.html#book)。
+- 按类别浏览，也可以搜题名、作者、中文名、学名、科名或馆藏号。搜「蝴蝶」还会找到《蝶纹方盒》。只看标本时，选择「动物」下的「蝴蝶标本」。
+- 每条标本记录都保留原始编号和出处。只对已核实的名称显示中文名。点[柑橘凤蝶](https://alfro6ull.github.io/on-looking/#entry?piece=papilio-xuthus-eo401045)可看首张照片，点「查看第 2 张照片」可打开标本档案中的另一张。
 - 打开[《神奈川冲浪里》](https://alfro6ull.github.io/on-looking/#entry?piece=wave)，点图放大，框选局部或采集最多六个颜色。点「用最后一色找藏品」可以按近似颜色继续浏览。
 - 点书签收藏，或把文字、局部和色值存入[观察笔记](https://alfro6ull.github.io/on-looking/#records)。手帐只保存在当前浏览器，不跨设备同步。导出的 JSON 包含个人数据，可供归档，暂不支持导入。
 - 保存过作品的浏览器会在手帐中显示「旧作品」，可以查看和导出 PNG、来源清单或原始数据。旧展览及练习链接会尽量转到相应藏品，其他入口回到百科。
 
-### 这 80 件图像的来源
+### 图像来源与许可
 
-[逐图清单](looking/credits.csv)列出了馆藏号、档案、影像地址、许可依据与原始下载文件的 SHA-256。点击藏品百科中的图像，展开「原题、来源与图像许可」可以核对馆方记录。中文短题、简介和观察提示由观物用 AI 辅助编写。图像按比例编码为 WebP，点开缩略图即可查看全图。
+[原 80 件的来源清单](looking/credits.csv)和[蝴蝶标本照片清单](credits.csv)独立维护。欢乐女神闪蝶与美眼蛱蝶已按档案标识合并，原有条目链接、收藏与笔记仍然有效。
 
-主站百科只收录根据馆方标记及其开放政策按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供的图像，可裁切、调色与再创作。请尊重馆名、商标、肖像等其他权利，建议保留署名和出处。
-
+- 原有 80 件的展示图按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 收录。
+- 蝴蝶档案有 465 张照片，其中 187 张 CC0、191 张 CC BY 4.0、84 张 CC BY-SA 4.0。另有 3 张受限图像分属 2 件标本，仅保留馆方链接。两件标本也可收藏和写文字笔记。
+- 单件详情中展开「原题、来源与图像许可」即可查看相应记录和许可。取色搜索覆盖有站内图片的 453 件藏品。导出笔记画面时可另存署名和来源，请按每张图片的许可使用。部分中文短题、简介和观察提示由观物用 AI 辅助编写。
 - [大都会艺术博物馆](https://www.metmuseum.org/policies/image-resources)依据开放政策和作品记录的 `isPublicDomain` 核对图像。[克利夫兰艺术博物馆](https://www.clevelandart.org/open-access)核对 `share_license_status`。
 - [史密森学会](https://www.si.edu/openaccess/faq)核对具体影像的 `usage.access`。[通过 GBIF 找到的照片](https://www.gbif.org/faq?question=can-i-use-the-images-i-find-via-gbif-org)逐张核对 `media[].license`。
-- 蝴蝶标本专题延续各自的许可和再创作限制。[标本照片来源表](credits.csv)独立维护。
 
 ### 本地使用和校验
 
-根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 [本地首页](http://127.0.0.1:8000/)。取色与导出需要同源图像。也可运行 `python3 tools/pack-looking.py offline.html` 生成内嵌图像的观物单文件版。蝴蝶标本专题与单文件版放在同一目录时沿用本地入口，单独分发时请在仓库外生成，蝴蝶标本专题与外部来源链接需联网访问。
+根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 [本地首页](http://127.0.0.1:8000/)。取色与导出需要同源图像。也可运行 `python3 tools/pack-looking.py offline.html` 生成内嵌百科首图的观物单文件版。蝴蝶标本专题与单文件版放在同一目录时沿用本地入口，单独分发时请在仓库外生成，蝴蝶标本专题与外部来源链接需联网访问。
 
-更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。更新蝴蝶标本专题数据后用 `python3 tools/index-special.py` 重建跨馆文字索引，加 `--check` 可校验。
+更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。百科直接读取 `data/catalog.js` 中的全套标本记录。更新标本后运行 `python3 tools/index-special.py` 核对照片清单和逐图许可、重建标本取色索引，加 `--check` 可只校验。
 
 安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器里检查百科、收藏、取色、笔记、旧链接和本机数据兼容性。使用上面的本地服务运行以下命令。加 `--quick` 可以快速检查主要浏览流程。
 
@@ -34,7 +35,7 @@ python3 tools/check-looking.py --base http://127.0.0.1:8000/ --engine webkit --s
 
 ## 动物专题 · 蝴蝶标本
 
-从藏品百科的「动物」进入标本档案，也可以从闪蝶和眼蛱蝶的条目进入展厅。主页支持展厅、近观、展签、标本档案与纹样工坊原有的链接参数。
+从藏品百科的「动物」进入标本档案，也可以从有站内图片的蝴蝶条目进入展厅。主页支持展厅、近观、展签、标本档案与纹样工坊原有的链接参数。
 
 从真实馆藏照片里找配色与纹样灵感。点画框放大照片，点展签查看标本资料、摄影署名、原始记录和图片许可。[进入展厅](https://alfro6ull.github.io/on-looking/butterflies.html) · [看欢乐女神闪蝶的配色](https://alfro6ull.github.io/on-looking/#study?id=morpho-didius-eo400046-dsp&photo=1&hall=cabinet) · [打开标本目录](https://alfro6ull.github.io/on-looking/#book)
 
