@@ -165,7 +165,7 @@
     const itemOf=s=>s==="colors"?normal?M.library.get(color.photoKey):null:M.library.get(r[s]);
     const label=s=>{
       const item=itemOf(s);
-      if(!item)return "配色夹或自选色";
+      if(!item)return "我的配色或自选色";
       const detail=s==="shape"?M.features[r.feature]:s==="motif"?item.data.spots.length+" 处"+({eye:"眼斑",sample:"色样",patch:"斑纹"})[item.data.type]:item.view;
       return [detail,liNames[item.tier]].filter(Boolean).join(" · ");
     };
@@ -256,7 +256,7 @@
       shape:"取照片中的轮廓和线段作为形状依据。自动描绘的线条是近似值。",
       motif:"取斑点的位置、大小和间距，控制图案节奏。标为「色样」的照片以取色点代替斑纹。"
     };
-    const controls=s==="colors"?'<label>配色<select data-mode-choice>'+options(lib.modes,selectedMode)+'</select></label><button data-do="mix">从配色夹选</button>':"";
+    const controls=s==="colors"?'<label>配色<select data-mode-choice>'+options(lib.modes,selectedMode)+'</select></label><button data-do="mix">从我的配色选</button>':"";
     panel("picker",slots[s]+" · 更换素材",'<div class="loom-filters"><input data-search type="search" aria-label="搜索素材" placeholder="搜名称、类别、作者或馆藏编号">'+scopeInput()+controls+'</div><p>'+detail[s]+'</p><p data-results role="status"></p><div class="loom-grid"></div><button data-do="more">加载更多</button>');
     populate();
   }
@@ -278,7 +278,7 @@
   let mixes=[];
   function mix(){
     mixes=folder.combinations().filter(a=>a.colors.length&&a.colors.slice(0,3).every(M.legalColor));
-    panel("mix","配色夹",'<button data-do="back">‹ 返回取色</button><p>依次使用前三色，少于三色时自动补齐。可在「作品试色」里调整顺序。</p>'+
+    panel("mix","我的配色",'<button data-do="back">‹ 返回取色</button><p>依次使用前三色，少于三色时自动补齐。可在「作品试色」里调整顺序。</p>'+
       (mixes.length?mixes.map(({name,colors},i)=>{
         const palette=M.triple(colors);
         const tier=Math.max(0,...palette.map(c=>M.library.get(c.photoKey)?.tier||0));

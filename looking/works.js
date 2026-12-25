@@ -56,22 +56,17 @@ async function renderProof(c, doc, small = false) {
   paintBoard(ctx, doc, small);
   c.dataset.ready = 'yes';
 }
-// Never open an old composition before the user asks to see it.
-function recentShelf() {
-  const pin = saved.favorites[favoriteKeys()[0]] || 0;
-  const note = allNotes()[0]?.time || 0;
-  return note && note >= pin ? 'records' : 'favorites';
-}
 function hasArchive() {
   return !!(listedWorks().length || Object.values(saved.works).some((w) => w.removed));
 }
 function libraryNav(tab) {
   const rows = [
-    ['favorites', '收藏', favoriteKeys().length],
+    ['favorites', '藏品', favoriteKeys().length],
+    ['palettes', '配色', window.MuseumPaletteFolder.count()],
     ['records', '观察笔记', allNotes().length],
     ...(hasArchive() ? [['works', '旧作品', listedWorks().length]] : []),
   ];
-  return `<div class="notebook"><h1>我的手帐</h1><div class="inline">${btn('backup', '导出 JSON', 'save', '', 'plain')}</div></div><div class="workNav">${rows.map(([k, n, total]) => btn('go', n + (total ? `<span class="itemCount">${total}</span>` : ''), '', k, 'sectionLink', k === tab ? 'aria-current="page"' : '')).join('')}</div>`;
+  return `${returnToWall()}<div class="notebook"><h1>我的收藏</h1><div class="inline">${btn('backup', '导出 JSON', 'save', '', 'plain')}</div></div><div class="workNav">${rows.map(([k, n, total]) => btn('go', n + `<span class="itemCount">${total || ''}</span>`, '', k, 'sectionLink', k === tab ? 'aria-current="page"' : '')).join('')}</div>`;
 }
 function openWork(id) {
   const doc = saved.works[id];
@@ -169,7 +164,7 @@ function renderShelfPage() {
       ? `<p class="archiveInfo">这里保留本机以前保存的作品，可以查看和导出。</p><div class="worksGrid">${listedWorks().map(workCard).join('')}</div>${trash.length ? `<details class="bin"><summary>最近删除（${trash.length}）</summary><div class="worksGrid">${trash.map(workCard).join('')}</div></details>` : ''}`
       : list.length
         ? list.map(noteCard).join('')
-        : `<div class="blank"><h2>还没有观察笔记</h2><p>打开一件藏品，点「记一笔」写下你的发现，也可以放大后保存局部和色值。</p>${btn('go', '打开藏品百科', 'right', 'catalog', 'action')}</div>`);
+        : `<div class="blank"><h2>还没有观察笔记</h2><p>打开一件藏品，点「记一笔」写下你的发现，也可以放大后保存局部和色值。</p>${btn('go', '浏览全部藏品', 'right', 'catalog', 'action')}</div>`);
   $$('.little').forEach((c) => artObserver.observe(c));
   $$('.entry .cover canvas').forEach((c) => {
     const d = recordPreview(saved.notes[c.closest('[data-id]').dataset.id]);
@@ -187,7 +182,7 @@ function noteDialog(info, done) {
     const n = saveObservation({ ...info, text });
     popup.close();
     if (done) done(n);
-    toast(persistOK ? '已收进「我的手帐 · 观察笔记」' : '当前只能临时保存');
+    toast(persistOK ? '已收进「我的收藏 · 观察笔记」' : '当前只能临时保存');
   };
 }
 function seeNote(id) {
@@ -272,7 +267,11 @@ Object.assign(actions, {
         }
       });
   },
-  backup: () => jsonFile(saved, '观物-本机手帐'),
+  backup: () => jsonFile({
+    ...saved,
+    favorites: Object.fromEntries(favoriteKeys().map(k => [k, saved.favorites[k] || 1])),
+    palettes: window.MuseumPaletteFolder.snapshot()
+  }, '观物-我的收藏'),
   retryExport: () => {
     popup.close();
     return exportBoard(lastExport);

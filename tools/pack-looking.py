@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-MUSEUM = 'https://alfro6ull.github.io/on-looking/butterflies.html'
+BASE = 'https://alfro6ull.github.io/on-looking/'
 
 
 def inline(path, mime):
@@ -36,6 +36,13 @@ def embed_script(match):
             entry['thumb'] = inline(entry['thumb'], 'image/webp').split(',', 1)[1]
         script = BLOB_HELPER + 'const DB = ' + json.dumps(data, separators=(',', ':')) + ';'
         script += 'for (const d of Object.values(DB)) d.thumb = localWebp(d.thumb);\n'
+    elif path == 'journal/layout.js':
+        files = {p.relative_to(ROOT).as_posix(): inline(p, 'image/webp').split(',', 1)[1]
+                 for group in ('images', 'botanical')
+                 for p in sorted((ROOT / 'journal' / group).glob('*.webp'))}
+        script = script.replace('`journal/images/${escape(item.file)}`', "plates['journal/images/' + item.file]")
+        script = script.replace('journal/botanical/${botanical}.webp', "${plates['journal/botanical/' + botanical + '.webp']}")
+        script = 'const plates = ' + json.dumps(files) + ';for (const file in plates) plates[file]=localWebp(plates[file]);\n' + script
     elif path == 'data/catalog.js':
         gallery = json.JSONDecoder().raw_decode(script.split('=', 1)[1])[0]
         records = gallery['records']
@@ -43,12 +50,16 @@ def embed_script(match):
             for photo in entry['photos']:
                 if photo['hasImage']:
                     photo['embedded'] = inline(photo['src'], 'image/webp').split(',', 1)[1]
+                    if photo.get('wallSrc') and photo['wallSrc'] != photo['src']:
+                        photo['wall'] = inline(photo['wallSrc'], 'image/webp').split(',', 1)[1]
         script = 'window.MUSEUM_DATA = ' + json.dumps({'records': records}, ensure_ascii=False, separators=(',', ':')) + ';'
         # Keep full-resolution data URLs out of the grid.
         script += """
         for (const photo of window.MUSEUM_DATA.records.flatMap(r => r.photos)) {
             if (!photo.embedded) continue;
-            photo.wallSrc = photo.src = localWebp(photo.embedded);
+            photo.src = localWebp(photo.embedded);
+            photo.wallSrc = photo.wall ? localWebp(photo.wall) : photo.src;
+            delete photo.wall;
             delete photo.embedded;
         }
         """
@@ -60,12 +71,13 @@ def build(path):
     if path.suffix.lower() != '.html' or path.resolve() in (ROOT / 'index.html', ROOT / 'butterflies.html'):
         raise ValueError('Choose a new HTML file, not a site entry point')
     html = (ROOT / 'index.html').read_text(encoding='utf-8')
-    html = re.sub(r'<link rel="stylesheet" href="((?:looking/)?[\w-]+\.css)(?:\?v=[\w-]+)?">',
+    html = re.sub(r'<link rel="stylesheet" href="((?:(?:looking|journal)/)?[\w-]+\.css)(?:\?v=[\w-]+)?">',
                   lambda m: '<style>' + (ROOT / m[1]).read_text(encoding='utf-8') + '</style>', html)
     html = html.replace('looking/guan.svg', inline('looking/guan.svg', 'image/svg+xml'))
     html = re.sub(r'<script src="((?:(?:looking|data|journal)/)?[\w-]+\.js)(?:\?v=[\w-]+)?"></script>', embed_script, html)
-    if not (path.resolve().parent / 'butterflies.html').is_file():
-        html = html.replace('butterflies.html', MUSEUM)
+    frame = 'ornaments/schongauer-gilt.webp'
+    html = html.replace(frame, inline(frame, 'image/webp'))
+    html = html.replace('journal/botanical/index.html', BASE + 'journal/botanical/index.html')
     path.write_text(html, encoding='utf-8')
     print('Offline catalogue:', path)
 

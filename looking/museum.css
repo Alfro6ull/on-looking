@@ -1,0 +1,149 @@
+/* One navigation bar for the wall, field journal, details and personal shelf. */
+[hidden] { display:none !important }
+#main, #saveNotice, #viewer, #popup, #live {
+  --line:#514f4b; --muted:#5d5b56;
+  --serif:'Songti SC','STSong','Noto Serif CJK SC','Source Han Serif SC','SimSun',serif;
+  --latin:Baskerville,'Times New Roman',serif;
+}
+#main, #viewer, #popup {font-family:var(--sans);color:var(--ink)}
+#main {padding-top:22px}
+body.light {background:var(--paper)}
+.topbar {
+  padding-inline:clamp(22px,5.5vw,140px);
+  height:72px;
+  gap:16px;
+}
+.museum-brand {
+  display:inline-flex;align-items:baseline;gap:.6em;
+  font:700 32px/1 var(--serif);letter-spacing:.08em;
+  text-decoration:none;white-space:nowrap
+}
+.museum-brand i {font:italic 21px/1 var(--latin);letter-spacing:0}
+.site-tools {display:flex;align-items:stretch;align-self:stretch;gap:clamp(25px,3.5vw,72px)}
+.site-tools button {
+  font:500 clamp(15px,1.2vw,20px)/1.4 var(--ui);position:relative;
+  letter-spacing:.035em;color:inherit;gap:.55em;display:inline-flex;align-items:center;
+}
+.site-tools svg {width:18px;height:18px}
+.site-tools button:is([aria-current],:hover)::after {
+  content:'';position:absolute;inset:auto 0 0;height:2px;background:currentColor
+}
+.site-tools .find-colors span {display:flex}
+.site-tools .find-colors i {width:12px;height:12px;border-radius:50%;background:#b85542}
+.site-tools .find-colors i+i {margin-left:-3px;background:#d8a249}
+.site-tools .find-colors i:last-child {background:#809a92}
+.museum-brand:hover, .site-tools button:hover {color:inherit;opacity:.86}
+#main .back-wall {display:inline-flex;margin:0;border:0;background:none;gap:.4em;align-items:center;text-decoration:none;font:500 15px/1.6 var(--ui);padding:6px 0}
+.back-wall svg {width:18px}
+.back-wall:hover {text-decoration:underline}
+#main .catalogHead, #main .notebook {margin-top:16px}
+#main .workNav {flex-wrap:wrap;row-gap:4px}
+#main .previewStrip {width:100%;height:20px;padding-top:3px;display:flex;gap:0}
+#main .previewStrip i {height:100%;flex:1;box-shadow:inset 0 0 0 1px #00000009}
+#main .previewStrip:hover {outline:1px solid currentColor;outline-offset:2px}
+#bridge {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 14px}
+#main.records {display:block;overflow:visible;height:auto;max-height:none}
+#museum a.plaque {text-decoration:none}
+#museum .plaque strong {text-wrap:balance}
+#museum .room-title h1 {white-space:nowrap}
+@media (max-width:420px) {
+  #museum .room-title h1 {font-size:clamp(22px,7vw,28px)}
+  #museum .room-title .count {font-size:clamp(10px,2.8vw,12px);letter-spacing:.04em}
+  #museum .room-title .count::before {display:none}
+}
+#museum :is(.item-tools,.step-tools,.return-links,.raw-actions) {
+  display:flex;align-items:center;gap:clamp(15px,1.35vw,26px);flex-wrap:wrap
+}
+#museum :is(.item-tools,.step-tools,.return-links,.raw-actions,.photo-tools) button.plain,
+#museum .raw-actions button {
+  font:500 15px/1.5 var(--ui);color:inherit;
+  border:0;gap:.46em;min-height:35px;padding:0;letter-spacing:0
+}
+#museum .plain svg {width:16px;height:16px}
+#museum .plain:hover, #museum .raw-actions button:hover {color:var(--gold, var(--brass));text-decoration:underline;text-underline-offset:5px}
+#museum .item-tools button[aria-pressed=true] {color:var(--gold,#f6cd81)}
+#museum .exhibits .item-tools {justify-content:center;color:#e3d1b9;margin-top:4px}
+#museum .exhibits .item-tools button {font-size:14px}
+#museum .journal-related {grid-area:index;justify-self:start;min-height:36px;color:#4c6046;font:14px var(--ui)}
+#museum .journal-related svg {width:12px;height:12px}
+#museum .journal-spread .item-tools {color:#415338}
+#museum .study-notes .item-tools {margin:5px 0 10px}
+#museum .study-toolbar {gap:10px}
+#museum .step-tools button:last-child {flex-direction:row-reverse}
+#museum .photo-tools [data-act=zoom] {color:var(--gold);margin-left:auto}
+#museum .object-info {line-height:1.7;font-size:16px;border-top:1px solid var(--rule);padding-top:19px;margin-top:24px}
+.object-info h2 {font:600 24px/1.5 var(--serif);letter-spacing:.05em}
+.object-info table {width:100%;border-collapse:collapse;margin:12px 0}
+.object-info th,.object-info td {text-align:left;vertical-align:top;font:15px/1.65 var(--ui);padding:9px 0;border-bottom:1px solid var(--hair);overflow-wrap:anywhere}
+.object-info th {width:7em;color:var(--soft);font-weight:500;padding-right:10px}
+.object-info p {margin:10px 0}
+.object-info summary {cursor:pointer;color:var(--gold);padding-block:12px}
+.object-info .links,.object-info .license-item {display:block;margin-top:8px;padding:0;font:14px/1.7 var(--ui);color:inherit}
+.object-info .links a {display:inline-block;margin:0 18px 5px 0}
+.object-info .license-item h3 {color:var(--soft);font-size:16px}
+#museum .plate-choice [data-mode] .palette-strip {height:clamp(38px,3.6vw,57px)}
+#museum .journal-palette .plate-choice [data-mode] .palette-strip {height:36px}
+#museum .palette-panel .all-samples summary {color:inherit;font-weight:600}
+#museum .all-samples {margin:0 0 16px;border-bottom:1px solid var(--rule);padding-bottom:10px}
+#museum .all-samples summary {cursor:pointer}
+#museum .all-samples .journal-swatches {margin:3px 0;gap:4px}
+#museum .journal-swatches [data-sample] {display:block;text-align:center}
+#museum .journal-swatches .journal-ink {height:clamp(35px,3.7vw,58px)}
+#museum .journal-swatches code {font:500 clamp(10px,.92vw,16px)/1.3 var(--mono)}
+#museum .all-samples .raw-actions {justify-content:space-between;gap:8px}
+#museum .raw-actions button {font-size:14px;color:var(--gold)}
+#museum .restricted {color:inherit;background:transparent;border:1px solid var(--rule);line-height:1.7}
+#museum .restricted h2 {margin-bottom:12px}
+#museum .restricted a {color:var(--gold);margin-top:15px;display:inline-block}
+/* The colour mixer is the colours section of the same shelf. */
+#main .palette-folder {
+  display:block;position:static;width:100%;max-width:1060px;max-height:none;
+  border:0;border-radius:0;box-shadow:none;color:inherit;background:none;margin:0;
+  padding-bottom:64px;--gold:#79592c;--hair:#cac7bd
+}
+#main .folder-sheet {background:none;padding:0}
+#main .folder-sheet header {height:auto;display:flex;gap:0;background:var(--paper);border-color:#cac7bd;position:static;padding:18px 0 12px}
+#main .folder-sheet .storage-tip {font:14px/1.5 var(--sans);color:var(--muted);margin:0}
+#main .folder-sheet h3 {font-size:23px}
+#main .folder-jumps {flex-wrap:wrap;gap:5px 18px;font:15px/1.5 var(--ui)}
+#main .folder-jumps button {font:inherit;padding:0}
+#main .folder-jumps label {margin-left:0}
+#main .folder-sheet :is(.mix-title,.saved-heading) {scroll-margin-top:90px}
+#main .folder-sheet .saved-heading {border-color:var(--hair)}
+#main .folder-empty {font:16px/1.65 var(--ui);color:var(--muted)}
+#main .folder-status {position:sticky;bottom:12px}
+#main .folder-status:not(:empty) {background:#39332a;color:#fff;padding:8px 16px;border-radius:4px}
+dialog:is(.color-finder,.print-studio,.loom) button {white-space:normal}
+@media(max-width:840px) {
+ .topbar {height:62px;padding-inline:4vw}
+ .museum-brand {font-size:27px}
+ .museum-brand i {display:none}
+ .site-tools {gap:4vw}
+ .site-tools button {letter-spacing:0}
+ #main {padding-top:12px}
+}
+@media(max-width:700px) {
+ .topbar {height:58px;gap:8px}
+ .site-tools {gap:clamp(14px,4.4vw,26px)}
+ .site-tools button {font-size:clamp(13px,3.55vw,16px)}
+ .site-tools svg,.site-tools .find-colors span {display:none}
+ #museum .study-toolbar :is(.step-tools,.return-links) {gap:12px}
+ #museum .study-toolbar :is(.plain,.return) {font-size:14px}
+ #museum .study-notes .item-tools {margin:-10px 0}
+ #museum .object-info {margin:0;order:1}
+ #museum .raw-actions button {font-size:13px}
+ #museum .exhibits .item-tools {margin-top:0}
+ #museum .gallery-single .walk {margin:6px 0 12px}
+ #museum.wall .gallery-single {padding-bottom:14px}
+ #museum.wall > .wall-hint, #museum.wall > footer {position:static;text-align:center}
+ #museum.wall > footer {margin:6px 0 32px}
+ #main .previewStrip {height:16px}
+ #main .catalogHead,#main .notebook {margin-top:6px}
+ #bridge .plain {font-size:13px}
+}
+@media(max-width:355px) {
+ .museum-brand {font-size:23px}
+ .site-tools {gap:12px}
+ #museum .step-tools svg {display:none}
+ #main .folder-jumps {font-size:13px;gap:5px 10px}
+}

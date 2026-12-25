@@ -22,7 +22,7 @@
         <div class="studio-selector"></div>
         <div class="studio-roles"></div>
         <div class="studio-actions">
-          <button data-save-print class="folio-primary">另存到配色夹</button>
+          <button data-save-print class="folio-primary">收藏这版配色</button>
           <button data-to-loom aria-haspopup="dialog">制纹样</button>
           <button data-share-print>复制分享链接</button>
         </div>
@@ -81,7 +81,7 @@
       ${folder.strip(colors)}${rows.join("")}
       <p class="studio-hint">${hint}${extra}</p>`;
     const saved = folder.contains(colors,scene);
-    q("[data-save-print]").textContent = saved ? "已收藏这版" : "另存到配色夹";
+    q("[data-save-print]").textContent = saved ? "已收藏这版" : "收藏这版配色";
     q("[data-save-print]").disabled = saved;
   }
   function reorder(i,k) {

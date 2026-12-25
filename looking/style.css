@@ -22,7 +22,7 @@ html {
   font-size: 16px;
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
 }
 body,
 h1,
@@ -99,46 +99,6 @@ i {
   width: 92.45%;
   max-width: 1665px;
   margin: auto;
-}
-header {
-  height: clamp(78px, calc(var(--u) * 7.45), 134px);
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  border-bottom: 1px solid var(--line);
-}
-.logo {
-  justify-self: start;
-  font: 900 clamp(30px, calc(var(--u) * 3.34), 61px) / 1 var(--serif);
-  gap: 0.36em;
-  letter-spacing: 0.018em;
-}
-.logo i {
-  font-size: 0.596em;
-  letter-spacing: 0.016em;
-  transform: translateY(0.06em);
-}
-nav {
-  display: flex;
-  align-items: center;
-  gap: clamp(24px, calc(var(--u) * 3.68), 66px);
-}
-nav button {
-  font: 500 clamp(16px, calc(var(--u) * 1.56), 28px) / 1.5 var(--sans);
-  letter-spacing: 0.06em;
-}
-nav button {
-  position: relative;
-  padding-block: 0.65em 0.77em;
-}
-nav button[aria-current]::after {
-  content: '';
-  height: clamp(2px, 0.24vw, 4px);
-  position: absolute;
-  left: -0.26em;
-  right: -0.18em;
-  bottom: 0.12em;
-  background: var(--ink);
 }
 h1,
 h2,
@@ -304,24 +264,11 @@ textarea {
     --u: 1vw;
     --tiny: 14px;
   }
-  header {
-    height: 68px;
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-  }
   .logo {
     font-size: 27px;
   }
   .logo i {
     display: none;
-  }
-  nav {
-    gap: clamp(15px, 4.75vw, 32px);
-  }
-  nav button {
-    font-size: 15px;
-    letter-spacing: 0;
   }
   .wrap {
     width: 91.4%;
@@ -358,12 +305,6 @@ textarea {
 @media (max-width: 365px) {
   .logo {
     font-size: 24px;
-  }
-  nav {
-    gap: 4vw;
-  }
-  nav button {
-    font-size: 14px;
   }
   .ask p {
     font-size: 19px;
@@ -578,7 +519,7 @@ details {
 }
 summary {
   cursor: pointer;
-  color: var(--ink);
+  color: inherit;
 }
 details p {
   margin: 12px 0;
@@ -771,9 +712,6 @@ details p {
     margin-top: 3.2vw;
   }
 }
-nav {
-  gap: clamp(22px, calc(var(--u) * 3.1), 54px);
-}
 .search {
   display: flex;
   align-items: center;
@@ -817,9 +755,6 @@ nav {
   .catalog .tabs {
     gap: 1.8vw;
   }
-  header.wrap {
-    grid-template-columns: 1fr auto 1fr;
-  }
   .logo i {
     font-size: 0.5em;
   }
@@ -843,9 +778,6 @@ nav {
   }
 }
 @media (max-width: 760px) {
-  nav {
-    gap: clamp(12px, 3.1vw, 20px);
-  }
   .catalog .tabs .tab {
     font-size: 14px;
   }
@@ -865,17 +797,8 @@ nav {
   }
 }
 @media (max-width: 420px) {
-  header.wrap {
-    gap: 5px;
-  }
   .logo {
     font-size: 24px;
-  }
-  nav {
-    gap: 3.25vw;
-  }
-  nav button {
-    font-size: 14px;
   }
   .catalog .tabs .tab {
     font-size: 13px;
@@ -885,13 +808,6 @@ nav {
   }
 }
 @media (max-width: 367px) {
-  nav {
-    gap: 2.9vw;
-  }
-  nav button,
-  .catalog .tabs .tab {
-    font-size: 12px;
-  }
   .logo {
     font-size: 22px;
   }

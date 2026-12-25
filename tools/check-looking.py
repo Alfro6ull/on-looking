@@ -27,7 +27,7 @@ DATA = {
 def migration(browser, url):
     ctx = browser.new_context()
     tab = ctx.new_page()
-    tab.goto(url)
+    tab.goto(url + '#catalog')
     tab.wait_for_selector('#query')
     tab.evaluate("""async ([key,old])=>{
       const db=await openDB(key);
@@ -118,14 +118,19 @@ def run(browser, url, width, height, out, quick):
 
     def page(hash_value, target):
         p.goto(url + hash_value)
-        p.wait_for_function('v=>location.hash===v && document.querySelector("#main."+v.slice(1).split("?")[0])',
-                            arg=target)
+        p.wait_for_function('''v => location.hash === v && (v.startsWith("#gallery") ?
+            document.querySelector("#museum.wall") : v.startsWith("#study") ?
+            document.querySelector("#museum.study") : document.querySelector("#main."+v.slice(1).split("?")[0]))''',arg=target)
         assert not errors, errors
 
     try:
         p.goto(url)
+        p.wait_for_selector('.wall .frame-link')
+        assert p.locator('.site-tools button').all_text_contents() == ['全部藏品', '找配色', '我的收藏']
+        assert not p.locator('#book-link, .basket-open, .palette-open').count()
+        snap('wall')
+        act('.site-tools [data-id=catalog]')
         p.wait_for_selector('#grid .entryCard')
-        assert p.locator('header.wrap nav > *').all_text_contents() == ['藏品百科', '展厅', '配色夹', '我的手帐']
         assert p.locator('#grid .entryCard').count() == 900
         assert js('specimenKeys.size') == 377
         assert js('ids.filter(k=>DB[k].src).length') == 898
@@ -149,9 +154,9 @@ def run(browser, url, width, height, out, quick):
             assert p.locator('.animalTypes [data-id="蝴蝶"]').is_disabled()
             p.fill('#query', 'EO400981')
             act('.cardThumb')
-            act('.recordSource summary')
-            assert 'media.usage.access = CC0' in p.inner_text('.recordSource')
-            assert p.locator('.recordSource a[href*="/edan/nmnheducation/"]').count() == 1
+            act('.image-sources summary')
+            assert 'media.usage.access = CC0' in p.inner_text('.image-sources')
+            assert p.locator('.image-sources a[href*="/edan/nmnheducation/"]').count() >= 1
             snap('licensed')
             p.go_back()
             p.wait_for_function("$('#query')?.value==='EO400981' && recentOnly")
@@ -167,15 +172,15 @@ def run(browser, url, width, height, out, quick):
         p.fill('#query', '梵高 1947.209')
         assert p.locator('.entryCard').count() == 1
         act('.cardThumb')
-        p.wait_for_function("$('.whole img')?.naturalWidth > 0")
+        p.wait_for_function("$('.sample img')?.naturalWidth > 0")
         assert '修路工' in p.inner_text('h1')
-        assert 'CC0 1.0' in p.inner_text('.recordSource summary')
-        act('.recordSource summary')
-        assert 'Vincent van Gogh' in p.inner_text('.recordSource')
-        assert 'share_license_status = CC0' in p.inner_text('.recordSource')
-        assert js("$('.recordSource a').href===DB[readingKey].url")
+        assert 'CC0 1.0' in p.inner_text('.image-sources summary')
+        act('.image-sources summary')
+        assert 'Vincent van Gogh' in p.inner_text('.image-sources')
+        assert 'share_license_status = CC0' in p.inner_text('.image-sources')
+        assert js("$('.image-sources a').href===DB[readingKey].url")
         snap('acquisition')
-        act('[data-act=returnToCatalog]')
+        act('[data-act=returnToList]')
         assert js("recentOnly && query==='梵高 1947.209' && matches().length===1")
         p.fill('#query', '')
         act('#recentLink')
@@ -184,7 +189,7 @@ def run(browser, url, width, height, out, quick):
         act('.animalTypes [data-id="蝴蝶"]')
         assert p.locator('#grid .entryCard').count() == 377
         assert p.locator('#grid .entryCard img').count() == 375
-        assert p.locator('header.wrap nav a').get_attribute('href').endswith('butterflies.html#gallery')
+        assert p.locator('.back-wall').get_attribute('href').startswith('#gallery')
         p.wait_for_function('Array.from(document.querySelectorAll("#grid img")).slice(0,4).every(i=>i.complete && i.naturalWidth)')
         snap('butterflies')
         act('.animalTypes [data-id="其他动物"]')
@@ -198,16 +203,17 @@ def run(browser, url, width, height, out, quick):
         assert p.locator('.entryCard').count() == 1
         assert p.locator('[data-act=shuffle]').is_enabled()
         act('[data-act=shuffle]')
-        p.wait_for_selector('.reader')
+        p.wait_for_selector('.study')
         assert p.inner_text('h1') == '柑橘凤蝶'
-        assert not p.locator('[data-act=stepRead]').count()
-        assert 'EO401045' in p.inner_text('.reader')
-        assert p.locator('figure a[href*="photo=2"]').count()==1
-        p.wait_for_function("$('.whole img').complete && $('.whole img').naturalWidth")
+        assert not p.locator('[data-act=stepRead]:visible').count()
+        assert 'EO401045' in p.inner_text('.study')
+        assert p.locator('.viewtabs [data-view="1"]').count()==1
+        p.wait_for_function("$('.sample img').complete && $('.sample img').naturalWidth")
         snap('butterfly')
         p.go_back()
         p.wait_for_function("$('#query')?.value==='柑橘凤蝶'")
-        act('header .logo')
+        act('.catList [data-id=全部]')
+        p.fill('#query','')
         assert p.locator('.entryCard').count() == 900
         if not quick:
             # Compare the inventory in both catalogues, including shared entries and link-only photos.
@@ -235,14 +241,14 @@ def run(browser, url, width, height, out, quick):
             act('.entryCard .cardThumb')
             act('[data-act=stepRead][data-id="1"]')
             assert js('DB[readingKey].archive.family')=='Papilionidae'
-            act('header .logo')
+            act('.site-tools [data-id=catalog]')
             p.fill('#query','TMIN0850')
             act('.cardThumb')
-            assert p.locator('.externalFigure a').count() == 1
+            assert p.locator('.restricted a').count() == 1
             assert p.locator('[data-act=zoom]').count() == 0
-            assert 'CC BY-NC' in p.inner_text('.recordSource summary')
+            assert 'CC BY-NC' in p.inner_text('.image-sources summary')
             snap('source-only')
-            act('header .logo')
+            act('.site-tools [data-id=catalog]')
             p.fill('#query', '不存在的名称')
             assert p.locator('[data-act=shuffle]').is_disabled()
             act('[data-act=resetCatalog]')
@@ -252,18 +258,18 @@ def run(browser, url, width, height, out, quick):
             act('#popup [data-act=closePopup]')
         p.fill('#query', js("DB.wave.number"))
         act('#grid .cardThumb[data-id=wave]')
-        p.wait_for_selector('.reader')
-        p.wait_for_function("$('.whole img').complete && $('.whole img').naturalWidth")
+        p.wait_for_selector('.study')
+        p.wait_for_function("$('.sample img').complete && $('.sample img').naturalWidth")
         snap('entry')
         p.go_back()
         p.wait_for_function("$('#query')?.value===DB.wave.number")
         act('[data-act=shuffle]')
-        p.wait_for_selector('.reader')
-        act('.reader [data-act=pinItem]')
-        act('.reader [data-act=writeEntry]')
+        p.wait_for_selector('.study')
+        act('.study [data-act=pinItem]')
+        act('.study [data-act=writeEntry]')
         p.fill('#entryText', '第一条笔记' + 'x' * 120)
         act('#saveEntry')
-        act('.whole')
+        act('[data-act=zoom]')
         act('[data-act=mode][data-id=pickColor]')
         p.focus('#photo')
         p.keyboard.press('Enter')
@@ -302,7 +308,7 @@ def run(browser, url, width, height, out, quick):
         p.reload()
         p.wait_for_selector('.entry canvas[data-ready=yes]')
         assert p.inner_text('.entry .noteColors code') == color
-        assert '第一条笔记' in p.inner_text('main')
+        assert '第一条笔记' in p.inner_text('#main')
         assert js('favoriteKeys()') == ['wave']
         snap('notes')
         print('PASS catalogue, reading, navigation, favorites, color and notes', width, flush=True)
@@ -324,10 +330,10 @@ def run(browser, url, width, height, out, quick):
             p.wait_for_function("view==='records'&&!writing&&!dirty")
             assert len(json.loads(download('main [data-act=backup]'))['notes']) == 4
         for h in ('#discover','#explore','#create','#cutout','#studio','#show','#not-found'):
-            page(h, '#catalog')
+            page(h, js('MuseumHall.galleryFragment()'))
         for h in ('#lesson?piece=pitcher','#studio?piece=pitcher','#sketch?piece=pitcher',
                   '#pair?left=pitcher&right=moon','#exhibit?n=7'):
-            page(h, '#entry?piece=pitcher')
+            page(h, '#study?id=pitcher&photo=1&hall=cabinet')
         page('#board','#favorites')
         page('#works','#favorites')
         print('PASS retired links', width, flush=True)

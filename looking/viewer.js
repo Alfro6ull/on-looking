@@ -316,7 +316,7 @@ function colorList() {
   $('#take').disabled = !lens.picks.length;
   colorMemory[lens.k] = lens.picks.slice();
   $('#bridge').innerHTML = lens.picks.length
-    ? btn('mixPick', '＋ 加入配色夹', '', '', 'plain') + btn('findHue', '用最后一色找藏品', 'arrow', '', 'plain')
+    ? btn('mixPick', '＋ 加入拼色', '', '', 'plain') + btn('findHue', '用最后一色找藏品', 'arrow', '', 'plain')
     : '';
 }
 function pickSample(x, y) {

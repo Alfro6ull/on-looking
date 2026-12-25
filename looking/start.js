@@ -149,7 +149,7 @@ async function findHue() {
   if (!history.state?.candidates) history.pushState({ ...history.state, candidates: true }, '');
   modal(
     '以色寻物',
-    `<p class="findHue"><span style="background:${p.hex}"></span><code>${p.hex}</code>来自${DB[k].title}</p><p class="muted">从其余 ${candidates.length} 件有图藏品里挑出三处近色，尽量避开大片纯色背景。点图阅读藏品百科。</p><div style="margin-top:16px">${hits.map((r, i) => `<button class="hueResult" data-act="match" data-id="${i}"><canvas width="304" height="190"></canvas><div><b>${esc(DB[r.k].title)}</b><div class="selectedHex"><span style="background:${r.hex}"></span><code>${r.hex}</code></div></div>${icon('right')}</button>`).join('')}</div>`
+    `<p class="findHue"><span style="background:${p.hex}"></span><code>${p.hex}</code>来自${DB[k].title}</p><p class="muted">从其余 ${candidates.length} 件有图藏品里挑出三处近色，尽量避开大片纯色背景。点图查看藏品。</p><div style="margin-top:16px">${hits.map((r, i) => `<button class="hueResult" data-act="match" data-id="${i}"><canvas width="304" height="190"></canvas><div><b>${esc(DB[r.k].title)}</b><div class="selectedHex"><span style="background:${r.hex}"></span><code>${r.hex}</code></div></div>${icon('right')}</button>`).join('')}</div>`
   );
   $$('.hueResult canvas').forEach((c, i) => {
     let t = hits[i],
@@ -178,7 +178,7 @@ function routeState(y = 0) {
   return {
     y,
     entry: view === 'revisit' ? revisitId : null,
-    ...(view === 'entry' ? { filter, query, recentOnly } : {}),
+    ...(view === 'entry' ? { filter, query, recentOnly, origin: entryOrigin } : {}),
   };
 }
 function storeRoute(replace = false) {
@@ -188,8 +188,8 @@ function storeRoute(replace = false) {
     if (query) args.set('q', query);
     if (recentOnly) args.set('new', '1');
   }
-  if (view === 'entry') args.set('piece', readingKey);
-  const hash = '#' + view + (args.size ? '?' + args : '');
+  const hash = view === 'entry' ? MuseumHall.itemLink(readingKey) :
+    view === 'gallery' ? MuseumHall.galleryFragment() : '#' + view + (args.size ? '?' + args : '');
   const state = routeState(replace ? scrollY : 0);
   const preview = history.state?.preview;
   if (location.hash === hash && !preview && history.state?.entry === state.entry) return;
@@ -209,7 +209,15 @@ const oldFeatures = [
   'thief',
 ];
 function resolvePage(name, p, state) {
-  if (name === 'catalog' || !name) {
+  if (!name || name === 'gallery' || name === 'loom') return 'gallery';
+  if (name === 'study') {
+    entryOrigin = state.origin || '';
+    filter = [...categories, ...animalFilters].includes(state.filter) ? state.filter : '全部';
+    recentOnly = state.recentOnly === true;
+    query = typeof state.query === 'string' ? state.query.slice(0, 150) : '';
+    return 'entry';
+  }
+  if (name === 'catalog') {
     filter = [...categories, ...animalFilters].includes(p.get('type')) ? p.get('type') : '全部';
     recentOnly = p.get('new') === '1';
     query = (p.get('q') || '').slice(0, 150);
@@ -220,7 +228,7 @@ function resolvePage(name, p, state) {
     return DB[saved.notes[revisitId]?.k]?.src ? 'revisit' : 'records';
   }
   if (name === 'board' || name === 'works') return hasArchive() ? 'works' : 'favorites';
-  if (name === 'records' || name === 'favorites') return name;
+  if (['records', 'favorites', 'palettes'].includes(name)) return name;
   let piece;
   if (['entry', 'lesson', 'sketch', 'studio', 'explore'].includes(name)) piece = p.get('piece');
   else if (name === 'pair') piece = p.get('left');
@@ -232,18 +240,24 @@ function resolvePage(name, p, state) {
     recentOnly = state.recentOnly === true;
     query = typeof state.query === 'string' ? state.query.slice(0, 150) : '';
     readingKey = piece;
+    entryOrigin = state.origin || '';
+    history.replaceState(state, '', MuseumHall.itemLink(readingKey));
     return 'entry';
   }
   filter = '全部';
   query = '';
   recentOnly = false;
-  return 'catalog';
+  return 'gallery';
 }
 function restoreRoute() {
-  const [name, params] = location.hash.slice(1).split('?'),
+  let [name, params] = location.hash.slice(1).split('?'),
     p = new URLSearchParams(params),
     state = history.state || {};
-  if (['gallery', 'book', 'plaque', 'study', 'loom'].includes(name)) return;
+  // Old labels, archive pages and saved baskets converge on the same views.
+  if (name === 'plaque' || name === 'book') {
+    name = p.has('basket') ? 'favorites' : p.has('id') ? 'study' : 'catalog';
+    history.replaceState(state, '', '#' + name + (name === 'study' ? '?' + p : ''));
+  }
   if (popup.open) popup.close();
   if (viewer.open && state.preview?.k === lens?.k && lens.base === location.href) {
     if (state.candidates) findHue().catch(loadError);
@@ -258,7 +272,7 @@ function restoreRoute() {
     }
   }
   const next = resolvePage(name, p, state);
-  const redirect = name && (next !== name || (next === 'entry' && p.get('piece') !== readingKey));
+  const redirect = name && !['loom', 'study'].includes(name) && next !== name && next !== 'entry';
   routing = true;
   try {
     showPage(next);
@@ -273,7 +287,7 @@ function restoreRoute() {
   if (state.preview && ids.includes(state.preview.k) && DB[state.preview.k].src) {
     const { k, rect, mode, picks } = state.preview;
     if (picks) colorMemory[k] = picks;
-    openViewer(k, main, rect, true)
+    openViewer(k, main.hidden ? $('#museum') : main, rect, true)
       .then(() => {
         if (lens && mode) lensMode(mode);
         if (state.candidates && lens?.picks.length) return findHue();

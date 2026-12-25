@@ -1,7 +1,6 @@
 // Discover individual palettes; grouping is strictly a presentation step.
 (() => {
   "use strict";
-  const studyPage = document.getElementById("museum") ? "" : "butterflies.html";
   const lib = window.MuseumInspiration;
   const folder = window.MuseumPaletteFolder;
   const {esc} = folder;
@@ -16,7 +15,8 @@
   const pageSize = 12;
   let catalog, results, cards, limit, special, lastOpened;
   const trail = [];
-  let wing = "all", source = "all", subject = "全部";
+  const imageHues = new Set();
+  let source = "all", subject = "全部";
   const subjects = ["全部","绘画","工艺","织物","摄影","蝴蝶","其他动物","植物","矿物"];
   const subjectOf = r => !r.category ? "蝴蝶" : r.category === "动物" ? "其他动物" : r.category;
   const chosen = new Map();
@@ -45,7 +45,7 @@
     <header class="folio-bar">
       <h2 id="finder-title">配色图鉴</h2>
       <button data-random class="folio-primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3c5 0 6 14 12 14h3m-4-4 4 4-4 4M3 19h3c2 0 3-2 4-4m4-7c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg>随机一套</button>
-      <button data-folder>配色夹</button>
+      <button data-folder>我的配色</button>
       <button class="folio-close" data-close aria-label="关闭配色图鉴" autofocus>×</button>
     </header>
     <div class="finder-body">
@@ -62,7 +62,7 @@
             ${lib.groups[g].map((tag,i)=>button("filter",g+"-"+i,tag)).join("")}</div></fieldset>`).join("")}
         </div>
         <div class="by-wing" hidden>
-          <p>只按图像原色筛选，不含创作加色。</p>
+          <p>可多选，图像原色符合其中一种即可。</p>
           <fieldset><legend>图像原色</legend><div>
             ${button("wing","all","全部")}${wingGroups.map(([id,label,color]) => button("wing",id,`<i style="background:${color}"></i>${label}`)).join("")}
           </div></fieldset>
@@ -94,7 +94,8 @@
   }
   function reset() {
     for (const values of Object.values(filters)) values.clear();
-    source = wing = "all";
+    source = "all";
+    imageHues.clear();
     subject = "全部";
     trail.length = 0;
     special = null;
@@ -110,9 +111,14 @@
       b.setAttribute("aria-pressed",active);
       if (active) tags.push(`<button data-filter="${g}-${i}" aria-label="移除${lib.groups[g][i]}">${lib.groups[g][i]} ×</button>`);
     }
-    if (wing !== "all") tags.push(`<button data-wing="all">原色 · ${wingGroups.find(v=>v[0]===wing)[1]} ×</button>`);
+    for (const b of archive.querySelectorAll(".by-wing [data-wing]")) {
+      const hue = b.dataset.wing;
+      const on = imageHues.has(hue);
+      b.setAttribute("aria-pressed", hue === "all" ? !imageHues.size : on);
+      if (on) tags.push(`<button data-wing="${hue}">原色 · ${b.textContent} ×</button>`);
+    }
     if (subject !== "全部") tags.push(`<button data-subject="全部">${subject} ×</button>`);
-    for (const [attr,value] of Object.entries({tab,source,wing,subject})) {
+    for (const [attr,value] of Object.entries({tab,source,subject})) {
       archive.querySelectorAll(".finder-filters [data-"+attr+"], .source-switch [data-"+attr+"]").forEach(b => b.setAttribute("aria-pressed",b.dataset[attr]===value));
     }
     q(".selection-line").innerHTML = tags.join("");
@@ -150,7 +156,7 @@
       return `<option value="${k}" ${p===entry.p ? "selected" : ""}>${other.view ? esc(other.view)+" · " : ""}${esc(entry.p.title)} · ${lib.modes[entry.p.mode]}</option>`;
     });
     return `<li data-rank="${i}">
-      <a class="folio-open" href="${studyPage}#study?${params}" aria-label="查看${esc(name)} ${esc(p.title)}配色">
+      <a class="folio-open" href="#study?${params}" aria-label="查看${esc(name)} ${esc(p.title)}配色">
         <div class="folio-plate">
           <img alt="" loading="lazy" src="${esc(photo.wallSrc || photo.src)}">
           ${window.MuseumPrints.print(hue,["garden","textile","cover"][i%3])}
@@ -211,7 +217,7 @@
       if (subject !== "全部" && subjectOf(row.record) !== subject) continue;
       if (source !== "all" && (source==="real") !== p.original) continue;
       const missing = lib.missing(p,filters).map(k=>groups[k]);
-      if (wing !== "all" && !wings.includes(wing)) missing.push("原色");
+      if (imageHues.size && !wings.some(hue => imageHues.has(hue))) missing.push("原色");
       if (!missing.length) results.push(row);
       else {
         fewest = Math.min(fewest,missing.length);
@@ -240,7 +246,7 @@
       collections.get(record.id).entries.push(entry);
     }
     cards = [...collections.values()];
-    if (!special && (source !== "all" || wing !== "all" || Object.values(filters).some(set => set.size))) {
+    if (!special && (source !== "all" || imageHues.size || Object.values(filters).some(set => set.size))) {
       varyFirstPage(cards);
     }
     const action = special?.similar ? '<span class="similar-title">'+folder.strip(special.similar.colors)+'与「'+esc(special.similar.title)+'」相似</span>' : special?.random ? "随机发现" : "";
@@ -355,11 +361,14 @@
       if (!set.delete(tag)) set.add(tag);
     } else if ("relax" in d) {
       const group = Object.keys(groups).find(k=>groups[k]===d.relax);
-      if (group) filters[group].clear(); else wing = "all";
+      if (group) filters[group].clear(); else imageHues.clear();
     } else if ("clear" in d) reset();
     else if ("subject" in d) subject = d.subject;
     else if ("source" in d) source = d.source;
-    else if ("wing" in d) wing = d.wing;
+    else if ("wing" in d) {
+      if (d.wing === "all") imageHues.clear();
+      else if (!imageHues.delete(d.wing)) imageHues.add(d.wing);
+    }
     else return;
     trail.length = 0;
     special = lastOpened = null;

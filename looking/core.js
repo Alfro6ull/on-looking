@@ -130,7 +130,9 @@ async function thumbnail(k) {
 }
 const pages = {
   catalog: () => showCatalog(),
-  entry: () => readEntry(),
+  entry: () => MuseumHall.render(),
+  gallery: () => MuseumHall.render(),
+  palettes: () => showPalettes(),
   favorites: () => showFavorites(),
   records: () => renderShelfPage(),
   works: () => renderShelfPage(),
@@ -144,14 +146,23 @@ function showPage(next = 'catalog', top = true) {
   clearTimeout(toastId);
   $('#live').textContent = '';
   artObserver.disconnect();
-  const section = ['entry', 'catalog'].includes(view) ? 'catalog' : 'favorites';
-  for (const el of $$('header.wrap nav [data-act=visit]')) {
+  const onWall = view === 'gallery' || view === 'entry';
+  const section = onWall ? '' : view === 'catalog' ? 'catalog' : 'favorites';
+  for (const el of $$('.site-tools [data-act=visit]')) {
     if (el.dataset.id === section) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
   }
-  main.className = 'wrap ' + view;
+  document.body.classList.toggle('light', !onWall);
+  document.body.dataset.page = view;
+  main.hidden = onWall;
+  if (onWall) {
+    main.replaceChildren();
+  } else {
+    MuseumHall.leave();
+    main.className = 'wrap ' + view;
+  }
   pages[view]();
-  if (top) {
+  if (top && !onWall) {
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
   }
@@ -169,7 +180,7 @@ function randomEntry() {
 }
 Object.assign(actions, {
   go: (id) => showPage(id),
-  home: () => actions.visit('catalog'),
+  home: () => showPage('gallery'),
   shuffle: randomEntry,
   closePopup: dismissPopup,
 });

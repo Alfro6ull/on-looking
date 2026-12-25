@@ -1,6 +1,5 @@
 (() => {
   "use strict";
-  const studyPage = document.getElementById("museum") ? "" : "butterflies.html";
   const storageKey = "butterfly-museum-palettes-v1";
   const modes = {...window.MuseumInspiration.modes, manual: "自由取色"};
   const photos = new Map();
@@ -36,25 +35,23 @@
     };
   }
   let state = read();
-  const opener = document.querySelector(".palette-open");
-  const folder = document.createElement("dialog");
+  const folder = document.createElement("section");
   folder.id = "palette-folder";
   folder.className = "palette-folder";
-  folder.setAttribute("aria-labelledby", "folder-title");
-  folder.innerHTML = `<section class="folder-sheet"><header>
-    <div><h2 id="folder-title">我的配色夹</h2><p class="storage-tip"></p></div>
-    <button type="button" data-close aria-label="关闭配色夹" autofocus>×</button>
-    <nav class="folder-jumps" aria-label="配色夹分区">
+  folder.setAttribute("aria-label", "配色与拼色");
+  folder.innerHTML = `<div class="folder-sheet"><header>
+    <p class="storage-tip"></p>
+    <nav class="folder-jumps" aria-label="配色分区">
       <button type="button" data-jump="mix">自由拼色</button>
       <button type="button" data-jump="saved">已收藏</button>
       <label><input type="checkbox" name="include-ratios">复制时带比例</label>
     </nav>
     </header><div class="folder-content"></div>
-    <div class="folder-status" role="status"></div></section>`;
+    <div class="folder-status" role="status"></div></div>`;
   const notice = document.createElement("div");
   notice.className = "palette-notice";
   notice.setAttribute("role", "status");
-  document.body.append(folder, notice);
+  document.body.append(notice);
   const content = folder.querySelector(".folder-content");
   const storageTip = folder.querySelector(".storage-tip");
   const folderStatus = folder.querySelector(".folder-status");
@@ -63,7 +60,7 @@
   let undo;
   function message(text, {revert = false, manual = ""} = {}) {
     const status = document.querySelector(".print-studio[open] .studio-status") ||
-      (folder.open ? folderStatus : document.querySelector(".color-finder[open] .finder-status") || notice);
+      (folder.isConnected ? folderStatus : document.querySelector(".color-finder[open] .finder-status") || notice);
     clearTimeout(timer);
     status.textContent = text;
     if (revert) {
@@ -101,7 +98,7 @@
       field.value = text;
       field.className = "copy-proxy";
       field.readOnly = true;
-      (document.querySelector(".print-studio[open]") || (folder.open ? folder : document.body)).append(field);
+      (document.querySelector(".print-studio[open]") || (folder.isConnected ? folder : document.body)).append(field);
       field.select();
       let copied = false;
       try { copied = document.execCommand("copy"); } catch { /* offer selection */ }
@@ -130,7 +127,8 @@
       set.colors.every((c, i) => same(c, colors[i]) && c.weight === colors[i].weight));
   }
   function sync() {
-    opener.classList.toggle("has-mix", !!state.mix.length);
+    const count = document.querySelector('.workNav [data-id="palettes"] .itemCount');
+    if (count) count.textContent = state.saved.length || "";
     folder.querySelector("[data-jump=mix]").textContent = "自由拼色 (" + state.mix.length + ")";
     folder.querySelector("[data-jump=saved]").textContent = "已收藏 (" + state.saved.length + ")";
     storageTip.textContent = persistent ? "仅保存在当前浏览器" : warning;
@@ -146,7 +144,7 @@
     if (state.mix.some(c => same(c, color))) return open();
     state.mix.push({...color});
     persist();
-    if (!inlineFeedback) message(persistent ? `${color.hex} 已加入配色夹 · 自由拼色` : warning);
+    if (!inlineFeedback) message(persistent ? `${color.hex} 已加入「我的收藏 · 配色」的自由拼色` : warning);
   }
   function titleFor(color) {
     const {name, view} = photos.get(color.photoKey);
@@ -162,23 +160,21 @@
     if (contains(colors, scene)) return scene ? message("已保存这个版本") : open();
     if (!validColors(colors)) return message("色样不完整，请重新选择");
     state.saved.unshift({scene, name: uniqueName(name || titleFor(colors[0])), colors: colors.map(c => ({...c}))});
-    if (folder.open && !scene) state.name = state.saved[0].name.slice(0, 36);
+    if (folder.isConnected && !scene) state.name = state.saved[0].name.slice(0, 36);
     persist();
-    if (folder.open) draw();
-    message(persistent ? "已保存到配色夹" : warning);
+    if (folder.isConnected) draw();
+    message(persistent ? "已保存到「我的收藏 · 配色」" : warning);
   }
   function source(color, label, pinpoint = true) {
     const {id, index} = photos.get(color.photoKey);
     const params = new URLSearchParams({id, photo: index + 1, hall: document.body.dataset.hall, palette: color.mode});
     if (color.added) params.set("added", "1");
     else if (pinpoint || color.mode === "manual") params.set("point", color.x + "," + color.y);
-    return `<a data-source href="${studyPage}#study?${esc(params)}" title="${esc(titleFor(color))}">${esc(label)}</a>`;
+    return `<a data-source href="#study?${esc(params)}" title="${esc(titleFor(color))}">${esc(label)}</a>`;
   }
   function draw() {
     const {mix, saved} = state;
     const ratios = proportions(mix);
-    const first = document.querySelector("#museum [data-exhibit].main .frame-link, .journal-specimen .frame-link, #museum .frame-link")
-      ?.getAttribute("href") || studyPage + "#study?id=wave";
     const rows = mix.map((color, i) => {
       const {photoKey, weight, hex, mode} = color;
       const {name, view} = photos.get(photoKey);
@@ -207,8 +203,7 @@
         <button class="save-combination">保存组合</button><button type="button" data-copy-mix>复制配色</button>
         <div class="duplicate-name" hidden>已有同名组合 <button name="replace" value="yes">更新原组合</button></div></form>`
         : `<p class="folder-empty">点色值右侧的「＋」，就能把不同藏品的颜色拼在一起。
-          ${document.querySelector(".palette-panel") ? '<button type="button" data-close>继续选色</button>' :
-            `<a data-source href="${esc(first)}">去藏品取色 →</a>`}</p>`}
+          <a data-source href="#catalog">去选藏品 →</a></p>`}
       <h3 class="saved-heading">已收藏</h3>
       ${saved.length ? `<ul class="saved-list">${entries}</ul>` : '<p class="folder-empty">喜欢某件藏品的配色时，点「收藏整套」即可留在这里。</p>'}`;
     updateSaveAction();
@@ -219,17 +214,16 @@
     content.querySelector(".duplicate-name").hidden = !conflict;
     content.querySelector(".save-combination").textContent = conflict ? "另存一份" : "保存组合";
   }
-  function open() {
-    if (folder.open) return;
+  function mount(parent) {
     notice.replaceChildren();
     folderStatus.replaceChildren();
+    parent.append(folder);
     draw();
-    folder.showModal();
-    folder.scrollTop = 0;
   }
-  opener.addEventListener("click", open);
-  window.addEventListener("hashchange", () => { if (folder.open) folder.close(); });
-  folder.addEventListener("keydown", event => event.stopPropagation());
+  function open() {
+    document.querySelectorAll('.color-finder[open], #viewer[open]').forEach(d => d.close());
+    if (!folder.isConnected) showPage('palettes');
+  }
   folder.addEventListener("input", event => {
     const input = event.target;
     if (input.name === "title") state.name = input.value;
@@ -269,19 +263,23 @@
     save(state.mix, state.name.trim() || `我的配色 ${state.saved.length + 1}`);
   });
   function copySet(colors) {
-    const withRatios = folder.open && folder.querySelector("[name=include-ratios]").checked;
+    const withRatios = folder.isConnected && folder.querySelector("[name=include-ratios]").checked;
     const ratios = proportions(colors);
     return copy(colors.map((c, i) => withRatios ? c.hex + " " + ratios[i] : c.hex).join(withRatios ? "\n" : " "));
   }
   folder.addEventListener("click", event => {
-    if (event.target === folder || event.target.closest("[data-close], [data-source]")) {
-      folder.close();
+    const link = event.target.closest("a[data-source]");
+    if (link && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      rememberPage();
+      history.pushState({origin:"palettes"}, "", link.hash);
+      restoreRoute();
       return;
     }
     const button = event.target.closest("button");
     if (button?.dataset.jump) {
-      folder.scrollTop = button.dataset.jump === "mix" ? 0 :
-        content.querySelector(".saved-heading").offsetTop - folder.querySelector("header").offsetHeight - 8;
+      const target = button.dataset.jump === "mix" ? ".mix-title" : ".saved-heading";
+      content.querySelector(target)?.scrollIntoView({block:"start"});
       return;
     }
     if (!button || !content.contains(button)) return;
@@ -313,7 +311,7 @@
       state.mix = saved[i].colors.map(c => ({...c}));
       state.name = saved[i].name.slice(0, 36);
       info = "已载入拼色";
-      folder.scrollTop = 0;
+      folder.scrollIntoView({block:"start"});
     } else if (action === "up" || action === "down") {
       const to = i + (action === "up" ? -1 : 1);
       [mix[i], mix[to]] = [mix[to], mix[i]];
@@ -334,10 +332,12 @@
     state = read();
     sync();
     folderStatus.replaceChildren();
-    if (folder.open) draw();
+    if (folder.isConnected) draw();
   });
   sync();
   window.MuseumPaletteFolder = Object.freeze({
+    mount, count: () => state.saved.length,
+    snapshot: () => JSON.parse(JSON.stringify(state)),
     add, save, copy, copySet, open, modes, strip, contains, message, validColors, proportions, esc,
     info: key => photos.get(key),
     combinations: () => [...(state.mix.length ? [{name:state.name || "自由拼色",colors:state.mix}] : []), ...state.saved]

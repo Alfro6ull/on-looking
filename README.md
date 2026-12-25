@@ -1,18 +1,22 @@
 # 观物 · On Looking
 
-[藏品百科](https://alfro6ull.github.io/on-looking/) · [复古展厅](https://alfro6ull.github.io/on-looking/butterflies.html#gallery?hall=cabinet) · [自然手账](https://alfro6ull.github.io/on-looking/butterflies.html#gallery?hall=journal) · [我的手帐](https://alfro6ull.github.io/on-looking/#favorites)
+[进入观物](https://alfro6ull.github.io/on-looking/) · [全部藏品](https://alfro6ull.github.io/on-looking/#catalog) · [我的收藏](https://alfro6ull.github.io/on-looking/#favorites)
 
-[藏品百科](https://alfro6ull.github.io/on-looking/)收录 900 件藏品，同一件标本的不同照片合在一条记录里。[动物](https://alfro6ull.github.io/on-looking/#catalog?type=动物)有 445 件，包含 [377 件蝴蝶标本](https://alfro6ull.github.io/on-looking/#catalog?type=蝴蝶)和 [68 件其他动物](https://alfro6ull.github.io/on-looking/#catalog?type=其他动物)。另有绘画 100 件、工艺 85 件、织物 78 件、摄影 72 件、植物和矿物各 60 件。
+首次访问直接进入复古展厅。画框、展签、配色条和检索结果都打开同一份藏品详情，在这里可以放大看图、取色、查资料或记笔记。切换到自然手账仍会看到当前藏品。
+
+「全部藏品」用于搜索和分类浏览。「找配色」可以同时按类别、图像原色和灵感条件筛选。「我的收藏」汇总藏品、配色和观察笔记。原来的书签与展厅收藏篮按藏品合并显示，已收藏的配色和自由拼色在[配色](https://alfro6ull.github.io/on-looking/#palettes)里。
+
+观物收录 900 件藏品，同一件标本的不同照片合在一条记录里。[动物](https://alfro6ull.github.io/on-looking/#catalog?type=动物)有 445 件，包含 [377 件蝴蝶标本](https://alfro6ull.github.io/on-looking/#catalog?type=蝴蝶)和 [68 件其他动物](https://alfro6ull.github.io/on-looking/#catalog?type=其他动物)。另有绘画 100 件、工艺 85 件、织物 78 件、摄影 72 件、植物和矿物各 60 件。
 
 [新收录的 445 件](https://alfro6ull.github.io/on-looking/#catalog?new=1)均按图像的 CC0 标记收录。克利夫兰艺术博物馆提供绘画 73 件、工艺 67 件、织物 73 件、摄影 69 件。史密森学会国家自然历史博物馆提供植物 52 件、矿物 53 件、其他动物 58 件。可按类别和关键词继续筛选，点「新收录 ×」取消限制。
 
-- 898 件有站内图像的藏品共用原标本馆的色卡、展厅、手账和配色夹。点图下的五色色卡，进入详情后点色块看取样位置，点色值复制，点「＋」加入自由拼色。也可以切换到三种原色搭配或五种艺术衍生配色。
-- 从「找配色」选择类别和颜色。例如，先看[海蓝宝石](https://alfro6ull.github.io/on-looking/#entry?piece=si1105408)的蓝，再选一幅画或一件织物的配色。点配色夹里的藏品名，可以回到取色的照片和位置。
+- 898 件有站内图像的藏品都有原图色卡。点色块即可定位并复制色值，点「＋」加入自由拼色。也可以切换三种原色搭配与五种艺术衍生配色。
+- 从「找配色」选择类别和颜色。例如，先看[海蓝宝石](https://alfro6ull.github.io/on-looking/#study?id=si1105408)的蓝，再选一幅画或一件织物的配色。点自由拼色里的藏品名，可以回到取色的照片和位置。
 - 按类别浏览，也可以搜题名、作者、中文名、学名、科名或馆藏号。搜「蝴蝶」还会找到《蝶纹方盒》。只看标本时，选择「动物」下的「蝴蝶标本」。
-- 每条标本记录都保留原始编号和出处。只对已核实的名称显示中文名。点[柑橘凤蝶](https://alfro6ull.github.io/on-looking/#entry?piece=papilio-xuthus-eo401045)可看首张照片，点「查看第 2 张照片」可打开标本档案中的另一张。
-- 打开[《神奈川冲浪里》](https://alfro6ull.github.io/on-looking/#entry?piece=wave)，点图放大，框选局部或采集最多六个颜色。点「用最后一色找藏品」可以按近似颜色继续浏览。
-- 点书签收藏，或把文字、局部和色值存入[观察笔记](https://alfro6ull.github.io/on-looking/#records)。手帐只保存在当前浏览器，不跨设备同步。导出的 JSON 包含个人数据，可供归档，暂不支持导入。
-- 保存过作品的浏览器会在手帐中显示「旧作品」，可以查看和导出 PNG、来源清单或原始数据。旧展览及练习链接会尽量转到相应藏品，其他入口回到百科。
+- 每条标本记录都保留原始编号和出处。只对已核实的名称显示中文名。点[柑橘凤蝶](https://alfro6ull.github.io/on-looking/#study?id=papilio-xuthus-eo401045)可看首张照片，用图下的按钮切换照片。
+- 打开[《神奈川冲浪里》](https://alfro6ull.github.io/on-looking/#study?id=wave)，点击「放大与取色」，框选局部或采集最多六个颜色。点「用最后一色找藏品」可以按近似颜色继续浏览。
+- 点书签收藏，或把文字、局部和色值存入[观察笔记](https://alfro6ull.github.io/on-looking/#records)。个人记录只保存在当前浏览器，不跨设备同步。导出的 JSON 包含个人数据，可供归档，暂不支持导入。
+- 保存过作品的浏览器会在「我的收藏」中显示「旧作品」，可以查看和导出 PNG、来源清单或原始数据。旧展览及练习链接会尽量转到相应藏品，其他入口回到展厅。
 
 ### 图像来源与许可
 
@@ -26,13 +30,13 @@
 
 ### 本地使用和校验
 
-根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 [本地首页](http://127.0.0.1:8000/)。取色与导出需要同源图像。也可运行 `python3 tools/pack-looking.py offline.html` 生成内嵌所有站内展示图和色卡的观物单文件版。展厅文件与单文件版放在同一目录时沿用本地入口，单独分发时请在仓库外生成，打开独立展厅和外部来源需要联网。
+根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 [本地首页](http://127.0.0.1:8000/)。取色与导出需要同源图像。也可运行 `python3 tools/pack-looking.py offline.html` 生成内嵌展厅、自然手账、全部藏品和色卡的单文件版。请在仓库外生成单文件。外部来源与页角图版出处需要联网访问。
 
-更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。百科直接读取 `data/catalog.js` 中的全套标本记录。更新标本后运行 `python3 tools/index-special.py` 核对照片清单和逐图许可、重建标本取色索引，加 `--check` 可只校验。
+更换图像前应复核影像许可并更新 `looking/catalog.js` 与 `looking/credits.csv`。在装有 Pillow 的环境中运行 `python3 tools/index-looking.py` 重建索引，加 `--check` 则只核对清单、图像及索引。离线核验以已存的授权信息为准。展厅直接读取 `data/catalog.js` 中的全套标本记录。更新标本后运行 `python3 tools/index-special.py` 核对照片清单和逐图许可、重建标本取色索引，加 `--check` 可只校验。
 
 运行 `python3 tools/build-collection.py` 为已核准的非蝴蝶图像提取色卡和纹样特征。需要 Pillow、NumPy 和 OpenCV。加 `--check` 可以重新生成并比对数据，再逐个核对全馆原色取样点的展示图像素。蝴蝶仍由 `tools/build-palettes.py` 和 `tools/build-motifs.py` 维护，原有照片标识与配色夹记录保持兼容。
 
-安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器里检查百科、收藏、取色、笔记、旧链接和本机数据兼容性。使用上面的本地服务运行以下命令。加 `--quick` 可以快速检查主要浏览流程。
+安装 Python Playwright、Chromium 和 WebKit 后，可以在独立浏览器里检查展厅、收藏、取色、笔记、旧链接和本机数据兼容性。使用上面的本地服务运行以下命令。加 `--quick` 可以快速检查主要浏览流程。
 
 ```sh
 python3 tools/check-looking.py --base http://127.0.0.1:8000/
@@ -41,11 +45,11 @@ python3 tools/check-collection.py --base http://127.0.0.1:8000/
 python3 tools/check-collection.py --base http://127.0.0.1:8000/ --engine webkit --width 390
 ```
 
-## 藏品展厅与档案
+## 旧链接
 
-从任意有图藏品可以进入复古展厅、自然手账、灵感配色和馆藏档案。展厅内点画框放大，点展签查看资料、署名、原始记录和图像许可。主页继续支持旧版展厅、近观、展签、档案与纹样工坊链接。
+`butterflies.html` 保留为兼容入口。原有展签、档案、百科条目和近观链接均指向统一的藏品详情。旧图像编号、配色和取样点会保留。`#book` 进入全部藏品，`#book?basket=1` 进入我的收藏。
 
-[进入展厅](https://alfro6ull.github.io/on-looking/butterflies.html) · [看欢乐女神闪蝶的配色](https://alfro6ull.github.io/on-looking/#study?id=morpho-didius-eo400046-dsp&photo=1&hall=cabinet) · [打开标本目录](https://alfro6ull.github.io/on-looking/#book)
+[查看欢乐女神闪蝶的第二张照片](https://alfro6ull.github.io/on-looking/#study?id=morpho-didius-eo400046-dsp&photo=2&hall=cabinet)
 
 ## 蝴蝶标本入藏记录
 
@@ -53,18 +57,18 @@ python3 tools/check-collection.py --base http://127.0.0.1:8000/ --engine webkit 
 
 2026 年 12 月 20 日新增 70 件标本，来自耶鲁大学皮博迪博物馆和 Naturalis 生物多样性中心。105 张馆方照片均逐图核对为 CC0。35 件各有两张照片，可在手账或近观中切换。25 张双面合图按一张计算，展墙和配色取其中一面，近观可查看完整照片并在两面自由取色。
 
-在百科或纹样工坊里搜「新入藏」可查看这一批，也可以搜「88蝶」「透明蝶」「枯叶蝶 雄性」或馆藏号。没有核实中文名的标本沿用学名。
+在「全部藏品」或纹样工坊里搜「新入藏」可查看这一批，也可以搜「88蝶」「透明蝶」「枯叶蝶 雄性」或馆藏号。没有核实中文名的标本沿用学名。
 
 ## 从一只蝴蝶开始
 
 打开[绿鸟翼凤蝶的「薄雾」](https://alfro6ull.github.io/on-looking/#study?id=ornithoptera-priamus-nhmuk013603364&photo=1&hall=cabinet&palette=mist)，试着把实拍的「夜林」和艺术衍生的「薄雾」放到同一张书封上。前者让近黑色铺底，后者换成浅绿，还添了一点橘红。
 
-1. 在藏品百科、复古展厅或自然手账点「找配色」。自然意境、情绪与气质、艺术与设计风格、色彩特征可任意组合。试试「雨后苔林＋清冷＋新艺术运动＋低饱和」。同类选项满足一项即可，跨类条件须在同一张照片的同一套方案上同时满足。找不到时会列出相近方案，并标明差异。
+1. 在顶部导航点「找配色」。自然意境、情绪与气质、艺术与设计风格、色彩特征可任意组合。试试「雨后苔林＋清冷＋新艺术运动＋低饱和」。同类选项满足一项即可，跨类条件须在同一张照片的同一套方案上同时满足。找不到时会列出相近方案，并标明差异。
 2. 「配色用色」看成品中的颜色，包含创作加色。「按原色找」按图像色样的色系筛选，蝴蝶沿用已核对过的翅色。两种筛选可以叠加。结果按藏品整理，点卡片上的套数切换方案或照片，点图打开对应配色。也可以在结果里随机抽一套，或按颜色、明暗与建议用量找相似方案。
-3. 在「灵感配色」中并排比较实拍原色和艺术衍生。点主色、辅色或点缀追溯来源，点 HEX 复制色值。近观时点照片自由取色，也可以聚焦照片后用方向键移动、按 Enter 取色。
-4. 点「作品试色」切换植物插画、织物纹样和书籍封面。可以交换底色、图案和点缀，另存试色版本。点「＋」可跨藏品拼色，再到配色夹调整顺序、权重、命名和复制。超过三色时可挑选参与试色的颜色，另存仍会保留全部色样。
+3. 在「配色方案」中并排比较原色搭配和艺术衍生。点主色、辅色或点缀追溯来源，点 HEX 复制色值。近观时点照片自由取色，也可以聚焦照片后用方向键移动、按 Enter 取色。
+4. 点「作品试色」切换植物插画、织物纹样和书籍封面。可以交换底色、图案和点缀，另存试色版本。点「＋」可跨藏品拼色，再到「我的收藏 → 配色」调整顺序、权重、命名和复制。超过三色时可挑选参与试色的颜色，另存仍会保留全部色样。
 
-配色夹和藏品收藏篮分别保存在当前浏览器。换设备、换站点或清除网站数据后无法自动找回。「分享配色」复制该照片和配色的链接。在作品试色里复制的链接还包含场景、色值、来源、顺序和权重，不包含个人收藏或自定名称。跨设备分享请从公开网站复制链接。
+收藏保存在当前浏览器。换设备、换站点或清除网站数据后无法自动找回。「分享配色」复制该照片和配色的链接。在作品试色里复制的链接还包含场景、色值、来源、顺序和权重，不包含个人收藏或自定名称。跨设备分享请从公开网站复制链接。
 
 ## 纹样工坊
 
@@ -72,7 +76,7 @@ python3 tools/check-collection.py --base http://127.0.0.1:8000/ --engine webkit 
 
 在藏品详情点「制纹样」，会带入当前图像的颜色、轮廓和纹理。也可以从「作品试色」带入前三色，在工坊保留原来的形与纹。打开工坊后，试试把纤粉蝶的夜光配色、欢乐女神闪蝶背面的形和腹面七个眼斑放在一起。
 
-- **取色**可用照片的八套配色、配色夹里的一组颜色，或逐色调整。取前三色作为底色、图案和点缀，少于三色时自动补齐。
+- **取色**可用照片的八套配色、已收藏的一组颜色，或逐色调整。取前三色作为底色、图案和点缀，少于三色时自动补齐。
 - **取形**控制轮廓、线段方向和斑块。**取纹**按另一张照片上的斑点大小、位置、间距组织节奏。三处都可以锁定，点「换一组」只更换未上锁的素材。
 - 切换等高线、弧扇、曲带、剪影、纹章或边饰。试试旋转、变奏和重复密度。纹章单独成图，边饰沿长度方向循环，另外四种可以二维平铺。
 - 「作品集」只保存在当前浏览器，支持更新、另存和撤销。从公开网站分享的链接可以在其他设备还原组合和锁定状态，不含作品名或其他收藏。
@@ -80,7 +84,7 @@ python3 tools/check-collection.py --base http://127.0.0.1:8000/ --engine webkit 
 
 ### 素材许可与处理
 
-工坊按**每张照片**的许可筛选。默认只选 710 张 CC0 图像。允许需署名的 CC BY 4.0 后共 901 张，再允许 CC BY-SA 4.0 后共 985 张。百科中仅限浏览或非商业使用的 3 张外链图不参与生成。混合来源时，点「看出处」可查看每张照片的用途与署名。使用 BY-SA 素材时，工坊按 CC BY-SA 4.0 标记改编图案。调色仍保留原图来源，缩小范围时会先列出将替换的色位、形与纹。
+工坊按**每张照片**的许可筛选。默认只选 710 张 CC0 图像。允许需署名的 CC BY 4.0 后共 901 张，再允许 CC BY-SA 4.0 后共 985 张。目录中仅限浏览或非商业使用的 3 张外链图不参与生成。混合来源时，点「看出处」可查看每张照片的用途与署名。使用 BY-SA 素材时，工坊按 CC BY-SA 4.0 标记改编图案。调色仍保留原图来源，缩小范围时会先列出将替换的色位、形与纹。
 
 轮廓由照片前景分割、局部人工描边与简化得到。绘画等平面作品提取明暗色块的边界。线条来自显著边缘和霍夫线段，斑纹来自局部颜色对比。低对比照片会标为「色样」，按取色点推算节奏。欢乐女神闪蝶腹面的眼斑为人工标注。线段、轮廓和斑纹仅供设计参考，不能当作精确的翅脉或生物学测量。等高线以周期距离场和行进方格法生成矢量路径，弧扇和曲带分别使用错位扇面与可旋转的四分之一圆弧。
 
@@ -102,13 +106,13 @@ python3 tools/check-collection.py --base http://127.0.0.1:8000/ --engine webkit 
 | 191 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | 84 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
-国立台湾博物馆的枯叶蝶与大白斑蝶仍为百科外链记录，保留原有使用限制。展厅中的同种标本来自耶鲁大学和 Naturalis，馆藏号与图像许可各自独立。复古画框的卷叶纹改编自 Martin Schongauer 的《Leaf Ornament》，约 1480–1490 年，美国国家美术馆 Rosenwald Collection 藏，馆藏号 1943.3.92。[框饰原作](https://www.nga.gov/artworks/3304-leaf-ornament) · [馆方图像政策](https://www.nga.gov/terms-and-notices)
+国立台湾博物馆的枯叶蝶与大白斑蝶仍为外链记录，保留原有使用限制。展厅中的同种标本来自耶鲁大学和 Naturalis，馆藏号与图像许可各自独立。复古画框的卷叶纹改编自 Martin Schongauer 的《Leaf Ornament》，约 1480–1490 年，美国国家美术馆 Rosenwald Collection 藏，馆藏号 1943.3.92。[框饰原作](https://www.nga.gov/artworks/3304-leaf-ornament) · [馆方图像政策](https://www.nga.gov/terms-and-notices)
 
 首次打开展厅时进入[复古展厅](https://alfro6ull.github.io/on-looking/#gallery?hall=cabinet)。电脑上每面展墙最多陈列三件藏品，手机上可逐件翻看。切换到[自然手账](https://alfro6ull.github.io/on-looking/#gallery?hall=journal)后，可继续查看同一件藏品。浏览器会记住上次选择的样式。
 
 自然手账为每张藏品图像附上五枚从该图读取的 sRGB 色样。七种蝴蝶配有注明地区和来源的观察笔记，野外照片与历史图谱可逐图查看作者和许可。[页角植物图版出处](journal/botanical/index.html)
 
-下载仓库后可直接用浏览器打开 `butterflies.html` 进入藏品展厅。允许联网时可访问外部馆藏记录和许可原文。
+下载仓库后可直接用浏览器打开 `index.html` 进入藏品展厅。允许联网时可访问外部馆藏记录和许可原文。
 
 ## 维护色样
 

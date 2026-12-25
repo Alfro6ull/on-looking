@@ -2,8 +2,6 @@
   "use strict";
 
   const main = document.querySelector("#museum");
-  const galleryLink = document.querySelector("#gallery-link");
-  const bookLink = document.querySelector("#book-link");
   const data = (window.MuseumCollection || window.MUSEUM_DATA);
 
   if (!data?.records?.length || !data.galleryOrder?.length) {
@@ -16,16 +14,12 @@
   const positions = new Map(gallery.map((id, index) => [id, index]));
   const mobileGallery = gallery.length > 1 ? [gallery[1], gallery[0], ...gallery.slice(2)] : gallery;
   const mobilePositions = new Map(mobileGallery.map((id, index) => [id, index]));
-  const directory = [...gallery.map(id => records.get(id)), ...data.records.filter(record => !positions.has(record.id))];
   const narrow = window.matchMedia("(max-width: 700px)");
   const selections = new Map();
   const picks = new Map();
   const initial = gallery[1] || gallery[0];
   let wallId = initial;
   let route;
-  let search = "";
-  let colorSelection = new Set();
-  let mobileDirectoryOpen = false;
   let renderVersion = 0;
   let initialRender = true;
   let highlightedId = "";
@@ -38,7 +32,7 @@
   }
   let hall = defaultHall;
   let wallKey = "";
-  let closingPlacard = false;
+
   try {
     const stored = localStorage.getItem(hallStorage);
     hall = normalizeHall(stored);
@@ -46,20 +40,15 @@
   } catch { /* The hall stays available if browser storage is disabled. */ }
   document.body.dataset.hall = hall;
 
-  const isWall = mode => mode === "gallery" || mode === "plaque";
   const singleExhibit = () => narrow.matches || hall === "journal";
 
   const escape = value => String(value ?? "").replace(/[&<>"']/g, char =>
     ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
   const name = record => record.name || record.latin || record.binomial || record.id;
   const latin = record => record.subtitle || record.latin || record.binomial || "";
-  const nameCounts = new Map();
-  directory.forEach(record => {
-    const label = name(record);
-    nameCounts.set(label, (nameCounts.get(label) || 0) + 1);
-  });
   const safeURL = value => /^https?:\/\//i.test(String(value ?? "")) ? escape(value) : "";
-  const photoSource = value => typeof value === "string" && /^(?:media|looking\/(?:media|thumb))\//.test(value) ? escape(value) : "";
+  const photoSource = value => typeof value === "string" &&
+    /^(?:media\/|looking\/(?:media|thumb)\/|blob:|data:image\/webp;base64,)/.test(value) ? escape(value) : "";
   const external = (url, label) => {
     const href = safeURL(url);
     return href ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>` : "";
@@ -75,9 +64,6 @@
   const svg = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const leftArrow = svg("m15 5-7 7 7 7");
   const rightArrow = svg("m9 5 7 7-7 7");
-  const closeIcon = svg("m6 6 12 12M18 6 6 18");
-  const searchIcon = svg("m16 16 4 4m-3-9a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z");
-
   function fragment(mode, id = "", photoIndex = null, returnId = "") {
     const args = new URLSearchParams();
     if (id) args.set("id", id);
@@ -98,10 +84,10 @@
         history.replaceState(history.state, "", `#${key}?${args}`);
       }
     }
-    const mode = ["gallery", "plaque", "study", "book"].includes(key) ? key : "gallery";
+    const mode = key === "study" ? "study" : "gallery";
     const requestedRecord = records.get(args.get("id"));
     const fallback = records.get(wallId);
-    const record = requestedRecord && (mode === "book" || positions.has(requestedRecord.id))
+    const record = requestedRecord && (mode === "study" || positions.has(requestedRecord.id))
       ? requestedRecord : fallback;
     const returnId = args.get("wall");
     if (positions.has(returnId)) wallId = returnId;
@@ -128,32 +114,11 @@
     location.hash = href;
   }
 
-  function updateModeLinks() {
-    galleryLink.href = galleryFragment();
-    const bookRecord = route.record;
-    bookLink.href = fragment("book", bookRecord.id, route.mode === "study" || route.mode === "plaque" ? route.photoIndex : null, wallId);
-    const light = route.mode === "book";
-    document.body.classList.toggle("light", light);
-    const inJournal = hall === "journal" && !light;
-    document.body.classList.toggle("journal-open", inJournal);
-    for (const [link, current] of [[galleryLink, !light], [bookLink, light]]) {
-      link.classList.toggle("on", current);
-      if (current) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
-    }
-    galleryLink.addEventListener("click", returnFromStudy);
-    bookLink.addEventListener("click", keepCurrentBook);
-  }
+  const itemKey = record => specimenKeys.get(record.id) || record.id;
 
-  function returnFromStudy(event) {
-    if (route.mode === "study" && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-      event.preventDefault();
-      navigate(galleryFragment());
-    }
-  }
-
-  function keepCurrentBook(event) {
-    if (route.mode === "book" && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) event.preventDefault();
+  function collectionTools(record) {
+    const k = itemKey(record);
+    return `<div class="item-tools">${favorite(k)}${btn('writeEntry','记一笔','note',k,'plain')}</div>`;
   }
 
   const paperMask = photo => /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(photo?.wallMask || "") ? photo.wallMask : "";
@@ -194,14 +159,15 @@
       <a class="frame-link" href="${escape(fragment("study", id, photoIndex))}" aria-label="近观${label}">
         ${framed(`<div class="photo"><span class="trim">${imageMarkup(photo, record, true)}</span></div>`)}
       </a>
-      <button class="plaque" type="button" data-plaque="${escape(id)}" aria-haspopup="dialog" aria-controls="specimen-placard" aria-label="查看${label}展签">
+      <a class="plaque" href="${escape(fragment("study", id, photoIndex))}" aria-label="查看${label}详情">
         <span class="plaque-text"><strong>${label}</strong>
         ${record.name && latin(record) ? `<i>${escape(latin(record))}</i>` : ""}</span>
         ${rightArrow.replace("<svg ", '<svg class="plaque-arrow" ')}
-      </button>
+      </a>
       <a class="palette-preview" href="${escape(fragment("study", id, photoIndex))}" aria-label="看${label}的灵感配色">
         ${window.MuseumPalette.preview(photo)}<span>灵感配色 ${rightArrow}</span>
       </a>
+      ${collectionTools(record)}
       ${wallPhotoCredit(photo, record)}
     </article>`;
   }
@@ -226,16 +192,12 @@
     const photo = record.photos[photoIndex];
     const profiles = window.FIELD_PROFILES;
     const profile = profiles[record.binomial];
-    const featured = Object.values(profiles).flatMap(profile => {
-      const example = directory.find(item => positions.has(item.id) && item.binomial === profile.binomial);
-      return example ? [{title: profile.commonName, id: example.id, href: galleryFragment(example.id)}] : [];
-    });
     return window.renderFieldJournal({
       record, photo, photoIndex, page, total, profile, title: record.name || profile?.commonName || name(record),
       imageHTML: imageMarkup(photo, record, true), creditHTML: wallPhotoCredit(photo, record),
       toolsHTML: hallTools(), navigationHTML, viewsHTML: views(record, photoIndex),
-      studyHref: fragment("study", record.id, photoIndex), bookHref: fragment("book", record.id, photoIndex),
-      featured, escape, external
+      studyHref: fragment("study", record.id, photoIndex), tools: collectionTools(record),
+      escape, external
     });
   }
 
@@ -250,23 +212,21 @@
     const newKey = JSON.stringify([hall, single, pageIndex, highlightedId,
       ...items.map(id => [id, selectedPhoto(records.get(id))]), single ? wallId : ""]);
     if (main.classList.contains("wall") && newKey === wallKey) return;
-    const previousDialog = main.querySelector("dialog.placard[open]");
-    previousDialog?.close();
     wallKey = newKey;
     const journal = hall === "journal";
     const navigation = wallNavigation(pageIndex + 1, pages, single);
     main.className = journal ? "wall journal-wall" : "wall";
     const contents = journal ? journalPage(pageIndex + 1, pages, navigation) : `<div class="roomhead">
-        <div class="room-title"><h1 tabindex="-1">复古展厅</h1><div class="count">${gallery.length} 件藏品</div></div>
-        ${window.MuseumPalette.finderButton}
+        <div class="room-title"><h1 tabindex="-1">复古展厅</h1><div class="count">${records.size} 件藏品 · ${gallery.length} 件有图</div></div>
         ${hallTools()}
       </div>
-      <div class="exhibits gallery-wide" ${single ? "hidden" : ""}>${items.map((id, position) => exhibit(id, position === 1 || items.length === 1)).join("")}</div>
-      <div class="exhibits gallery-single" ${single ? "" : "hidden"}>${exhibit(wallId, true)}</div>
+      <div class="exhibits ${single ? "gallery-single" : "gallery-wide"}">${single
+        ? exhibit(wallId, true)
+        : items.map((id, position) => exhibit(id, position === 1 || items.length === 1)).join("")}</div>
       ${navigation}
-      <p class="wall-hint">点画框看配色 · 点展签看资料</p>
+      <p class="wall-hint">点画框或展签，查看藏品与配色</p>
       <footer><p class="frame-credit" aria-label="画框纹样出处">${external(ornamentSource, "框饰出处 · 美国国家美术馆")}</p></footer>`;
-    main.innerHTML = contents + '<dialog class="placard" id="specimen-placard" aria-labelledby="placard-title"></dialog>';
+    main.innerHTML = contents;
     if (single && !journal) {
       // Keep the only pair of controls next to the frame on small screens.
       main.querySelector(".gallery-single .group").append(main.querySelector(".walk"));
@@ -274,22 +234,8 @@
     main.querySelectorAll("[data-step]").forEach(button => {
       button.addEventListener("click", () => moveWall(Number(button.dataset.step)));
     });
-    main.querySelectorAll("[data-plaque]").forEach(button => {
-      button.addEventListener("click", () => openPlacard(button.dataset.plaque));
-    });
     main.querySelectorAll("button[data-hall]").forEach(button => {
       button.addEventListener("click", () => setHall(button.dataset.hall));
-    });
-    const dialog = main.querySelector(".placard");
-    dialog.addEventListener("cancel", event => {
-      event.preventDefault();
-      closePlacard();
-    });
-    let pressedBackdrop = false;
-    dialog.addEventListener("pointerdown", event => { pressedBackdrop = event.target === dialog; });
-    dialog.addEventListener("click", event => {
-      if (pressedBackdrop && event.target === dialog) closePlacard();
-      pressedBackdrop = false;
     });
   }
 
@@ -320,72 +266,11 @@
     navigate(galleryFragment((single ? mobileGallery : gallery)[nextIndex]));
   }
 
-  function openPlacard(id) {
-    if (route.mode !== "gallery") return;
-    history.replaceState(history.state, "", galleryFragment(id));
-    history.pushState({museumPlacard: true}, "", fragment("plaque", id, selectedPhoto(records.get(id))));
-    render();
-  }
-
-  function closePlacard() {
-    if (route.mode !== "plaque" || closingPlacard) return;
-    if (history.state?.museumPlacard) {
-      closingPlacard = true;
-      history.back();
-    } else {
-      history.replaceState(null, "", galleryFragment());
-      render();
-    }
-  }
-
   function exhibitControl(id, selector) {
     if (hall === "journal") return main.querySelector("[data-exhibit]")?.querySelector(selector);
     const pane = singleExhibit() ? ".gallery-single" : ".gallery-wide";
     const exhibit = [...main.querySelectorAll(`${pane} [data-exhibit]`)].find(item => item.dataset.exhibit === id);
     return exhibit?.querySelector(selector);
-  }
-
-  function placard() {
-    const dialog = main.querySelector("dialog.placard");
-    const {record, photoIndex} = route;
-    const photo = record.photos[photoIndex];
-    const frame = exhibitControl(record.id, ".frame-link");
-    const rightmost = frame?.closest(".group")?.matches(":last-child:not(:first-child)");
-    dialog.dataset.side = !singleExhibit() && rightmost ? "left" : "right";
-    const contentKey = `${record.id}/${photoIndex}`;
-    if (dialog.open && dialog.dataset.contentKey === contentKey) return;
-    dialog.dataset.contentKey = contentKey;
-    dialog.innerHTML = `<article class="placard-sheet">
-      <header class="placard-top"><span>藏品展签</span><button class="placard-close" type="button" aria-label="关闭展签" autofocus>${closeIcon}</button></header>
-      <div class="placard-identity">
-        <div><h2 id="placard-title">${escape(name(record))}</h2>
-          ${record.name && latin(record) ? `<p class="placard-latin">${escape(latin(record))}</p>` : ""}</div>
-        ${photo?.hasImage ? `<div class="placard-portrait" aria-hidden="true"><span class="trim">${imageMarkup(photo, record, true)}</span></div>` : ""}
-      </div>
-      ${record.observation ? `<p class="placard-note">${escape(record.observation)}</p>` : ""}
-      <table class="placard-facts"><tbody>${facts(record)}</tbody></table>
-      ${photo ? `<div class="placard-credit">
-        <p>${escape(viewName(photo, photoIndex, record.photos.length))} · ${photoByline(photo, record)}</p>
-        ${photo.conditions ? `<p>${escape(photo.conditions)}</p>` : ""}
-        ${paperMask(photo) ? `<p>${paperMaskNote}</p>` : ""}
-        <div>
-          ${external(photo.originalURL, "查看原图")}
-          ${sourceLink(photo.source || photo.evidence, "图片出处")}
-          ${external(photo.licenseURL, "查看许可")}
-        </div>
-      </div>` : ""}
-      ${hall === "cabinet" ? `<details class="ornament-credit">
-        <summary>画框纹样与授权</summary>
-        <p>Martin Schongauer《Leaf Ornament》（约 1480–1490 年），美国国家美术馆 Rosenwald Collection，馆藏号 1943.3.92。馆方以 CC0 开放这幅公有领域版画。本馆截取并镜像排列局部叶纹，制作金色框饰。</p>
-        <p>${external(ornamentSource, "查看美国国家美术馆记录")} · ${external("https://www.nga.gov/terms-and-notices", "馆方图像使用政策")}</p>
-      </details>` : ""}
-      <nav class="placard-actions" aria-label="藏品浏览">
-        <a href="${escape(fragment("study", record.id, photoIndex))}">近观取色</a>
-        <a href="${escape(fragment("book", record.id, photoIndex))}">查看档案</a>
-      </nav>
-    </article>`;
-    dialog.querySelector(".placard-close").addEventListener("click", closePlacard);
-    if (!dialog.open) dialog.showModal();
   }
 
   function viewName(photo, index, total) {
@@ -418,50 +303,73 @@
 
   function study() {
     const { record, photoIndex } = route;
+    const k = itemKey(record);
+    const d = DB[k];
     const photo = record.photos[photoIndex];
     const available = Boolean(photo?.hasImage && photo.src);
     const frame = available
       ? framed(`<button class="sample" type="button" aria-label="在完整图像上取色" aria-describedby="sample-hint">${imageMarkup(photo, record)}<span class="sample-marker" aria-hidden="true" hidden></span></button>`)
-      : '<p class="restricted">此视图的图片请到原始出处查看。</p>';
+      : `<section class="restricted"><h2>图片在馆方网站查看</h2><p>${escape(photo?.conditions || d.check)}</p>
+        ${sourceLink(photo?.source || record.museumURL, "打开馆方记录 ↗")}</section>`;
     const palette = record.palette || [];
-
+    const isolated = (history.state?.origin === "catalog" && matches().length <= 1)
+      || (history.state?.origin === "favorites" && favoriteKeys().length <= 1);
+    const question = visitNote(k) || record.observation;
+    const via = history.state?.origin;
+    const prior = via === "catalog" ? "全部藏品" : via === "favorites" ? "我的收藏" : via === "palettes" ? "我的配色" : "";
+    const origin = prior ? btn("returnToList", "返回" + prior, "left", via, "plain") : "";
+    const sources = [
+      sourceLink(record.museumURL || record.source, "馆方记录"),
+      record.museumURL && record.source !== record.museumURL ? sourceLink(record.source, "来源记录") : "",
+      external(record.datasetURL, "来源数据集"), external(d.policy, "开放说明")
+    ].filter(Boolean).join("");
     main.className = "study";
     main.innerHTML = `<div class="study-view">
-      <div class="study-toolbar"><a class="return" href="${escape(galleryFragment())}">← ${hall === "journal" ? "返回自然手账" : "返回展墙"}</a>
-        ${window.MuseumFinder.returning ? '<button type="button" data-return-finder>← 返回配色结果</button>' : ""}</div>
+      <div class="study-toolbar">
+        <div class="return-links">${origin || `<a class="return" href="${escape(galleryFragment())}">← 返回${hall === "journal" ? "自然手账" : "展厅"}</a>`}
+          ${window.MuseumFinder.returning ? '<button type="button" data-return-finder>返回配色结果</button>' : ""}</div>
+        <div class="step-tools" ${isolated ? "hidden" : ""}>${btn("stepRead","上一件","left","-1","plain")}${btn("stepRead","下一件","right","1","plain")}</div>
+      </div>
       ${frame}
       <div class="photo-tools">${views(record, photoIndex)}
-      ${available ? '<p class="sample-hint" id="sample-hint">点照片自由取色<span>，或聚焦照片后用方向键移动，按 Enter 或空格取色。</span></p>' : ""}
+      ${available ? `<p class="sample-hint" id="sample-hint">点图取色<span>，也可用方向键移动，按回车取色</span></p>` : ""}
+      ${available && !photoIndex ? btn("zoom","放大与取色","zoom",k,"plain") : ""}
       ${available ? '<div id="sample-result" class="sample-result" hidden></div>' : ""}
       </div>
       <p id="copy-status" class="copy-status" role="status"></p>
       <details id="recent" class="recent" hidden><summary>最近取色</summary><div class="swatches"></div></details>
       <div class="foot">
-        <div>${[record.museum || record.institution, record.accession].filter(Boolean).map(escape).join(" · ")}</div>
         <div>${photo ? photoByline(photo, record) : ""}</div>
         <div class="links">
-          ${available ? `<a href="${photoSource(photo.src)}" target="_blank" rel="noopener">查看完整展示图</a>` : ""}
-          ${external(photo?.originalURL, "查看原图")}
+          ${available ? `<a href="${photoSource(photo.src)}" target="_blank" rel="noopener">完整展示图</a>` : ""}
           ${sourceLink(photo?.source || photo?.evidence, "图片出处")}
           ${external(photo?.licenseURL, "查看许可")}
-          <a href="${escape(fragment("book", record.id, photoIndex, wallId))}">馆藏记录</a>
           ${hall === "journal" ? '<a href="journal/botanical/index.html" target="_blank" rel="noopener">页角图版出处</a>' : ""}
         </div>
       </div>
+      <section class="object-info">
+        <h2>藏品资料</h2>
+        ${shorts[k] ? `<p>${escape(shorts[k])}</p>` : ""}
+        <table><tbody>${facts(record)}</tbody></table>
+        ${question && question !== shorts[k] ? `<p class="observation">${escape(question)}</p>` : ""}
+        ${palette.length ? `<details><summary>馆内色签 · 人工选区</summary><div class="swatches">${palette.map((color, index) =>
+          chip(color.hex, [color.label, color.view, color.location].filter(Boolean).join(" · "), index)).join("")}</div></details>` : ""}
+        <details class="image-sources"><summary>原题、来源与图像许可 · ${escape(photo?.license)}</summary>
+          <p>${escape(d.sourceTitle)}</p>
+          ${d.technique ? `<p>${escape([d.culture, d.technique].filter(Boolean).join(" · "))}</p>` : ""}
+          <div class="links">${sources}</div>
+          ${photoLicenses(record)}
+          ${d.added || shorts[k] || question ? "<p>部分中文短题、简介和观察提示由观物用 AI 辅助编写。原题和记录请查阅馆方页面。</p>" : ""}
+        </details>
+      </section>
     </div>
     <section class="study-notes">
       <header class="study-heading">
         <h1 tabindex="-1">${escape(name(record))}</h1>
-        ${record.name && latin(record) ? `<p class="binomial" lang="la">${escape(latin(record))}</p>` : ""}
+        ${record.name && latin(record) ? `<p class="binomial">${escape(latin(record))}</p>` : ""}
       </header>
+      ${collectionTools(record)}
       ${window.MuseumPalette.panel(photo)}
-      <details class="study-info"><summary>藏品资料与出处</summary>
-        ${record.observation ? `<p class="observation">${escape(record.observation)}</p>` : ""}
-        ${palette.length ? `<h3>馆内色签 · 人工选区</h3><div class="swatches" aria-label="馆内色签">${palette.map((color, index) =>
-          chip(color.hex, [color.label, color.view, color.location].filter(Boolean).join(" · "), index)).join("")}</div>` : ""}
-        <p>${[record.museum || record.institution, record.accession].filter(Boolean).map(escape).join(" · ")}</p>
-        <a href="${escape(fragment("book", record.id, photoIndex, wallId))}">查看完整馆藏记录与许可 ↗</a>
-      </details>
     </section>`;
     setupStudy(record, photo, available);
   }
@@ -664,194 +572,75 @@
     }).join("");
   }
 
-  function book() {
-    const {record, photoIndex} = route;
-    const photo = record.photos[photoIndex];
-    const hasImage = photo?.hasImage && photo.src;
-    const chosen = photo ? viewName(photo, photoIndex, record.photos.length) : "";
-    const photoLinks = [
-      external(photo?.originalURL, "查看原图"),
-      external(photo?.licenseURL, "查看此图许可")
-    ].filter(Boolean).join(" · ");
-    const recordLinks = [
-      `<a href="./index.html#entry?piece=${encodeURIComponent(record.id)}">在百科中查看</a>`,
-      sourceLink(record.museumURL || record.source, "馆方记录"),
-      record.museumURL && record.source !== record.museumURL ? sourceLink(record.source, "馆藏记录") : "",
-      external(record.datasetURL, "来源数据集")
-    ].filter(Boolean).join("");
-    const noticeConditions = hasImage ? "" : photo?.conditions;
-    const linkedPhoto = photo?.source || record.museumURL || record.source;
-    main.className = "book";
-    main.innerHTML = `<aside class="directory" aria-labelledby="directory-title">
-      <h2 id="directory-title">藏品目录</h2>
-      <label class="searchbox">${searchIcon}<input type="search" aria-label="搜索名称、类别、作者或编号" placeholder="搜名称、类别、作者或编号" value="${escape(search)}"></label>
-      <section class="color-directory" aria-label="按原色筛选"></section>
-      <details class="directory-disclosure" ${!narrow.matches || mobileDirectoryOpen || search ? "open" : ""}>
-        <summary>目录 <span class="directory-count" aria-live="polite"></span></summary>
-        <nav class="records" aria-label="藏品目录"></nav>
-      </details>
-    </aside>
-    <article>
-      <h1 tabindex="-1">${escape(name(record))}</h1>
-      ${record.name && latin(record) ? `<p class="binomial">${escape(latin(record))}</p>` : ""}
-      <div class="content">
-        <figure class="cleanphoto">
-          ${hasImage ? `<a class="book-photo-link" href="${photoSource(photo.src)}" target="_blank" rel="noopener" aria-label="查看完整展示图">${imageMarkup(photo, record)}</a>
-            <figcaption>${escape(chosen)} · ${photoByline(photo, record)}<br>${photoLinks}</figcaption>`
-          : `<div class="restricted">本馆为此照片提供出处链接。 ${sourceLink(linkedPhoto, "前往馆方查看")}
-            ${noticeConditions ? `<p>${escape(noticeConditions)}</p>` : ""}
-            ${!positions.has(record.id) ? `<p>返回展厅时将回到上次可展出的藏品「${escape(name(records.get(wallId)))}」。</p>` : ""}</div>`}
-          ${views(record, photoIndex)}
-          ${hasImage ? `<a class="palette-preview" href="${escape(fragment("study", record.id, photoIndex))}">${window.MuseumPalette.preview(photo)}<span>查看灵感配色 ${rightArrow}</span></a>` : ""}
-        </figure>
-        <section>
-          <h2 class="section">馆藏记录</h2>
-          <table class="facts"><tbody>${facts(record)}</tbody></table>
-          <div class="record-actions">${positions.has(record.id) ? `<a href="${escape(fragment("study", record.id, photoIndex))}">近观取色</a>` : ""}${recordLinks}</div>
-        </section>
-      </div>
-      ${record.observation ? `<section class="lower"><h2 class="section">观察提示</h2><p>${escape(record.observation)}</p></section>` : ""}
-      <section class="lower"><h2 class="section">图片来源与许可</h2>${photoLicenses(record, noticeConditions)}</section>
-    </article>`;
-
-    const searchInput = main.querySelector("input[type=search]");
-    const disclosure = main.querySelector(".directory-disclosure");
-    searchInput.addEventListener("input", () => {
-      search = searchInput.value;
-      disclosure.open = true;
-      directoryResults();
-    });
-    const colorHost = main.querySelector(".color-directory");
-    if (window.MuseumColorDirectory) {
-      window.MuseumColorDirectory.mount(colorHost, colorSelection, next => {
-        colorSelection = next;
-        disclosure.open = true;
-        directoryResults();
-      });
-    }
-    disclosure.addEventListener("toggle", () => {
-      if (narrow.matches && disclosure.isConnected) mobileDirectoryOpen = disclosure.open;
-    });
-    directoryResults(true);
-  }
-
-  function directoryResults(keepCurrentVisible = false) {
-    const list = main.querySelector(".records");
-    const searchTerms = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    const results = directory.filter(record => {
-      const haystack = [record.name, record.latin, record.binomial, record.originalName, record.accession, record.id, record.family, record.familyZh, record.genus, record.museum,
-        window.MuseumColorDirectory?.collectionTerms(record)]
-        .filter(Boolean).join(" ").toLocaleLowerCase();
-      const textMatch = searchTerms.every(term => haystack.includes(term));
-      const colorMatch = !colorSelection.size || Boolean(window.MuseumColorDirectory?.matchingPhoto(record, colorSelection));
-      return textMatch && colorMatch;
-    });
-    main.querySelector(".directory-count").textContent = `${results.length} 条`;
-    list.innerHTML = results.length ? results.map(record => {
-      const current = record.id === route.record.id;
-      const label = name(record);
-      const distinction = nameCounts.get(label) > 1
-        ? [record.museum || record.institution, record.accession].filter(Boolean).join(" · ")
-        : "";
-      const match = window.MuseumColorDirectory?.matchingPhoto(record, colorSelection);
-      const photoIndex = match?.index ?? null;
-      return `<a href="${escape(fragment("book", record.id, photoIndex, wallId))}" ${current ? 'class="active" aria-current="page"' : ""}>
-        ${match ? `<img class="color-directory-thumb" src="${escape(match.photo.wallSrc || match.photo.src)}" alt="" loading="lazy">` : ""}
-        ${escape(label)}${searchTerms.length && record.name && latin(record) ? `<i>${escape(latin(record))}</i>` : ""}
-        ${match ? window.MuseumPalette.preview(match.photo) : ""}
-        ${distinction ? `<small>${escape(distinction)}</small>` : ""}</a>`;
-    }).join("") : `<div class="directory-empty"><strong>没有找到匹配的藏品</strong><p>可清除颜色条件，或换个名字、学名或编号搜索。</p><button type="button" class="clear-directory-filters">清除颜色与搜索</button></div>`;
-    const clear = list.querySelector(".clear-directory-filters");
-    clear?.addEventListener("click", () => {
-      search = "";
-      colorSelection = new Set();
-      const input = main.querySelector("input[type=search]");
-      if (input) input.value = "";
-      window.MuseumColorDirectory?.reset(main.querySelector(".color-directory"), colorSelection, next => {
-        colorSelection = next;
-        directoryResults();
-      });
-      directoryResults();
-    });
-
-    if (keepCurrentVisible) {
-      const current = list.querySelector(".active");
-      if (current) list.scrollTop = Math.max(0, current.offsetTop - list.offsetTop - list.clientHeight / 2);
-    }
-  }
-
   let cleanup = () => {};
+
+  function leave() {
+    ++renderVersion;
+    cleanup();
+    cleanup = () => {};
+    main.hidden = true;
+    main.replaceChildren();
+    main.className = "";
+    document.body.classList.remove("journal-open");
+  }
 
   function render(restoreFocus = true) {
     ++renderVersion;
     cleanup();
     cleanup = () => {};
     const previous = route;
-    const active = document.activeElement;
-    const focusedStep = active?.dataset.step;
-    const focusedView = active?.dataset.view;
+    const {step, view: photoView} = document.activeElement?.dataset || {};
     route = parseRoute();
-    updateModeLinks();
-    if (route.mode !== "plaque") {
-      closingPlacard = false;
-      main.querySelector("dialog.placard[open]")?.close();
-    }
-    if (isWall(route.mode)) {
-      if (route.mode === "gallery" && previous && !isWall(previous.mode)) highlightedId = wallId;
+    const isGallery = route.mode === "gallery";
+    main.hidden = false;
+    document.body.classList.toggle("journal-open", hall === "journal");
+    document.querySelector(".museum-brand").href = galleryFragment();
+    document.title = (isGallery ? halls.get(hall) : name(route.record)) + " · 观物";
+    if (isGallery) {
+      if (previous?.mode === "study") highlightedId = wallId;
       wall();
-      if (route.mode === "plaque") placard();
+      refreshFavorites();
+    } else {
+      readingKey = itemKey(route.record);
+      study();
     }
-    if (route.mode === "study") study();
-    if (route.mode === "book") book();
     const release = window.MuseumPalette.mount(route);
     if (release) {
-      const previousCleanup = cleanup;
-      cleanup = () => { previousCleanup(); release(); };
+      const cleanView = cleanup;
+      cleanup = () => { cleanView(); release(); };
     }
-    window.MuseumBasket?.sync({
-      mode: route.mode, record: route.record,
-      href: fragment(route.mode === "plaque" ? "gallery" : route.mode, route.record.id, route.photoIndex)
-    });
-
-    if (!initialRender && restoreFocus && route.mode !== "plaque") {
+    if (!initialRender && restoreFocus) {
       let target;
-      if (route.mode === "gallery" && previous?.mode === "gallery" && focusedStep) {
-        target = main.querySelector(`[data-step="${focusedStep}"]:not(:disabled)`) || main.querySelector("[data-step]:not(:disabled)");
-      }
-      if (route.mode === "gallery" && previous && previous.mode !== "gallery") {
-        const fromPlacard = previous.mode === "plaque";
-        target = exhibitControl(fromPlacard ? previous.record.id : wallId, fromPlacard ? ".plaque" : ".frame-link");
-      }
-      if (route.mode === previous?.mode && focusedView !== undefined) {
+      if (isGallery && previous?.mode === "gallery" && step) {
+        target = main.querySelector(`[data-step="${step}"]:not(:disabled)`) || main.querySelector("[data-step]:not(:disabled)");
+      } else if (isGallery && previous?.mode === "study") {
+        target = exhibitControl(wallId, ".frame-link");
+      } else if (route.mode === previous?.mode && photoView !== undefined) {
         target = main.querySelector(`[data-view="${route.photoIndex}"]`);
       }
-      const stayingOnWall = isWall(route.mode) && isWall(previous?.mode);
-      if (hall === "journal" && route.mode === "gallery" && previous?.mode === "gallery" && previous.record.id !== route.record.id) {
-        target = main.querySelector("h1");
-        window.scrollTo(0, 0);
-      }
-      if (!stayingOnWall && (route.mode !== previous?.mode || route.record.id !== previous?.record.id)) window.scrollTo(0, 0);
-      if (route.mode === "book" && route.record.id !== previous?.record.id && narrow.matches && active?.closest(".records")) {
-        target = main.querySelector("h1");
-        target.scrollIntoView({block: "start"});
-      }
+      if (!isGallery || previous?.mode !== "gallery" || hall === "journal") window.scrollTo(0, 0);
       (target || main.querySelector("h1"))?.focus({preventScroll: true});
     }
     initialRender = false;
   }
 
-  window.addEventListener("hashchange", () => render());
-  narrow.addEventListener("change", () => render(false));
+  window.MuseumHall = { render, leave, galleryFragment,
+    itemLink: k => fragment("study", DB[k].hall || k, 0)
+  };
+  narrow.addEventListener("change", () => { if (!main.hidden) render(false); });
   main.addEventListener("click", event => {
     const button = event.target.closest("button[data-view]");
     if (!button) return;
     const view = Number(button.dataset.view);
-    if (view !== route.photoIndex && route.record.photos[view]) navigate(fragment(route.mode, route.record.id, view, wallId));
+    if (view !== route.photoIndex && route.record.photos[view]) {
+      const href = fragment(route.mode, route.record.id, view, wallId);
+      history.pushState({...history.state, y: 0}, "", href);
+      render();
+    }
   });
   document.addEventListener("keydown", event => {
-    if (document.querySelector("dialog[open]")) return;
+    if (main.hidden || !route || document.querySelector("dialog[open]")) return;
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest("input,textarea,select,[contenteditable]")) return;
-    if (route.mode === "plaque") return; // The modal handles Escape and its open state makes the wall inert.
     if (event.key === "Escape" && route.mode !== "gallery") {
       event.preventDefault();
       navigate(galleryFragment());
@@ -861,5 +650,4 @@
       moveWall(event.key === "ArrowLeft" ? -1 : 1);
     }
   });
-  render();
 })();

@@ -29,7 +29,8 @@
     if (pending.has(photo.key)) return pending.get(photo.key);
     const promise = (async () => {
       const image = new Image();
-      image.src = location.protocol === 'file:' ? await localImageData(photo) : photo.src;
+      image.src = location.protocol === 'file:' && photo.src.startsWith('media/')
+        ? await localImageData(photo) : photo.src;
       await image.decode();
       return image;
     })();
