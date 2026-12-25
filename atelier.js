@@ -155,6 +155,7 @@
     const found=M.library.get(first.photoKey);
     if(!found || !colors.every(c=>c.photoKey===first.photoKey && c.mode===first.mode))return "自选配色";
     if(first.mode==="adjusted")return found.name+" · 自选色";
+    if(first.mode==="sampled")return found.name+" · 原图取色";
     return found.name+" · "+(first.mode==="manual"?"自由取色":lib.palette(first.photoKey,first.mode).title);
   }
   function renderSources(){

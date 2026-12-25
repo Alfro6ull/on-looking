@@ -1,0 +1,153 @@
+/* One swatch under inspection, alongside its observed and suggested shares. */
+#museum.study .frame {display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr)}
+#museum.study .frame .mat {height:auto;align-self:stretch}
+#museum.study .sample-hint em {display:none;font-style:normal}
+@media(any-pointer:coarse) {
+  #museum.study[data-section=colors][data-color-view=raw] .sample-hint em {display:inline}
+  #museum.study[data-section=colors][data-color-view=raw] .sample {-webkit-touch-callout:none;user-select:none}
+}
+#museum.study[data-color-view=raw] .scheme-note {display:none}
+#museum.study .scheme-note {font:14px/1.6 var(--ui);color:var(--soft);margin:-6px 0 14px}
+#museum.study .palette-actions {grid-template-columns:1.3fr 1fr 1fr .8fr}
+#museum.study .color-views {
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  border:0;padding:0;margin:0 0 16px
+}
+#museum.study .color-views button {display:inline-flex;align-items:center;gap:6px;min-height:38px}
+#museum.study .color-views button[aria-pressed=true] {
+  order:-1;padding:0;color:inherit;font:650 23px/1.4 var(--serif);letter-spacing:.04em;background:none;cursor:default
+}
+#museum.study .color-views button[aria-pressed=true] span {font:14px var(--ui);color:var(--soft)}
+#museum.study .color-views button[aria-pressed=false] {
+  padding:0 13px;color:var(--gold);font:500 14px var(--ui);border:1px solid var(--rule);border-radius:4px
+}
+#museum.study .color-views button[aria-pressed=false]::after {
+  content:"";height:7px;width:7px;transform:rotate(-45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0
+}
+#museum.study .color-views button[aria-pressed=false]:hover {border-color:currentColor}
+#museum .original-picker {
+  font:15px/1.45 var(--ui);margin:0;border:0;padding:0;
+  font-variant-numeric:tabular-nums
+}
+#museum .original-picker [hidden],#museum .palette-panel [hidden],#museum .pick-glass[hidden] {display:none}
+.pick-glass {
+  position:absolute;pointer-events:none;z-index:2;transform:translate(-50%,-50%);
+  width:90px;height:90px;background:no-repeat #251f1f;border:3px solid #fff;
+  box-shadow:0 2px 12px #0005;border-radius:50%;display:grid;place-items:center
+}
+.pick-glass::after {content:"";width:10px;height:10px;border:1px solid white;box-shadow:0 0 0 1px #1b140f;border-radius:50%}
+#museum.study[data-color-view=raw] .sample-overlay.isolated i {
+  width:16px;height:16px;border:2px solid white;
+  background:var(--point);box-shadow:0 0 0 1px #231511b5,0 1px 8px #20141280
+}
+#museum .pick-count {
+  display:grid;grid-template-columns:1.7fr repeat(8,1fr);
+  border:1px solid var(--hair);border-radius:4px
+}
+#museum .pick-count button {
+  padding:0;min-width:0;min-height:40px;display:block;font:500 15px var(--ui);
+  color:inherit;border-left:1px solid var(--hair)
+}
+#museum .pick-count button:first-child {border-left:0;border-radius:3px 0 0 3px}
+#museum .pick-count button:last-child {border-radius:0 3px 3px 0}
+#museum .pick-count button:hover {color:var(--gold);background:color-mix(in srgb,var(--gold) 6%,transparent)}
+#museum .pick-count button[aria-pressed=true] {background:var(--highlight);color:var(--pressed);font-weight:650}
+#museum .pick-count button:disabled {opacity:.34;cursor:default}
+#museum .pick-strip {display:flex;border-radius:4px;margin:20px 0 10px;outline:1px solid var(--hair)}
+#museum .pick-strip button {
+  position:relative;display:flex;align-items:flex-start;justify-content:center;
+  height:clamp(84px,12vh,126px);flex:1;min-width:0;padding:10px 0 0
+}
+#museum .pick-strip button:first-child {border-top-left-radius:4px;border-bottom-left-radius:4px}
+#museum .pick-strip button:last-child {border-top-right-radius:4px;border-bottom-right-radius:4px}
+#museum .pick-strip button[aria-pressed=true]::after {
+  content:"";position:absolute;bottom:9px;width:10px;height:10px;border:2px solid currentColor;border-radius:50%
+}
+#museum .pick-strip button:hover {box-shadow:inset 0 0 0 2px currentColor}
+#museum .pick-strip button:focus-visible {outline-color:currentColor;outline-offset:-5px}
+#museum .pick-line,#museum .pick-notice,#museum .pick-line button,#museum .pick-table button {
+  display:flex;align-items:center;gap:8px
+}
+#museum .pick-line {gap:clamp(8px,3.5cqw,22px)}
+#museum .pick-line button {min-height:40px;font-size:15px;white-space:nowrap}
+#museum .pick-line [data-hex] {margin-right:auto}
+#museum .original-picker code {font:500 16px var(--mono)}
+#museum .original-picker :is([data-hex], [data-show]) i {
+  width:23px;height:23px;box-shadow:inset 0 0 0 1px var(--hair);border-radius:50%
+}
+#museum .pick-line [data-pin] {border:1px solid var(--rule);border-radius:4px;padding:0 13px}
+#museum .pick-line [data-pin][aria-pressed=true] {color:var(--gold);border-color:currentColor}
+#museum .pick-line button[data-extra] {color:var(--gold)}
+#museum .pick-notice {justify-content:space-between;min-height:40px;margin:0 0 6px}
+#museum .pick-notice [data-jump] {display:inline-flex;align-items:center;gap:9px;min-height:40px}
+#museum .pick-thumbnail {position:relative;display:block}
+#museum .pick-thumbnail img {width:100%;height:100%;display:block}
+#museum .pick-thumbnail i {position:absolute;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;border:1px solid #fff;box-shadow:0 0 0 1px #271923}
+#museum .pick-notice [data-jump]:not([hidden])+.sample-method {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#museum .pick-notice .sample-method {margin:0;font:14px/1.5 var(--ui);color:var(--soft)}
+#museum .pick-notice button {font-size:14px;min-height:32px;color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+#museum .pick-bars {border-top:1px solid var(--hair);padding-top:13px}
+#museum .pick-bars>div {display:grid;grid-template-columns:5.2em minmax(0,1fr) 5.15em;align-items:center;gap:8px;min-height:36px}
+#museum .pick-bars b {text-align:right;font:500 15px/1.25 var(--ui);font-variant-numeric:tabular-nums}
+#museum .pick-graph {display:flex;height:21px;outline:1px solid var(--hair);border-radius:2px}
+#museum .pick-graph i {position:relative;min-width:0;cursor:pointer}
+#museum .pick-graph i.highlight::after {
+  content:"";position:absolute;top:-3px;right:0;bottom:-3px;left:0;outline:1px solid currentColor;
+  background:inherit;border-radius:1px;z-index:1
+}
+#museum .pick-breakdown summary {
+  font:14px/1.45 var(--ui);justify-content:flex-start;gap:11px;padding:8px 0;min-height:40px;
+  color:var(--soft);letter-spacing:0
+}
+#museum .pick-breakdown[open] summary::after {transform:translate(-.24em,.12em) rotate(225deg)}
+#museum .pick-breakdown p {font:14px/1.7 var(--ui);color:var(--soft);margin:10px 0 0}
+#museum .pick-table table {border-collapse:collapse;width:100%;font:14px/1.5 var(--ui)}
+#museum .pick-table :is(td,th) {text-align:right;border-bottom:1px solid var(--hair);padding:4px 0;font-variant-numeric:tabular-nums}
+#museum .pick-table :is(td,th):first-child {text-align:left}
+#museum .pick-table button {min-height:34px}
+#museum .pick-table button[aria-pressed=true] {color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+#museum.study[data-color-view=raw] .palette-more {padding-top:13px}
+#museum.study[data-color-view=raw] .palette-actions {margin-top:14px}
+#museum.study .try-bar {gap:8px 16px;flex-wrap:wrap}
+#museum.study .scheme-options {grid-template-columns:1fr;gap:13px}
+#museum.study .scheme-group {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:6px}
+#museum.study .scheme-group>div {grid-area:1 / 1 / 2 / span 1;white-space:nowrap;font:14px var(--ui);color:var(--soft)}
+#museum.study .scheme-group>button {grid-row:2}
+#museum.study .palette-origin:not(.with-locator)::after {content:"比例为建议用量"}
+#museum.study .palette-more button {border:0;padding-inline:0;font-weight:500;color:var(--soft)}
+#museum.study .palette-more button:hover {color:var(--gold)}
+#museum.study .ready-to-borrow .palette-more [data-folder] {color:var(--gold);background:none}
+#museum.study .ready-to-borrow .palette-save {background:var(--highlight);color:var(--pressed)}
+@container palette (max-width:440px) {
+  #museum.study .scheme-group button {font-size:12px;padding:3px 2px}
+  #museum.study .scheme-group button[aria-pressed=true]>span::before {display:none}
+  #museum.study .scheme-group {gap:5px}
+  #museum.study .scheme-group>div {font-size:13px}
+  #museum .pick-count button {font-size:14px;min-height:42px}
+  #museum .pick-strip {margin:14px 0 6px}
+  #museum .pick-strip button {height:78px}
+  #museum .pick-line button {font-size:14px;min-height:42px;gap:6px}
+  #museum .pick-line [data-pin] {padding:0 9px}
+  #museum .original-picker code {font-size:14px}
+  #museum .pick-bars {padding-top:8px;font-size:14px}
+  #museum .pick-bars>div {min-height:34px;gap:6px}
+  #museum .pick-bars b {font-size:14px}
+  #museum .pick-notice {margin:0 0 7px}
+  #museum .pick-notice .sample-method {font-size:13px}
+}
+@container palette (max-width:350px) {
+  #museum.study .scheme-group {gap:4px}
+  #museum.study .scheme-group button {letter-spacing:0}
+  #museum.study .palette-more button {font-size:13px}
+  #museum .pick-line {gap:5px}
+  #museum .pick-line button {gap:4px;font-size:13px}
+  #museum .pick-line [data-pin] {padding:0 6px}
+  #museum .pick-line [data-hex] i {width:16px;height:16px}
+  #museum .pick-line [data-pin] svg {display:none}
+  #museum .pick-count button {min-height:40px;font-size:13px}
+}
+@media(max-width:700px) {
+  #museum.study .color-views {margin:8px 0 11px}
+  #museum.study .color-views button[aria-pressed=true] {font-size:20px}
+  #museum.study .color-views button[aria-pressed=false] {font-size:13px;padding:0 9px;gap:4px}
+}

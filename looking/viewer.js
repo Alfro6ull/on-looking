@@ -318,7 +318,8 @@ function colorList() {
   $('#take').disabled = !lens.picks.length;
   colorMemory[lens.asset] = lens.picks.slice();
   $('#bridge').innerHTML = lens.picks.length
-    ? btn('mixPick', '＋ 选取此色', '', '', 'plain') + btn('findHue', '用最后一色找藏品', 'arrow', '', 'plain')
+    ? (MuseumPalette.study()?.key===lens.photo.key ? btn('lockPick','锁定到原图取色','','','plain') : '') +
+      btn('mixPick', '＋ 选取此色', '', '', 'plain') + btn('findHue', '用最后一色找藏品', 'arrow', '', 'plain')
     : '';
 }
 function pickSample(x, y) {

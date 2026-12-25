@@ -9,7 +9,7 @@
   };
   const real = ["native", "wing", "spot"];
   const art = ["mist", "neon", "atelier", "muted", "vintage"];
-  const names = {...modes, native:"原图三色", subject:"主体取色", detail:"局部取色"};
+  const names = {...modes, native:"手账三色", subject:"主体取色", detail:"局部取色"};
   function options(key) {
     const info = window.COLOR_STUDIES?.[key];
     return ["native", ...(info?.subject ? ["subject"] : []), ...(info?.detail ? ["detail"] : []), "muted","vintage","mist","neon","atelier"];

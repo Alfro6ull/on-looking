@@ -101,6 +101,8 @@ def exercise(browser, args):
         click(".mix-row:nth-child(3) a")
         p.wait_for_selector(".photo-locator")
         assert "#DBC078" in p.locator(".palette-origin").inner_text()
+        assert p.locator(".pick-line [data-extra]").get_attribute("aria-pressed") == "true"
+        assert p.locator(".pick-line code").inner_text() == "#DBC078"
         capture("trace")
         click("[data-act=returnToList]")
         click("[data-name]")
@@ -168,6 +170,7 @@ def exercise(browser, args):
         click(".mix-editor [data-clear]")
         visit("study?id=cma165186&tab=colors")
         click("[data-extra='0']")
+        click("[data-sample='1']")
         click("[data-extra='1']")
         assert "借第三色" in p.inner_text(".palette-more [data-folder]")
         click(".palette-more [data-folder]")

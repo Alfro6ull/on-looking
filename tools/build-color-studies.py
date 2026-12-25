@@ -228,7 +228,7 @@ def diffscore(loc, main):
     )
 
 
-def generate():
+def study_images():
     catalog = json.loads(
         (ROOT / "looking/catalog.js")
         .read_text()
@@ -244,7 +244,11 @@ def generate():
             key = photo["key"]
             crop = pal["REGIONS"][key] if photo["wallCropped"] else [0, 0, 1, 1]
             images[key] = dict(photo, butterfly=True, cat="动物", crop=crop)
-    for key, item in images.items():
+    return images
+
+
+def generate():
+    for key, item in study_images().items():
         full, mask, pixels, x, y, u, v = area_info(item)
         main, tonal = choose(pixels, mask, x, y, item["cat"])
         result = {"subject": main}

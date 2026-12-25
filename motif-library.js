@@ -31,7 +31,7 @@
     if (c.mode==="custom") return !c.photoKey;
     if (c.mode==="adjusted") return library.has(c.photoKey);
     if (!library.has(c.photoKey) || !folder.validColors([c])) return false;
-    if (c.mode==="manual") return true;
+    if (c.mode==="manual" || c.mode==="sampled") return true;
     if (["subject","detail"].includes(c.mode)) return !!window.COLOR_STUDIES?.[c.photoKey]?.[c.mode]?.some(([h,x,y])=>c.hex===h && c.x===x && c.y===y);
     if (!modes.includes(c.mode)) return false;
     if (c.mode==="native") return window.FIELD_SWATCHES[c.photoKey].points.some(([h,x,y])=>c.hex===h && x===c.x && y===c.y);

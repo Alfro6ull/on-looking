@@ -6,12 +6,24 @@ const holding = (k) => window.MuseumCollection.byId.get(DB[k].hall || k);
 const imageOf = (k) => holding(k).photos[0];
 
 function previewStrip(k) {
-  const points = window.FIELD_SWATCHES[imageOf(k).key].points;
-  return `<button class="previewStrip" data-act="read" data-tab="colors" data-id="${k}" aria-label="查看${esc(DB[k].title)}的五色色卡">
-    ${points.map(([hex]) => `<i style="background:${hex}"></i>`).join('')}</button>`;
+  const colors = window.MuseumPicker.preview(imageOf(k).key);
+  return `<button class="previewStrip" data-act="read" data-tab="colors" data-id="${k}" aria-label="查看${esc(DB[k].title)}的原图取色，共 ${colors.length} 色">
+    ${colors.map(hex => `<i style="background:${hex}"></i>`).join('')}</button>`;
 }
 
 Object.assign(actions, {
+  lockPick: () => {
+    const point=lens.picks.at(-1);
+    if(!point)return;
+    const {key,displayWidth:w,displayHeight:h}=lens.photo;
+    viewer.addEventListener('close',()=>{
+      if(MuseumPalette.study()?.key!==key)return;
+      $('#itemTab-colors').click();
+      $('[data-colors=raw]').click();
+      MuseumPalette.manual(Math.min(w-1,Math.floor(point.x*w)),Math.min(h-1,Math.floor(point.y*h)),point.hex);
+    },{once:true});
+    dismissViewer();
+  },
   mixPick: () => {
     const point = lens.picks.at(-1);
     if (!point) return;

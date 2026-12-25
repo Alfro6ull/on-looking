@@ -267,8 +267,8 @@ body.journal-open #browse {background:#334638}
 .color-views button {color:inherit;font:15px/1.5 var(--ui);padding:7px 17px;border-radius:3px}
 .color-views button span {font-size:.86em;margin-left:3px}
 .color-views [aria-pressed=true],#saveItemNote {background:var(--highlight);color:var(--pressed)}
-#museum.study .palette-panel :is(.journal-palette-heading,.all-samples summary),
-#museum.study[data-color-view=raw] :is(.scheme-options,.try-bar,.palette-scheme,.palette-actions,.palette-origin:not(.with-locator)),
+#museum.study .palette-panel .journal-palette-heading,
+#museum.study[data-color-view=raw] :is(.scheme-options,.palette-scheme,.palette-origin:not(.with-locator)),
 #museum.study[data-color-view=schemes] :is(.all-samples,.curated-swatches) {display:none}
 #museum.study .all-samples {border-top:0}
 #museum .curated-swatches {margin-top:20px;font:14px/1.6 var(--ui)}

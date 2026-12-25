@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const storageKey = "butterfly-museum-palettes-v1";
-  const modes = {...window.MuseumInspiration.names, manual: "自由取色"};
+  const modes = {...window.MuseumInspiration.names, manual: "自由取色", sampled: "原图取色"};
   const photos = new Map();
   for (const record of window.MuseumCollection.records) {
     record.photos.forEach((photo, index) => {
@@ -122,10 +122,17 @@
   }
   const strip = colors => `<span class="palette-strip" aria-hidden="true">${colors.map(c =>
     `<span style="background:${c.hex};flex:${c.weight}"></span>`).join("")}</span>`;
-  const same = (a, b) => a.hex === b.hex && a.mode === b.mode && a.photoKey === b.photoKey;
+  // A borrowed original can be reached through a different picker or the zoom view.
+  const originals = new Set(["native","manual","sampled","subject","detail","wing","spot"]);
+  const same = (a,b) => a.hex===b.hex && a.photoKey===b.photoKey &&
+    (a.mode===b.mode || (originals.has(a.mode) && originals.has(b.mode) && a.x===b.x && a.y===b.y));
+  function sameSavedColor(a,b) {
+    return a.mode===b.mode && a.hex===b.hex && a.photoKey===b.photoKey && a.weight===b.weight &&
+      a.x===b.x && a.y===b.y && a.pin===b.pin && !!a.manual===!!b.manual && !!a.anchor===!!b.anchor;
+  }
   function findSaved(colors, scene) {
-    return state.saved.find(set => (!scene || set.scene === scene) && set.colors.length === colors.length &&
-      set.colors.every((c, i) => same(c, colors[i]) && c.weight === colors[i].weight));
+    return state.saved.find(set => (scene ? set.scene===scene : !set.scene) && set.colors.length === colors.length &&
+      set.colors.every((c,i) => sameSavedColor(c,colors[i])));
   }
   const contains = (colors, scene) => Boolean(findSaved(colors, scene));
   function sync() {
@@ -197,10 +204,11 @@
     if (folder.isConnected) draw();
     message(persistent ? "已保存到「我的」" : warning);
   }
-  function sourceLink(color, pinpoint = true) {
+  function sourceLink(color, pinpoint = true, set) {
     const {id, index} = photos.get(color.photoKey);
     const params = new URLSearchParams({id, photo: index + 1, hall: document.body.dataset.hall, palette: color.mode});
     if (color.raw) params.set("colors", "raw");
+    if (color.mode === "sampled" && set) window.MuseumPicker.encode(params,set.length,set);
     if (color.added) params.set("added", "1");
     else if (pinpoint || color.mode === "manual") params.set("point", color.x + "," + color.y);
     return "#study?" + esc(params);
@@ -208,6 +216,7 @@
   function provenance(color) {
     if (color.borrowed) return "借自原图";
     if (color.mode === "manual") return "自由取色";
+    if (color.mode === "sampled") return color.manual ? "原图取色 · 手动选点" : "原图取色";
     if (color.mode === "detail" || color.mode === "subject") return modes[color.mode];
     const scheme = window.MuseumInspiration.palette(color.photoKey, color.mode);
     if (scheme.original) return window.FIELD_SWATCHES[color.photoKey].picked ? "预设取色" : "原图取色";
@@ -319,12 +328,28 @@
       </details>`:""}
     </aside>`;
   }
+  // Link a title to a source only when that view actually reproduces the set.
+  // A hand-picked subset or a reordered mix must load its stored values.
+  function canReplay(colors) {
+    const {photoKey:key, mode} = colors[0];
+    if (!colors.every(c=>c.photoKey===key && c.mode===mode)) return false;
+    if (mode==="manual") return colors.length===1;
+    let original;
+    if (mode==="sampled") {
+      if (colors.length>8) return false;
+      const pins=colors.filter(c=>c.pin).sort((a,b)=>a.pin-b.pin);
+      original=window.MuseumPicker.extract(key,colors.length,pins).colors;
+    } else if (colors[0].raw) return false;
+    else original=window.MuseumInspiration.palette(key,mode).colors;
+    return colors.length===original.length && colors.every((c,i)=>sameSavedColor(c,original[i]));
+  }
   function savedRow({name,colors,scene}, i) {
-    const photo = photos.get(colors[0].photoKey).photo;
-    const single = colors.every(c => c.photoKey === photo.key && c.mode === colors[0].mode);
+    const title = scene ? '<button type="button" data-action="try">'+esc(name)+'</button>' :
+      canReplay(colors) ? `<a data-source href="${sourceLink(colors[0],colors.length===1,colors)}">${esc(name)}</a>` :
+      `<button type="button" data-action="load" aria-label="打开保存的配色 ${esc(name)}">${esc(name)}</button>`;
     return `<li class="saved-set" data-index="${i}">
       ${strip(colors)}
-      <div class="saved-title">${scene ? '<button type="button" data-action="try">' + esc(name) + '</button>' : single ? `<a data-source href="${sourceLink(colors[0], colors.length === 1)}">${esc(name)}</a>` : esc(name)}
+      <div class="saved-title">${title}
         <small>${colors.length} 色</small></div>
       <div class="saved-actions">
         <button type="button" data-action="load">用这套配色</button>

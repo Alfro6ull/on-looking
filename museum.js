@@ -7,6 +7,7 @@
   const narrow = window.matchMedia("(max-width: 700px)");
   const selections = new Map();
   const picks = new Map();
+  const colorDrafts = new Map();
   const initial = gallery[0];
   let wallId = initial;
   let route;
@@ -42,7 +43,7 @@
   const svg = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const leftArrow = svg("m15 5-7 7 7 7");
   const rightArrow = svg("m9 5 7 7-7 7");
-  function fragment(mode, id = "", photoIndex = null, {tab = "info", scheme} = {}) {
+  function fragment(mode, id = "", photoIndex = null, {tab = "info", scheme, count, resume} = {}) {
     const args = new URLSearchParams();
     if (id) args.set("id", id);
     if (photoIndex !== null) args.set("photo", String(photoIndex + 1));
@@ -50,6 +51,17 @@
     browseParams(args);
     if (mode === "study" && tab !== "info") args.set("tab", tab);
     if (mode === "study" && scheme) args.set("palette", scheme);
+    if (mode === "study") {
+      const saved=resume && colorDrafts.get(records.get(id)?.photos[photoIndex]?.key);
+      if (saved) {
+        args.set("tab",tab);
+        for (const key of ["n","pins"]) if(saved.has(key))args.set(key,saved.get(key));
+        if (!scheme) {
+          args.set("palette","sampled");
+          args.set("point",saved.get("point"));
+        }
+      } else if (count) args.set("n",count);
+    }
     if (mode === "study" && (view === "gallery" || entryOrigin === "gallery")) {
       args.set("from","gallery");
     }
@@ -317,7 +329,7 @@
       </div>
       ${frame}
       <div class="photo-tools">${views(record, photoIndex)}
-      ${available ? `<p class="sample-hint" id="sample-hint">点图取色<span>，也可用方向键移动，按回车取色</span></p>` : ""}
+      ${available ? `<p class="sample-hint" id="sample-hint">点图取色<em> · 长按细选</em><span>，也可用方向键移动，按回车取色</span></p>` : ""}
       ${available ? btn("zoom","放大与取色","zoom",k,"plain") : ""}
       ${available ? '<div id="sample-result" class="sample-result" hidden></div>' : ""}
       </div>
@@ -358,9 +370,10 @@
       </section>
       ${available ? `<section role="tabpanel" id="itemPanel-colors" aria-labelledby="itemTab-colors">
         <div class="color-views" role="group" aria-label="配色方式">
-          <button type="button" data-colors="raw">原图五色</button>
+          <button type="button" data-colors="raw">原图取色 <span></span></button>
           <button type="button" data-colors="schemes">三色搭配 <span>${window.MuseumInspiration.options(photo.key).length} 套</span></button>
         </div>
+        <p class="scheme-note">三色方案单独生成，切换时保留原图取色。</p>
         ${window.MuseumPalette.panel(photo)}
         ${palette.length ? `<details class="curated-swatches"><summary>馆内色签 · 人工选区</summary><div class="swatches">${palette.map((color, index) =>
           chip(color.hex, [color.label, color.view, color.location].filter(Boolean).join(" · "), index)).join("")}</div></details>` : ""}
@@ -401,7 +414,7 @@
       if (choices.length) args.set("colors", colorView);
       history.replaceState({...history.state, y:scrollY}, "", "#study?" + args);
     }
-    const scheme = fromPalette && params.get("palette") !== "manual";
+    const scheme = fromPalette && !["manual","sampled"].includes(params.get("palette"));
     const colorView = params.get("colors") || (scheme ? "schemes" : "raw");
     activate(tabs.some(t => t.dataset.tab === start) ? start : "info",
       colorView === "schemes" ? "schemes" : "raw", false);
@@ -525,8 +538,81 @@
       }
     }
 
-    let sampleRequest = 0;
-    sampleButton.addEventListener("click", async event => {
+    let sampleRequest = 0, preview;
+    route.setPoint = c => {
+      preview = null;
+      point = {x:(c.x+.5)/photo.displayWidth, y:(c.y+.5)/photo.displayHeight};
+    };
+    route.readPixel = async (x,y) => {
+      const {context} = await getPixels();
+      const rgba = context.getImageData(x,y,1,1).data;
+      return rgba[3] ? "#" + [...rgba.slice(0,3)].map(v=>v.toString(16).padStart(2,"0")).join("").toUpperCase() : null;
+    };
+    // A press previews the native pixels. Release to keep the colour, with
+    // the same letterbox-aware coordinate conversion as a single click.
+    const glass=document.createElement("span");
+    glass.className="pick-glass";
+    glass.hidden=true;
+    glass.setAttribute("aria-hidden","true");
+    sampleButton.append(glass);
+    let pointer, hold, fineTouch=false;
+    function magnify(event) {
+      if (event.pointerId!==pointer) return;
+      const bounds=imageBounds(), box=sampleButton.getBoundingClientRect();
+      if(!bounds)return;
+      const x=event.clientX-bounds.left,y=event.clientY-bounds.top;
+      glass.hidden=x<0||x>=bounds.width||y<0||y>=bounds.height;
+      if(glass.hidden)return;
+      const offset=event.clientY-box.top;
+      glass.style.left=Math.max(47,Math.min(box.width-47,event.clientX-box.left))+"px";
+      glass.style.top=Math.max(47,Math.min(box.height-47,offset+(offset<box.height/2?84:-84)))+"px";
+      glass.style.backgroundSize=bounds.width*4+"px "+bounds.height*4+"px";
+      glass.style.backgroundPosition=(42-x*4)+"px "+(42-y*4)+"px";
+    }
+    sampleButton.addEventListener("pointerdown",event=>{
+      if (!event.isPrimary||event.button!==0||main.dataset.section!=="colors"||!window.MuseumPalette.active()) return;
+      glass.style.backgroundImage='url("'+image.src+'")';
+      pointer=event.pointerId;
+      sampleButton.setPointerCapture(pointer);
+      if(event.pointerType==="touch") {
+        // Let a normal swipe scroll. Only a deliberate hold takes over the drag.
+        hold=setTimeout(()=>{
+          if(pointer!==event.pointerId || !sampleButton.isConnected)return;
+          magnify(event);
+          fineTouch=!glass.hidden;
+        },300);
+      } else magnify(event);
+    });
+    sampleButton.addEventListener("pointermove",event=>{
+      if(event.pointerType!=="touch" || fineTouch)magnify(event);
+    });
+    function stopLoupe(){
+      clearTimeout(hold);
+      pointer=undefined;
+      glass.hidden=true;
+    }
+    sampleButton.addEventListener("lostpointercapture",stopLoupe);
+    sampleButton.addEventListener("touchmove",event=>{
+      if (event.touches.length>1 || !fineTouch) {
+        fineTouch=false;
+        stopLoupe();
+        return;
+      }
+      if(event.cancelable)event.preventDefault();
+    },{passive:false});
+    sampleButton.addEventListener("touchend",event=>{
+      if (!fineTouch)return;
+      fineTouch=false;
+      if(event.cancelable)event.preventDefault();
+      const {clientX,clientY}=event.changedTouches[0];
+      stopLoupe();
+      sampleAt({clientX,clientY,pointerType:"touch",isTrusted:true});
+    },{passive:false});
+    sampleButton.addEventListener("touchcancel",()=>{fineTouch=false;stopLoupe()});
+    sampleButton.addEventListener("contextmenu",e=>{if(fineTouch)e.preventDefault()});
+    image.draggable=false;
+    sampleButton.addEventListener("click",sampleAt);
+    async function sampleAt(event) {
       if (event.isTrusted && main.dataset.section !== "colors") main.querySelector("#itemTab-colors").click();
       // Keyboard activation keeps the movable point, while pointer activation maps into the actual photo bounds.
       if (event.detail !== 0 || event.pointerType) {
@@ -540,44 +626,58 @@
         }
         point = { x, y };
       }
+      preview=null;
       mark();
       const sampledPoint = point;
       const request = ++sampleRequest;
       try {
-        const { context, width, height } = await getPixels();
+        const { width, height } = await getPixels();
         const x = Math.min(width - 1, Math.floor(sampledPoint.x * width));
         const y = Math.min(height - 1, Math.floor(sampledPoint.y * height));
-        const rgba = context.getImageData(x, y, 1, 1).data;
+        const hex = await route.readPixel(x,y);
         if (version !== renderVersion || request !== sampleRequest) return;
-        if (!rgba[3]) {
+        if (!hex) {
           status.textContent = "此处为透明像素，请选择照片内的其他位置。";
           return;
         }
-        const hex = "#" + [...rgba.slice(0, 3)].map(value => value.toString(16).padStart(2, "0")).join("").toUpperCase();
         lastPick = { ...sampledPoint, hex, photoKey: photo.key };
         history.unshift(lastPick);
         if (history.length > 8) history.length = 8;
         status.textContent = "";
-        window.MuseumPalette.manual(x, y);
-        drawResult();
+        if (!window.MuseumPalette.manual(x,y,hex,!event.isTrusted && params.get("palette")==="manual"))drawResult();
         drawRecent();
       } catch {
         if (version === renderVersion && request === sampleRequest) status.textContent = "暂时无法读取这张照片的像素，请重新取色。";
       }
-    });
+    }
 
     const clamp = value => Math.max(0, Math.min(.99999, value));
+    function startPreview() {
+      preview ||= {point, hidden:marker.hidden,overlay:sampleButton.querySelector(".sample-overlay")?.hidden};
+    }
     sampleButton.addEventListener("keydown", event => {
       const directions = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
       const direction = directions[event.key];
       if (!direction) return;
       event.preventDefault();
       if (main.dataset.section !== "colors") main.querySelector("#itemTab-colors").click();
+      startPreview();
       const step = event.shiftKey ? .08 : .015;
       point = { x: clamp(point.x + direction[0] * step), y: clamp(point.y + direction[1] * step) };
       mark();
     });
-    sampleButton.addEventListener("focus", mark);
+    sampleButton.addEventListener("focus", () => {
+      if(sampleButton.matches(":focus-visible")){startPreview();mark()}
+    });
+    sampleButton.addEventListener("blur",()=>{
+      if(!preview)return;
+      point=preview.point;
+      marker.hidden=preview.hidden;
+      if(!marker.hidden)mark();
+      const overlay=sampleButton.querySelector(".sample-overlay");
+      if(overlay)overlay.hidden=preview.overlay;
+      preview=null;
+    });
     if (params.get("palette") === "manual") sampleButton.click();
     if (typeof ResizeObserver !== "undefined") {
       const observer = new ResizeObserver(() => {
@@ -684,7 +784,12 @@
     const tab = main.dataset.section;
     const scheme = tab === "colors" && main.dataset.colorView === "schemes"
       ? window.MuseumPalette.study()?.mode : undefined;
-    return {tab, scheme};
+    const count = tab==="colors" && !scheme ? window.MuseumPalette.study()?.count : 0;
+    // Stepping between photos can resume a draft. An explicit source or
+    // share link always uses the selection encoded by the sender instead.
+    const draft=window.MuseumPalette.snapshot();
+    if (draft) colorDrafts.set(route.record.photos[route.photoIndex].key,draft);
+    return {tab, scheme,count,resume:true};
   }
 
   window.MuseumHall = { render, leave, galleryFragment, display, viewOptions,
@@ -693,8 +798,11 @@
       const record = holding(k);
       return record.photos[selectedPhoto(record)];
     },
-    itemLink: (k, options = {}) => fragment("study", holding(k).id,
-      Math.max(0, holding(k).photos.findIndex(p => p.key === options.photoKey)), options)
+    itemLink: (k, options = {}) => {
+      const record=holding(k);
+      const index=options.resume ? selectedPhoto(record) : Math.max(0,record.photos.findIndex(p=>p.key===options.photoKey));
+      return fragment("study",record.id,index,options);
+    }
   };
   narrow.addEventListener("change", () => { if (!main.hidden) render(false); });
   main.addEventListener("click", event => {

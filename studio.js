@@ -69,17 +69,17 @@
       const options = colors.map((other,k) => `<option value="${k}" ${i === k ? "selected" : ""}>#${k+1}　${other.hex}</option>`);
       return `<div class="role-line"><i style="background:${c.hex}"></i>
         <label>${roles[i]}<select aria-label="选择${roles[i]}" data-slot="${i}" ${colors.length < 2 ? "disabled" : ""}>${options.join("")}</select></label>
-        <small>${esc(info.name)} · ${c.mode === "manual" ? "自由取色" : lib.palette(c.photoKey, c.mode).source} · ${esc(ratios[i])}</small>
+        <small>${esc(info.name)} · ${["manual","sampled"].includes(c.mode) ? folder.modes[c.mode] : lib.palette(c.photoKey, c.mode).source} · ${esc(ratios[i])}</small>
       </div>`;
     });
     const [a,b] = used.map(c=>window.MuseumColors.oklch(c.hex)[0]);
     const hint = Math.abs(a-b)<.28 ? "底色和图案的明暗接近，可试着换色。 " : "";
-    const extra = colors.length > 3 ? "试色只用前三色，可下拉换色。保存包含全部颜色。" :
+    const extra = colors.length > 3 ? "前三色的建议用量按合计 100% 折算，可下拉换色。保存包含全部颜色。" :
       colors.length === 1 ? "单色用临时深浅墨色搭配，另存只保留所选色。" :
-      colors.length === 2 ? "两色作品用图案色兼作点缀。" : "比例为建议用量，作品中的实际面积随构图变化。";
+      colors.length === 2 ? "图案色兼作点缀。" : "";
     q(".studio-roles").innerHTML = `<div class="studio-label">${colors.length>3?`试用 3 色，共 ${colors.length} 色`:"用色安排"}<button data-revert>还原配色</button></div>
       ${folder.strip(colors.slice(0,3))}${rows.join("")}
-      <p class="studio-hint">${hint}${extra}</p>`;
+      <p class="studio-hint">${hint}${extra}色条显示建议用量，示意图只换颜色，图案面积固定。</p>`;
     const saved = folder.contains(colors,scene);
     q("[data-save-print]").textContent = saved ? "已保存" : colors.length>3 ? `保存全部 ${colors.length} 色` : "保存这版配色";
     q("[data-save-print]").disabled = saved;
@@ -152,7 +152,7 @@
         ({photoKey,mode,hex:"#"+hex,weight,...(x === null && y === null ? {added:true} : {x,y})}));
       if (!folder.validColors(colors)) throw Error();
       for (const c of colors) {
-        if (c.mode === "manual") continue;
+        if (c.mode === "manual" || c.mode === "sampled") continue;
         const actual = lib.palette(c.photoKey,c.mode).colors;
         const candidates = c.mode === "native" ? window.FIELD_SWATCHES[c.photoKey].points.map(([hex,x,y])=>({hex,x,y})) : actual;
         if (!candidates.some(p => p.hex === c.hex && p.x === c.x && p.y === c.y)) throw Error();
