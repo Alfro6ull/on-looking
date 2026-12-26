@@ -1,0 +1,223 @@
+"""Exercise real drag selection, sampling, re-editing and replay in an isolated browser."""
+import argparse
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+def check(browser,base,width,out):
+    small=width<700
+    context=browser.new_context(viewport={"width":width,"height":568 if width<=320 else 844 if small else 950},
+                                is_mobile=small,has_touch=small,locale="zh-CN",reduced_motion="reduce")
+    context.add_init_script("""Object.defineProperty(navigator,'clipboard',
+        {value:{writeText:async text=>{window.shared=text}}})""")
+    p=context.new_page()
+    p.set_default_timeout(38000 if base.startswith("https") else 6500)
+    errors=[]
+    p.on("pageerror",lambda e:errors.append(str(e)))
+    p.on("console",lambda m:errors.append(m.text[:160]) if m.type=="error" else None)
+    p.on("response",lambda r:errors.append([r.status,r.url]) if r.status>=400 else None)
+    act=p.tap if small else p.click
+    def view(href):
+        p.goto(href,wait_until="domcontentloaded")
+        p.wait_for_selector(".original-picker [data-sample]")
+        p.locator(".sample img").evaluate("i=>i.decode()")
+        p.wait_for_selector(".palette-panel[aria-busy=true]",state="detached")
+        p.wait_for_timeout(130)
+        assert "观物" in p.title() and not errors,errors
+    def colors():
+        return p.evaluate("MuseumPalette.study().colors")
+    def sig(items):
+        return [(c["hex"],c.get("x"),c.get("y"),c["weight"],c.get("pin")) for c in items]
+    def shot(name):
+        p.wait_for_timeout(110)
+        if out:p.screenshot(path=out/f"{width}-{name}.png")
+        assert not errors,errors
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        assert p.evaluate("""Array.from(document.querySelectorAll('#viewer,.crop-palette,.pick-range,.crop-actions'))
+             .every(e=>e.clientWidth===0||e.scrollWidth<=e.clientWidth+1)""")
+    def draw(start,end):
+        r=p.locator("#photo").evaluate("c=>{const r=c.getBoundingClientRect();return {...lens.geo,left:r.left,top:r.top}}")
+        def point(x,y):
+            return r['left']+r["ix"]+r["iw"]*x,r['top']+r["iy"]+r["ih"]*y
+        a,b=point(*start),point(*end)
+        touch=small and browser.browser_type.name=="chromium"
+        if touch:
+            client=context.new_cdp_session(p)
+            def send(event,location=None):
+                client.send("Input.dispatchTouchEvent",{"type":event,"touchPoints":[] if not location else [{"x":location[0],"y":location[1]}]})
+            send("touchStart",a)
+        else:
+            p.mouse.move(*a)
+            p.mouse.down()
+        for n in range(1,8):
+            pos=[x+(y-x)*n/7 for x,y in zip(a,b)]
+            if touch:send("touchMove",pos)
+            else:p.mouse.move(*pos)
+        if touch:
+            send("touchEnd")
+            client.detach()
+        else:p.mouse.up()
+        return ready()
+    def ready():
+        p.wait_for_selector("[data-act=useCrop]:enabled")
+        return p.evaluate("lens.selection.bounds")
+    def opened():
+        p.wait_for_selector("#viewer[open] .crop-palette")
+        p.wait_for_function("!!lens?.geo")
+    def apply():
+        shown=p.evaluate("lens.picker.preview(lens.selection).colors")
+        rect=p.evaluate("lens.selection.bounds.join(',')")
+        act("[data-act=useCrop]")
+        p.wait_for_function("rect=>!viewer.open && new URLSearchParams(location.hash.split('?')[1]).get('rect')===rect",arg=rect)
+        p.wait_for_selector('[data-act=frameColors][aria-pressed=true]')
+        p.wait_for_selector(".pick-region")
+        assert "scope=custom" in p.url and "rect=" in p.url,p.url
+        assert sig(colors())==sig(shown)
+    def check_pixels(rect):
+        for c in colors():
+            if c.get("pin") or c.get("added"):continue
+            assert rect[0]<=c["x"]<rect[2] and rect[1]<=c["y"]<rect[3],(rect,c)
+        assert p.evaluate("""async () => {
+            const {colors,key}=MuseumPalette.study();
+            const im=await MuseumImages.read(MuseumPaletteFolder.info(key).photo);
+            return colors.every(c=>c.added || sample(im,(c.x+.5)/im.naturalWidth,(c.y+.5)/im.naturalHeight)===(c.referenceHex||c.hex));
+        }""")
+        assert sum(c["weight"] for c in colors())==100
+    try:
+        root=base.rstrip("/")+"/#study?id="
+        page=root+"ornithoptera-priamus-nhmuk013603364&tab=colors&n=5"
+        view(page)
+        original=sig(colors())
+        act("[data-act=frameColors]")
+        opened()
+        assert p.locator("[data-act=useCrop]").is_disabled()
+        shot("start")
+        rect=draw((.45,.32),(.86,.74))
+        assert p.evaluate("""() => {
+            const [x,y,r,b]=lens.selection.bounds,{displayWidth:w,displayHeight:h}=lens.photo;
+            return Math.abs(x/w-.45)<.012 && Math.abs(y/h-.32)<.012 && Math.abs(r/w-.86)<.012 && Math.abs(b/h-.74)<.012;
+        }"""),rect
+        shot("frame")
+        apply()
+        check_pixels(rect)
+        current=sig(colors())
+        assert current!=original
+        shot("result")
+        act('[data-view="1"]')
+        p.wait_for_selector('[data-view="1"][aria-pressed=true]')
+        assert "rect=" not in p.url and "scope=custom" not in p.url
+        act('[data-view="0"]')
+        p.wait_for_selector('.pick-region')
+        assert sig(colors())==current
+        url=p.url
+        act("[data-act=frameColors]")
+        opened()
+        assert ready()==rect
+        moved=draw((.65,.55),(.57,.45))
+        assert moved[0]<rect[0] and moved[1]<rect[1]
+        resized=draw((.78,.64),(.85,.74))
+        assert resized[2]>moved[2] and resized[3]>moved[3]
+        act("[data-act=redrawCrop]")
+        assert p.locator("[data-act=useCrop]").is_disabled()
+        draw((.35,.4),(.13,.12))
+        act("[data-act=closeViewer]")
+        p.wait_for_selector("#viewer",state="hidden")
+        assert p.url==url and sig(colors())==current
+        act('[data-lock="0"]')
+        pinned=colors()[0]["hex"]
+        act('[data-count="8"]')
+        act('[data-style=mist]')
+        act("[data-act=frameColors]")
+        opened()
+        assert ready()==rect
+        act("[data-act=redrawCrop]")
+        rect=draw((.06,.1),(.43,.67))
+        shot("locked")
+        apply()
+        styled=colors()
+        assert len(styled)==8 and [c["hex"] for c in styled if c.get("pin")]==[pinned]
+        check_pixels(rect)
+        act(".study [data-tools]")
+        act(".study [data-share]")
+        share=p.evaluate("shared")
+        assert "scope=custom" in share and "pins=" in share and "style=mist" in share
+        print("CROP",share,flush=True)
+        p.goto("about:blank")
+        view(share)
+        assert sig(colors())==sig(styled)
+        check_pixels(rect)
+        act(".study .palette-save")
+        act(".study [data-try]")
+        act(".print-studio [data-share-print]")
+        printurl=p.evaluate("shared")
+        act(".print-studio [data-dismiss]")
+        p.goto("about:blank")
+        view(printurl)
+        p.wait_for_selector(".print-studio[open]")
+        trial=p.locator(".studio-swatches [data-ink]").evaluate_all("buttons=>buttons.map(b=>[b.title,parseFloat(b.textContent)])")
+        assert trial==[[c["hex"],c["weight"]] for c in styled]
+        act(".print-studio [data-dismiss]")
+        act(".site-tools [data-id=favorites]")
+        act(".saved-set .saved-title a")
+        p.wait_for_selector(".pick-region")
+        assert sig(colors())==sig(styled)
+        act("[data-scope=subject]")
+        assert "rect=" not in p.url and "scope=custom" not in p.url
+        assert not p.locator(".pick-region").count()
+        act("[data-scope=detail]")
+        p.locator("[data-act=frameColors]").press("Enter")
+        opened()
+        assert p.evaluate("document.activeElement.id==='photo'")
+        assert ready()==p.evaluate("MuseumPicker.detail(lens.photo.key).bounds")
+        p.locator("#photo").press("Shift+ArrowLeft")
+        assert ready()[2]<p.evaluate("MuseumPicker.detail(lens.photo.key).bounds[2]")
+        p.locator("#photo").press("Enter")
+        p.wait_for_selector('[data-act=frameColors][aria-pressed=true]')
+        assert "scope=custom" in p.url
+        view(root+"cma165186&tab=colors&n=5")
+        act("[data-act=zoom]")
+        act("#viewer [data-id=crop]")
+        opened()
+        ready()
+        act("[data-act=redrawCrop]")
+        rect=draw((.29,.26),(.66,.53))
+        shot("vase")
+        apply()
+        check_pixels(rect)
+        shot("vase-result")
+        # An image with no automatically detected region still supports selection.
+        item=p.evaluate("MuseumCollection.records.find(r=>r.photos[0]?.hasImage && !MuseumPicker.detail(r.photos[0].key)).id")
+        view(root+item+"&tab=colors")
+        assert p.locator("[data-scope=detail]").is_hidden()
+        act("[data-act=frameColors]")
+        opened()
+        act("[data-act=redrawCrop]")
+        rect=ready()
+        act("#viewer [data-act=refocus]")
+        assert ready()==rect
+        act("#viewer [data-act=fit]")
+        assert ready()==rect
+        apply()
+        check_pixels(rect)
+        view(page+"&scope=custom&rect=1,2,30000,99")
+        assert sig(colors())==original and "scope=custom" not in p.url
+        assert not errors,errors
+        print("PASS",width,"draw, drag, resize, cancel, raw pixels, locks, share, save, print, keyboard, zoom and invalid crop",flush=True)
+    except Exception:
+        print("FAIL",p.url[:190],errors,flush=True)
+        if out:p.screenshot(path=out/f"{width}-failed.png")
+        raise
+    finally:
+        context.close()
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--base",default="http://127.0.0.1:8000/")
+    parser.add_argument("--width",type=int,default=1440)
+    parser.add_argument("--engine",default="chromium")
+    parser.add_argument("--out",type=Path)
+    args=parser.parse_args()
+    if args.out:args.out.mkdir(parents=True,exist_ok=True)
+    with sync_playwright() as pw:
+        browser=getattr(pw,args.engine).launch()
+        try:check(browser,args.base,args.width,args.out)
+        finally:browser.close()

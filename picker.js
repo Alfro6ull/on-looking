@@ -5,6 +5,7 @@
   const {oklch} = window.MuseumColors;
   const lightnessScale = .84, chromaScale = 1.45;
   const cache = new Map();
+  const selections = new WeakMap();
   const summaries = new Map();
   const delta = (p,q) => Math.hypot(p.l-q.l, p.a-q.a, p.b-q.b);
   function sample(c, tonal) {
@@ -29,11 +30,15 @@
     return {bins,total,tonal};
   }
   function analyze(key,scope) {
-    const id=scope==="detail" ? key+"/detail" : key;
-    if (cache.has(id)) return cache.get(id);
-    const {bins,total,tonal} = histogram(key,scope);
+    const custom=scope?.bounds;
+    const id=custom ? scope : scope==="detail" ? key+"/detail" : key;
+    const store=custom ? selections : cache;
+    if (store.has(id)) return store.get(id);
+    const {bins,total,tonal} = custom ? {
+      bins:scope.bins.map(bin=>sample(bin,false)),total:scope.total,tonal:false
+    } : histogram(key,scope);
     // Keep small high-contrast details, but don't reward isolated noise.
-    const cutoff = Math.min(.0012*total, bins.map(p=>p.count).sort((a,b)=>b-a)[7]);
+    const cutoff = Math.min(.0012*total, bins.map(p=>p.count).sort((a,b)=>b-a)[7] ?? 0);
     const pool = bins.filter(p=>p.count>=cutoff);
     let mass = 0;
     for (const c of pool) {
@@ -46,8 +51,8 @@
     plate.base = rank(plate,[]);
     // A catalogue page can visit hundreds of photos. Retain full distance
     // tables for recent photos only, and small colour strips for thumbnails.
-    if (cache.size>=16) cache.delete(cache.keys().next().value);
-    cache.set(id,plate);
+    if (!custom && cache.size>=16) cache.delete(cache.keys().next().value);
+    store.set(id,plate);
     return plate;
   }
 
@@ -97,10 +102,11 @@
         const value = (gain + (extra+novel+reach)*Math.min(1,gap[i]/.16)) * separation(c,chosen);
         if (value>score) { score=value; best=c; }
       });
+      if (!best)break;
       if (!ideal && chosen.length>=2 && score<.013) ideal=chosen.length;
       chosen.push(best);
     }
-    return {chosen, ideal:ideal||8};
+    return {chosen, ideal:ideal||chosen.length};
   }
   // The two distributions deliberately have different semantics. Only the
   // creative recommendation travels to the mix, studio and saved collection.
@@ -115,9 +121,14 @@
   }
 
   function extract(key, n=0, pins=[], scope="subject") {
-    if (scope!=="detail" || !detail(key)) scope="subject";
+    if(scope?.bounds){
+      if(scope.key!==key)throw Error("选区与照片不匹配");
+    }else if (scope!=="detail" || !detail(key)) scope="subject";
     const plate = analyze(key,scope);
-    const size = Math.max(n || plate.base.ideal, pins.length);
+    // Small, flat patches may contain fewer distinct pixels than requested.
+    // Keep outside locks but never invent extra sampled colours to fill slots.
+    const limit=scope.bounds?Math.min(8,new Set([...plate.pool,...pins].map(c=>c.hex)).size):8;
+    const size = Math.min(limit,Math.max(n || plate.base.ideal, pins.length));
     const isPin = c=>pins.some(p=>p.hex===c.hex);
     const seeded = pins.filter(c=>c.anchor);
     const order = seeded.length===size ? seeded.map(c=>sample(c,plate.tonal))
@@ -132,13 +143,15 @@
       return {hex,x:pin?.x??x,y:pin?.y??y,photoKey:key,mode:"sampled",raw:true,weight:weights[i],
         ...(pin ? {pin:pins.indexOf(pin)+1,anchor:!!pin.anchor,manual:!!pin.manual} : {})};
     });
-    return {colors,share,ideal:plate.base.ideal,scope};
+    return {colors,share,ideal:plate.base.ideal,scope,limit};
   }
 
   // A link describes choices and image coordinates only. Hand-picked pixels
   // are read from the source image again, never trusted from a URL.
   function encode(params,n,colors,scope) {
-    if (scope==="detail") params.set("scope",scope); else params.delete("scope");
+    const rect=Array.isArray(scope)?scope:scope?.bounds;
+    if(rect) params.set("rect",rect.join(",")); else params.delete("rect");
+    if(rect || scope==="detail") params.set("scope",rect?"custom":"detail"); else params.delete("scope");
     const pins = colors.filter(c=>c.pin).sort((a,b)=>a.pin-b.pin);
     if (n) params.set("n",n); else params.delete("n");
     if (pins.length) params.set("pins",pins.map(c=>(c.manual?"m":c.anchor?"a":"p")+c.x+","+c.y).join("."));

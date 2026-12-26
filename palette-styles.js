@@ -201,13 +201,13 @@
 
   const keys=Object.keys(names);
   const label=(mode,tonal)=>mode==="atelier" && tonal ? "明暗对比" : names[mode];
-  const gray=(raw)=>!!window.COLOR_STUDIES[raw.colors[0].photoKey].tonal ||
+  const gray=(raw)=>(!raw.scope?.bounds && !!window.COLOR_STUDIES[raw.colors[0].photoKey].tonal) ||
     raw.colors.every(c=>oklch(c.hex)[1]<.034);
   function recipe(raw,mode,n) {
     // Individual swatches may leave the set. Keep enough context to reconstruct
     // the source even after mixing photos, saving a subset or changing weights.
     const pins=raw.colors.filter(c=>c.pin).sort((a,b)=>a.pin-b.pin);
-    return JSON.stringify([mode,n,pins.map(p=>[p.x,p.y,p.hex,p.manual?"m":p.anchor?"a":"p"]),raw.scope]);
+    return JSON.stringify([mode,n,pins.map(p=>[p.x,p.y,p.hex,p.manual?"m":p.anchor?"a":"p"]),raw.scope?.bounds || raw.scope]);
   }
   function derive(raw,mode,n) {
     const tonal=gray(raw);
@@ -217,7 +217,7 @@
       return {colors:raw.colors.map(c=>({...c,plan})),share:raw.share,style:"original",name:names.original};
     }
     const key=raw.colors[0].photoKey;
-    const creative=raw.colors.length>1 && !tonal && ["mist","neon","atelier"].includes(mode);
+    const creative=raw.colors.length>1 && (!raw.scope?.bounds || raw.scope.bins.length>=3) && !tonal && ["mist","neon","atelier"].includes(mode);
     const result=creative ? arrange(raw,mode,window.MuseumInspiration.anchors(key,mode,raw.scope))
       : transform(raw,mode,tonal);
     const colors=result.map((c,i)=>{
@@ -235,7 +235,8 @@
     if (typeof plan!=="string" || plan.length>400) return null;
     try {
       const [style,n,items,scope="subject"]=JSON.parse(plan);
-      if(scope!=="subject" && !(scope==="detail" && window.MuseumPicker.detail(photo.key)))return null;
+      if(scope!=="subject" && !(scope==="detail" && window.MuseumPicker.detail(photo.key))
+          && !window.MuseumRegion?.valid(photo,scope))return null;
       if (!keys.includes(style) || !Number.isInteger(n) || n<0 || n>8 ||
           !Array.isArray(items) || items.length>(n || 8)) return null;
       const pins=items.map(([x,y,hex,flag],i)=>{
@@ -257,8 +258,9 @@
     if (setup.style!=="original") params.set("style",setup.style);
     else params.delete("style");
   }
-  function replay(photo,setup) {
-    const raw=window.MuseumPicker.extract(photo.key,setup.n,setup.pins,setup.scope);
+  function replay(photo,setup,region) {
+    if(Array.isArray(setup.scope) && region?.bounds.join()!==setup.scope.join())throw Error("取色范围不符");
+    const raw=window.MuseumPicker.extract(photo.key,setup.n,setup.pins,region || setup.scope);
     return derive(raw,setup.style,setup.n);
   }
   window.MuseumStyles=Object.freeze({keys,label,gray,derive,read,write,replay});

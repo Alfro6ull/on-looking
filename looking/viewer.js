@@ -13,7 +13,8 @@ function sourceInfo(d) {
   return `<div class="byline">${esc(d.origin)}<br>${esc(d.number)} · ${link(d.licenseURL, d.license)}</div>
  <details><summary>原题与图像来源</summary><p>${esc(d.sourceTitle)}<br>${esc(d.credit)}</p><div class="inline">${imageLinks(d)}</div><p>保留原图比例。取色基于站内 WebP 图像，可能与原文件或实物存在色差。</p></details>`;
 }
-async function openViewer(k, el, r = null, restoring = false) {
+async function openViewer(k, el, r = null, restoring = false, frameColors = false) {
+  const keyboard = frameColors && el.matches(':focus-visible');
   const photo = MuseumHall.selected(k);
   const asset = imageKey(k, photo.key);
   const d = imageAsset(asset);
@@ -41,6 +42,7 @@ async function openViewer(k, el, r = null, restoring = false) {
   }
   lens = {
     k, asset, photo, colorImage,
+    picker: MuseumPalette.study()?.key === photo.key ? MuseumPalette.region() : null,
     base: location.href,
     original: box(asset, d.fr, 1.38),
     sel: rect.slice(),
@@ -51,20 +53,28 @@ async function openViewer(k, el, r = null, restoring = false) {
     picks: (colorMemory[asset] || []).slice(),
     drag: null,
   };
-  viewer.innerHTML = `<div class="lensHead"><div><h2 id="viewTitle">${esc(d.title)}</h2><span>${esc(d.hall && !d.archive.name ? d.archive.familyZh : d.sub)}</span></div>${ib('closeViewer', '关闭近看', 'close', '', 'icon', 'autofocus')}</div>
+  const subtitle = d.hall && !d.archive.name ? d.archive.familyZh : d.sub;
+  const close = frameColors ? btn('closeViewer', '取消', '', '', 'plain', 'autofocus')
+    : ib('closeViewer', '关闭近看', 'close', '', 'icon', 'autofocus');
+  viewer.innerHTML = `<div class="lensHead"><div><h2 id="viewTitle">${frameColors ? '框选取色' : esc(d.title)}</h2><span>${esc(frameColors ? d.title : subtitle)}</span></div>${close}</div>
  <div class="lensLayout"><div class="field">
- <div class="photoBg"><canvas id="photo" tabindex="0" aria-label="作品细节，可用方向键平移，加减键缩放，框选模式用方向键移动选区，取色模式用方向键移动光标，按回车或空格取色"></canvas></div>
+ <div class="photoBg"><canvas id="photo" tabindex="0" aria-label="作品细节，可用方向键平移，加减键缩放，框选时方向键移动选区，Shift 加方向键调整大小，回车应用，取色模式用方向键移动光标，按回车或空格取色"></canvas></div>
  <div class="zoomBar">${ib('zminus', '缩小', 'minus')}<input type="range" id="range" aria-label="放大倍数" min="1" max="12" step=".01">${ib('zplus', '放大', 'plus')}<output id="multiple" for="range"></output>${btn('fit', '看全图', '', '', 'plain')}${btn('refocus', '看局部', '', '', 'plain')}</div></div>
  <aside class="inspector">
  <div class="tabs tools">${[
    ['move', '移动', 'move'],
    ['crop', '框选', 'crop'],
-   ['pickColor', '取色', 'eyedrop'],
+   ['pickColor', '点取单色', 'eyedrop'],
  ]
    .map(([mode, s, g]) => btn('mode', s, g, mode, 'tab'))
    .join('')}</div>
  <p id="hint" class="muted"></p>
  <div id="colorArea" hidden></div><div id="bridge" hidden></div>
+ <section class="crop-palette" hidden aria-label="选区配色预览">
+   <div class="crop-caption"><strong role="status" id="cropLabel"></strong><span id="cropSize"></span></div>
+   <div id="cropSwatches" aria-hidden="true"></div>
+   <div class="crop-actions">${btn('useCrop','用选区取色','eyedrop','','action','disabled')}${btn('redrawCrop','重新框选','','','plain')}</div>
+ </section>
  <div class="addTools">${btn('keepView', '记下这个局部', 'note', '', 'action', 'id="take"')}</div>
  <div class="info"><h3>${d.material}</h3>${d.year ? `<p>${d.year}</p>` : ''}${sourceInfo(d)}</div>
  </aside></div><div role="status" class="viewerToast"></div>`;
@@ -99,13 +109,23 @@ async function openViewer(k, el, r = null, restoring = false) {
       } else if (!e.repeat) pickSample(p.x, p.y);
       return;
     }
+    if (lens.mode === 'crop' && e.key === 'Enter' && lens.picker) {
+      e.preventDefault();
+      if (!e.repeat) $('[data-act=useCrop]').click();
+      return;
+    }
     if (dp) {
       e.preventDefault();
       let [x, y, w, h] = lens.sel,
         tx = (dp[0] * 0.02) / lens.z,
         ty = (dp[1] * 0.02) / lens.z;
-      if (lens.mode === 'crop') lens.sel = [cut(x + tx, 0, 1 - w), cut(y + ty, 0, 1 - h), w, h];
-      else {
+      if (lens.mode === 'crop') {
+        lens.redraw = false;
+        lens.hasCrop = true;
+        lens.sel = e.shiftKey
+          ? [x, y, cut(w + tx, Math.min(w, 10 / lens.geo.iw), 1 - x), cut(h + ty, Math.min(h, 10 / lens.geo.ih), 1 - y)]
+          : [cut(x + tx, 0, 1 - w), cut(y + ty, 0, 1 - h), w, h];
+      } else {
         lens.cx += tx;
         lens.cy += ty;
       }
@@ -130,7 +150,16 @@ async function openViewer(k, el, r = null, restoring = false) {
   $('#range').oninput = (e) => zoomTo(+e.target.value);
   lensObserver.observe(c);
   focusLens(rect);
-  lensMode('move');
+  if (frameColors && lens.picker) {
+    const initial = lens.picker.initial();
+    lens.redraw = !initial;
+    if (initial) {
+      lens.hasCrop = true;
+      lens.sel = MuseumRegion.normalized(photo, initial);
+    }
+    lensMode('crop');
+    if (keyboard) c.focus({ preventScroll: true });
+  } else lensMode('move');
 }
 function dismissViewer() {
   if (history.state?.preview) history.back();
@@ -142,11 +171,12 @@ viewer.oncancel = (e) => {
 };
 viewer.onclose = () => {
   if (!viewer.open) {
+    clearTimeout(lens?.cropTimer);
     lensObserver.disconnect();
     lens = null;
   }
 };
-function focusLens(rect) {
+function focusLens(rect, keepSelection = false) {
   let l = lens,
     [x, y, w, h] = rect,
     W = l.canvas.clientWidth,
@@ -157,7 +187,10 @@ function focusLens(rect) {
   l.cx = x + w / 2;
   l.cy = y + h / 2;
   l.z = cut(Math.min(W / (w * iw), H / (h * ih)) * 0.97, 1, 12);
-  l.sel = rect.slice();
+  if (!keepSelection) {
+    l.sel = rect.slice();
+    l.hasCrop = false;
+  }
   drawViewer();
 }
 function zoomTo(z, x, y) {
@@ -170,7 +203,6 @@ function zoomTo(z, x, y) {
   }
   l.z = nz;
   drawViewer();
-  if (l.mode === 'crop') lensMode('crop');
 }
 function visibleRect() {
   let { ix, iy, iw, ih, w, h } = lens.geo,
@@ -178,8 +210,12 @@ function visibleRect() {
     y = cut(-iy / ih, 0, 1);
   return [x, y, Math.min(1, (w - ix) / iw) - x, Math.min(1, (h - iy) / ih) - y];
 }
+function centeredCrop([x, y, w, h]) {
+  return [x + w * .17, y + h * .17, w * .66, h * .66];
+}
 function lensMode(mode) {
   let l = lens;
+  if (mode === 'crop' && l.mode === 'crop') return;
   l.mode = mode;
   l.drag = null;
   if (history.state?.preview && history.state.preview.mode !== mode)
@@ -192,20 +228,73 @@ function lensMode(mode) {
       : mode === 'crop'
         ? '在图上拖出一个框。拖角点调整大小，拖框内移动选区。'
         : '点图取 1 至 6 色，点色块移除。也可聚焦图像，用方向键移动，按回车取色。';
+  const editing = mode === 'crop' && !!l.picker;
+  $('.crop-palette').hidden = !editing;
+  $('#take').classList.toggle('line', editing);
+  if (!editing) {
+    clearTimeout(l.cropTimer);
+    l.cropKey = null;
+    $('[data-act=refocus]').disabled = false;
+  }
   if (mode === 'crop') {
     let [x, y, w, h] = visibleRect(),
       [a, b, c, d] = l.sel;
-    if (a < x || b < y || a + c > x + w || b + d > y + h || c > 0.91 * w || d > 0.91 * h)
-      l.sel = [x + w * 0.17, y + h * 0.17, w * 0.66, h * 0.66];
+    if (!l.hasCrop && (a < x || b < y || a + c > x + w || b + d > y + h || c > 0.91 * w || d > 0.91 * h))
+      l.sel = centeredCrop([x, y, w, h]);
   }
   $('#colorArea').hidden = mode !== 'pickColor';
   $('#bridge').hidden = mode !== 'pickColor';
   if (mode === 'pickColor') colorList();
   $('#take').innerHTML =
-    icon('note') + { move: '记下当前画面', crop: '记下选区', pickColor: '记下色值' }[mode];
-  $('#take').disabled = mode === 'pickColor' && !l.picks.length;
+    icon('note') + { move: '记下当前画面', crop: '将选区存入笔记', pickColor: '记下色值' }[mode];
+  $('#take').disabled = (mode === 'pickColor' && !l.picks.length) || (editing && !!l.redraw);
   drawViewer();
 }
+// Draw in viewer coordinates. Only decoded pixels from the full-size image
+// enter the picker. Keep this draft separate until the user confirms it.
+function previewCrop(l) {
+  const rect = MuseumRegion.bounds(l.photo, l.sel);
+  const key = l.redraw ? 'draw' : rect.join(',');
+  if (key === l.cropKey) return;
+  clearTimeout(l.cropTimer);
+  l.cropKey = key;
+  l.selection = null;
+  const label = $('#cropLabel'), size = $('#cropSize'), strip = $('#cropSwatches');
+  const apply = $('[data-act=useCrop]');
+  apply.disabled = true;
+  $('#take').disabled = !!l.redraw;
+  $('[data-act=refocus]').disabled = !!l.redraw;
+  $('[data-act=redrawCrop]').textContent = l.redraw ? (l.previous ? '恢复选区' : '居中框选') : '重新框选';
+  $('#hint').textContent = l.redraw
+    ? '在图上拖出一个框，松开后预览配色。'
+    : '拖动选区移动位置，拖动角点调整大小。';
+  if (l.redraw) {
+    label.textContent = '等待框选';
+    size.textContent = '';
+    strip.replaceChildren();
+    return;
+  }
+  size.textContent = (rect[2] - rect[0]) + ' × ' + (rect[3] - rect[1]) + ' px';
+  label.textContent = '正在取色…';
+  strip.replaceChildren();
+  l.cropTimer = setTimeout(async () => {
+    const current = () => viewer.open && lens === l && l.cropKey === key;
+    try {
+      const selection = await MuseumRegion.load(l.photo, rect);
+      if (!current()) return;
+      const { colors, name, pins, short } = l.picker.preview(selection);
+      label.textContent = name + ' · ' + (short ? '仅 ' : '') + colors.length + ' 色'
+        + (pins ? '（锁定 ' + pins + ' 色）' : '');
+      if (pins === colors.length) $('#hint').textContent = '已锁定全部颜色。解锁后，颜色会随选区变化。';
+      strip.innerHTML = colors.map(c => `<i style="background:${c.hex};flex:${c.weight}"></i>`).join('');
+      l.selection = selection;
+      apply.disabled = false;
+    } catch {
+      if (current()) label.textContent = '无法取色，请重新框选';
+    }
+  }, 90);
+}
+
 function drawViewer() {
   let l = lens;
   if (!l) return;
@@ -223,8 +312,9 @@ function drawViewer() {
     iy = h / 2 - l.cy * ih;
   l.geo = { w, h, iw, ih, ix, iy };
   ctx.clearRect(0, 0, w, h);
-  paint(ctx, l.asset, full, ix, iy, iw, ih, l.mode === 'pickColor' ? l.colorImage : undefined);
-  if (l.mode === 'crop') {
+  paint(ctx, l.asset, full, ix, iy, iw, ih, l.mode === 'move' ? undefined : l.colorImage);
+  if (l.mode === 'crop' && l.picker) previewCrop(l);
+  if (l.mode === 'crop' && !l.redraw) {
     let [x, y, r, t] = l.sel;
     x = x * iw + ix;
     y = y * ih + iy;
@@ -336,7 +426,8 @@ function lensDown(e) {
     { ix, iy, iw, ih } = l.geo,
     px = (x - ix) / iw,
     py = (y - iy) / ih;
-  if (l.mode !== 'move' && (px < 0 || px > 1 || py < 0 || py > 1)) return;
+  const outside = px < 0 || px > 1 || py < 0 || py > 1;
+  if (l.mode === 'pickColor' && outside) return;
   if (l.mode === 'pickColor') {
     l.cursor = null;
     pickSample(px, py);
@@ -350,19 +441,34 @@ function lensDown(e) {
   }
   let [a, b, w, h] = l.sel;
   d.kind = 'create';
-  d.anchor = [px, py];
-  for (let u of [a, a + w])
-    for (let v of [b, b + h])
-      if (Math.hypot((u - px) * iw, (v - py) * ih) < 17) {
-        d.kind = 'corner';
-        d.anchor = [u === a ? a + w : a, v === b ? b + h : b];
-        return;
-      }
-  if (px > a && px < a + w && py > b && py < b + h) d.kind = 'shift';
+  d.anchor = [cut(px, 0, 1), cut(py, 0, 1)];
+  if (l.redraw) return;
+  const corner = cropCorner(px, py, e.pointerType);
+  if (corner) {
+    d.kind = 'corner';
+    d.anchor = [corner.left ? a + w : a, corner.top ? b + h : b];
+  } else if (px > a && px < a + w && py > b && py < b + h) d.kind = 'shift';
+}
+// Use the nearest handle even when a small selection has overlapping hit areas.
+function cropCorner(px, py, pointerType) {
+  const [a, b, w, h] = lens.sel;
+  const left = px < a + w / 2, top = py < b + h / 2;
+  const dx = (px - (left ? a : a + w)) * lens.geo.iw;
+  const dy = (py - (top ? b : b + h)) * lens.geo.ih;
+  const radius = Math.min(pointerType === 'touch' ? 21 : 11, Math.max(5, Math.hypot(w * lens.geo.iw, h * lens.geo.ih) * .38));
+  if (Math.hypot(dx, dy) < radius) return { left, top };
 }
 function lensMove(e) {
   let l = lens,
     d = l?.drag;
+  if (!d && l?.mode === 'crop' && !l.redraw && e.pointerType === 'mouse') {
+    const [x, y] = pointer(e, l.canvas), { ix, iy, iw, ih } = l.geo;
+    const px = (x - ix) / iw, py = (y - iy) / ih;
+    const corner = cropCorner(px, py, e.pointerType);
+    const [a, b, w, h] = l.sel;
+    l.canvas.style.cursor = corner ? (corner.left === corner.top ? 'nwse-resize' : 'nesw-resize')
+      : px > a && px < a + w && py > b && py < b + h ? 'move' : 'crosshair';
+  }
   if (!d || d.id !== e.pointerId) return;
   let [x, y] = pointer(e, l.canvas),
     { ix, iy, iw, ih } = l.geo,
@@ -378,13 +484,16 @@ function lensMove(e) {
     let [ax, ay] = d.anchor,
       px = cut((x - ix) / iw, 0, 1),
       py = cut((y - iy) / ih, 0, 1);
-    if (Math.abs(ax - px) * iw >= 10 && Math.abs(ay - py) * ih >= 10)
+    if (Math.abs(ax - px) * iw >= 10 && Math.abs(ay - py) * ih >= 10) {
+      l.redraw = false;
       l.sel = [Math.min(ax, px), Math.min(ay, py), Math.abs(ax - px), Math.abs(ay - py)];
+    }
   }
   drawViewer();
 }
 function lensEnd(e) {
   if (!lens || lens.drag?.id !== e.pointerId) return;
+  if (lens.mode === 'crop' && !lens.redraw) lens.hasCrop = true;
   lens.drag = null;
   if (lens.mode === 'move') lens.canvas.style.cursor = 'grab';
 }
@@ -397,6 +506,27 @@ function keepView() {
 }
 Object.assign(actions, {
   zoom: (k, el) => openViewer(k, el),
+  frameColors: (k, el) => openViewer(k, el, null, false, true),
+  redrawCrop: () => {
+    lens.redraw = !lens.redraw;
+    lens.canvas.style.cursor = 'crosshair';
+    if (lens.redraw) lens.previous = lens.sel.slice();
+    else if (lens.previous) lens.sel = lens.previous.slice();
+    else lens.sel = centeredCrop(visibleRect());
+    drawViewer();
+    lens.canvas.focus({ preventScroll: true });
+  },
+  useCrop: () => {
+    const { picker, selection } = lens;
+    if (!picker || !selection || lens.mode !== 'crop' || lens.drag) return;
+    viewer.addEventListener('close', () => {
+      if (picker !== MuseumPalette.region() || MuseumPalette.study()?.key !== selection.key) return;
+      $('#itemTab-colors').click();
+      MuseumPalette.edit();
+      picker.apply(selection);
+    }, { once: true });
+    dismissViewer();
+  },
   closeViewer: dismissViewer,
   mode: lensMode,
   removeColor: (i) => {
@@ -407,10 +537,18 @@ Object.assign(actions, {
   zminus: () => zoomTo(lens.z / 1.35),
   zplus: () => zoomTo(lens.z * 1.35),
   fit: () => {
+    if (lens.mode === 'crop' && lens.picker) {
+      focusLens(full, true);
+      return;
+    }
     focusLens(full);
     lensMode('move');
   },
   refocus: () => {
+    if (lens.mode === 'crop' && lens.picker && !lens.redraw) {
+      focusLens(lens.sel, true);
+      return;
+    }
     focusLens(lens.original);
     lensMode('move');
   },

@@ -55,7 +55,7 @@
       const saved=resume && colorDrafts.get(records.get(id)?.photos[photoIndex]?.key);
       if (saved) {
         args.set("tab",tab);
-        for (const key of ["n","pins","style","scope","slot"]) if(saved.has(key))args.set(key,saved.get(key));
+        for (const key of ["n","pins","style","scope","rect","slot"]) if(saved.has(key))args.set(key,saved.get(key));
         if (!scheme) {
           args.set("palette","sampled");
           if(saved.has("point"))args.set("point",saved.get("point"));

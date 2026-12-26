@@ -400,7 +400,11 @@
         url.hash = "study?" + args;
         folder.copy(url.href);
       }
-      else if (button.matches(".palette-save")) folder.save(colors,raw ? name+" · "+current.picker.style().name+" "+colors.length+" 色" : undefined);
+      else if (button.matches(".palette-save")){
+        const custom=raw && current.picker.bounds();
+        const title=raw ? name+(custom?" · 框选":"")+" · "+current.picker.style().name+" "+colors.length+" 色" : undefined;
+        folder.save(colors,title,undefined,!!custom);
+      }
       else if (button.matches(".palette-copy")) folder.copySet(colors);
       else if (button.matches("[data-folder]")) folder.open();
     };
@@ -447,6 +451,7 @@
     sync();
   }
   window.MuseumPalette = Object.freeze({mount, preview, panel, manual, sync, edit,
+    region:()=>current?.picker?.region,
     active:()=>mountedRaw()?current.picker?.current():null,
     snapshot:()=>mountedRaw()?current.picker?.snapshot():null,
     study: () => current?.route.mode==="study" ? {key:current.photo.key,colors:mountedRaw()?current.samples:current.colors,

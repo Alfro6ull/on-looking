@@ -306,7 +306,9 @@
       if(!Array.isArray(plans)) throw Error();
       const sources=new Map();
       const locks=new Map();
-      const colors=JSON.parse(atob(params.get("sw"))).map(([photoKey,mode,hex,weight,x,y,slot,plan])=>{
+      const colors=[];
+      for (const [photoKey,mode,hex,weight,x,y,slot,plan] of JSON.parse(atob(params.get("sw")))) {
+        if (route!==location.hash) return;
         let color={photoKey,mode,hex:"#"+hex,weight,...(x===null && y===null?{added:true}:{x,y})};
         if (mode==="styled" || plan!==undefined) {
           if (!Number.isInteger(plan) || plan<0 || plan>=plans.length) throw Error();
@@ -319,15 +321,16 @@
               if (!locks.has(photo))locks.set(photo,[]);
               locks.get(photo).push(...setup.pins);
             }
-            sources.set(id,window.MuseumStyles.replay(photo,setup).colors);
+            const region=Array.isArray(setup.scope) ? await window.MuseumRegion.load(photo,setup.scope) : null;
+            sources.set(id,window.MuseumStyles.replay(photo,setup,region).colors);
           }
           const match=sources.get(id).find(p=>p.hex===color.hex && (p.x??null)===x && (p.y??null)===y && p.mode===mode);
           if (!match) throw Error();
           color={...match,weight};
         }
         if(Number.isInteger(slot))color.inkSlot=slot;
-        return color;
-      });
+        colors.push(color);
+      }
       if (!folder.validColors(colors)) throw Error();
       for (const c of colors) {
         if (c.mode==="manual" || c.mode==="sampled" || c.mode==="styled") continue;

@@ -147,7 +147,7 @@
   // Use the original study's light/dark relationship, but measure its
   // proportions again. A local crop must never inherit the full image's hues.
   function anchors(key,mode,scope) {
-    const local=scope==="detail";
+    const local=scope==="detail" || !!scope?.bounds;
     const {colors:raw,share}=local ? window.MuseumPicker.extract(key,3,[],scope) : palette(key);
     const {colors,refs}=creative(key,mode,raw,raw.map(c=>oklch(c.hex)),local?null:studies[key]?.[mode],true);
     const amounts=styleWeights(colors,share,refs,mode);

@@ -216,11 +216,11 @@
     for (let i = 2; state.saved.some(set => set.name === candidate); i++) candidate = name + " · " + i;
     return candidate;
   }
-  function save(colors, name, scene) {
+  function save(colors, name, scene, fromPicker=false) {
     const saved = findSaved(colors, scene);
     if (saved) return scene ? message("已保存这个版本") : showSaved(saved);
     if (!validColors(colors)) return message("色样不完整，请重新选择");
-    state.saved.unshift({scene, name: uniqueName(name || titleFor(colors[0])), colors: colors.map(c => ({...c}))});
+    state.saved.unshift({scene, ...(fromPicker?{fromPicker:true}:{}), name: uniqueName(name || titleFor(colors[0])), colors: colors.map(c => ({...c}))});
     if (folder.isConnected && mode === "editor" && !scene) state.name = state.saved[0].name.slice(0, 80);
     persist();
     if (folder.isConnected) draw();
@@ -251,10 +251,13 @@
   function provenance(color) {
     if (color.mode === "styled") {
       const photo=photos.get(color.photoKey).photo;
-      const source=styles.replay(photo,styles.read(color.plan,photo));
-      return source.name+" · "+(color.added?"创作色":color.pin?"锁定原色":"原色 "+color.referenceHex);
+      const setup=styles.read(color.plan,photo);
+      const name=Array.isArray(setup.scope) ? "框选配色" : styles.replay(photo,setup).name;
+      return name+" · "+(color.added?"创作色":color.pin?"锁定原色":"原色 "+color.referenceHex);
     }
     if (color.mode === "manual") return "自由取色";
+    if (color.mode==="sampled" && Array.isArray(styles.read(color.plan,photos.get(color.photoKey).photo)?.scope))
+      return color.pin?"框选取色 · 已锁定":"框选取色";
     if (color.mode === "sampled") return color.manual ? "原图取色 · 手动选点" : color.pin ? "原图取色 · 已锁定" : "原图取色";
     if (color.mode === "detail" || color.mode === "subject") return modes[color.mode];
     if (color.raw) return color.trio ? "原图取色 · 推荐" : "手账取色";
@@ -423,14 +426,18 @@
   });
   // Link a title to a source only when that view actually reproduces the set.
   // A hand-picked subset or a reordered mix must load its stored values.
-  function canReplay(colors) {
+  function canReplay(colors,fromPicker) {
     const {photoKey:key, mode} = colors[0];
     if (!colors.every(c=>c.photoKey===key && c.mode===mode)) return false;
     if (mode==="manual") return colors.length===1;
     let original;
     if (colors[0].plan) {
       const photo=photos.get(key).photo;
-      original=styles.replay(photo,styles.read(colors[0].plan,photo)).colors;
+      const setup=styles.read(colors[0].plan,photo);
+      // A crop is sampled on demand. Avoid decoding full photos to display
+      // a saved list. Only complete, unedited picker sets can be deep links.
+      if(Array.isArray(setup.scope))return fromPicker && colors.every(c=>c.plan===colors[0].plan);
+      original=styles.replay(photo,setup).colors;
     } else if (mode==="sampled") {
       if (colors.length>8) return false;
       const pins=colors.filter(c=>c.pin).sort((a,b)=>a.pin-b.pin);
@@ -439,9 +446,9 @@
     else original=window.MuseumInspiration.palette(key,mode).colors;
     return colors.length===original.length && colors.every((c,i)=>sameSavedColor(c,original[i]));
   }
-  function savedRow({name,colors,scene}, i) {
+  function savedRow({name,colors,scene,fromPicker}, i) {
     const title = scene ? '<button type="button" data-action="try">'+esc(name)+'</button>' :
-      canReplay(colors) ? `<a data-source href="${sourceLink(colors[0],colors.length===1,colors)}">${esc(name)}</a>` :
+      canReplay(colors,fromPicker) ? `<a data-source href="${sourceLink(colors[0],colors.length===1,colors)}">${esc(name)}</a>` :
       `<button type="button" data-action="load" aria-label="打开保存的配色 ${esc(name)}">${esc(name)}</button>`;
     return `<li class="saved-set" data-index="${i}">
       ${strip(colors)}
@@ -680,6 +687,7 @@
       if (set) {
         const previous = JSON.parse(JSON.stringify(state));
         delete set.scene;
+        delete set.fromPicker;
         set.colors = outputColors().map(c => ({...c}));
         persist();
         draw();

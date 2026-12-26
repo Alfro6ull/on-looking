@@ -14,11 +14,13 @@
 
   function html() {
     return `<section class="all-samples original-picker" aria-label="原图取色">
-      <div class="pick-range" role="group" aria-label="取色范围" hidden>
+      <div class="pick-range" role="group" aria-label="取色范围">
         <span>取色范围</span>
         <button type="button" data-scope="subject">主体</button>
-        <button type="button" data-scope="detail">局部</button>
-        <small></small>
+        <button type="button" data-scope="detail">推荐局部</button>
+        <button type="button" data-act="frameColors" aria-haspopup="dialog">
+          ${icon("M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M8 8h8v8H8z")}<span>自己框选</span>
+        </button>
       </div>
       <div class="pick-count" role="group" aria-label="取色数量">
         <span>取色数量</span>
@@ -62,9 +64,15 @@
     const detail=engine.detail(photo.key);
     const source=!enabled() && params.get("palette");
     let scope=detail && (params.get("scope")==="detail" || source==="detail") ? "detail" : "subject";
-    el(".pick-range").hidden=!detail;
+    el("[data-scope=detail]").hidden=!detail;
+    const frame=el("[data-act=frameColors]");
+    frame.dataset.id=panel.closest(".study").querySelector("[data-act=zoom]").dataset.id;
+    const wantsCrop=params.get("scope")==="custom";
+    let lastRegion;
+    const bounds=()=>scope.bounds || (scope==="detail"?detail.bounds:null);
     const argsCount=Number(params.get("n") || (source?3:0));
     let n=Number.isInteger(argsCount) && argsCount>=1 && argsCount<=8 ? argsCount : 0;
+    let limit=8;
     let pins=[], active=0, colors=[], share=[], revision=0, choices, output;
     const requested=params.get("style") || source;
     let style=styles.keys.includes(requested)?requested:"original";
@@ -154,7 +162,8 @@
       button.setAttribute("aria-label",(c.pin?"解锁":"锁定")+"原色 "+c.hex);
       button.setAttribute("aria-pressed",!!c.pin);
       el("[data-release]").hidden=!pins.length;
-      status.textContent=pins.length>1 ? "至少取 "+pins.length+" 色，解锁后可减少" : "点图取色 · 点色块锁定";
+      status.textContent=n>limit ? "选区内颜色较少，当前可取 "+limit+" 色" :
+        scope.bounds && pins.length ? "已保留 "+pins.length+" 个锁定色" : pins.length>1 ? "至少取 "+pins.length+" 色，解锁后可减少" : "点图取色 · 点色块锁定";
       const creative=output.colors.some(v=>v.added);
       el(".pick-bars").innerHTML=(creative?"":bar(changed?"原色占比":"取色区占比",colors,share,"≈ "+pct(share[i])))+
         bar("建议用量",output.colors,output.colors.map(v=>v.weight),result.weight+"%");
@@ -164,7 +173,7 @@
         b.tabIndex=here ? 0 : -1;
       });
       sync();
-      if(enabled()) locate(result.added?null:result,scope==="detail"?detail.bounds:null);
+      if(enabled()) locate(result.added?null:result,bounds());
       if(commit)persist();
     }
     function renderStyle(index,commit,refresh=false) {
@@ -206,7 +215,7 @@
     function draw(focus,commit=true) {
       ++revision;
       const result=engine.extract(photo.key,n,pins,scope);
-      colors=result.colors; share=result.share;
+      colors=result.colors; share=result.share; limit=result.limit;
       if(n && n<pins.length)n=pins.length;
       const index=focus?colors.findIndex(c=>samePoint(c,focus)):-1;
       const size=colors.length;
@@ -223,7 +232,8 @@
         if(!value)b.setAttribute("aria-label","自动决定取色数量，推荐 "+result.ideal+" 色");
       }
       for(const b of root.querySelectorAll("[data-scope]"))b.setAttribute("aria-pressed",b.dataset.scope===scope);
-      el(".pick-range small").textContent=scope==="detail" ? (pins.length?"框内取色，保留锁色":"取自图中框选区域") : "";
+      frame.setAttribute("aria-pressed",!!scope.bounds);
+      frame.querySelector("span").textContent=scope.bounds ? "调整选区" : "自己框选";
       el(".pick-heading h3").textContent="原图取色 · "+size+" 色";
       renderStyle(index<0 ? Math.min(active,size-1) : index,commit,true);
     }
@@ -239,7 +249,7 @@
       const known=colors.findIndex(c=>c.hex===p.hex && samePoint(p,c));
       if(known>=0 && colors[known].pin){select(known,commit);return true}
       if(pins.length>=colors.length && !pins.some(c=>c.hex===p.hex)){
-        locate(colors[active]);
+        locate(colors[active],bounds());
         folder.message(colors.length<8?"已全部锁定，增加色数或先解锁一色":"已锁定八色，请先解锁一色");
         return false;
       }
@@ -317,6 +327,13 @@
       const bySlot=params.has("slot") && Number.isInteger(slot) && slot>=0 && slot<8;
       const target=!bySlot && params.get("palette")==="sampled" && position(params.get("point")||"");
       const valid=()=>root.isConnected && revision===token;
+      const rect=params.get("rect")||"";
+      if(wantsCrop){
+        if(!/^\d+,\d+,\d+,\d+$/.test(rect))throw Error();
+        const region=await window.MuseumRegion.load(photo,rect.split(",").map(Number));
+        if(!valid())return;
+        scope=lastRegion=region;
+      }
       const saved=[];
       for(const p of coords){
         const hex=await readPixel(p.x,p.y);
@@ -334,15 +351,41 @@
       }
     }
     draw(null,false);
-    const ready=(params.has("pins")||params.get("palette")==="sampled"?restore():Promise.resolve()).catch(()=>{
-      if(root.isConnected)folder.message("未能恢复取色点，可在原图上重新选色");
+    if(wantsCrop){
+      panel.inert=true;
+      panel.setAttribute("aria-busy","true");
+      status.textContent="正在读取选区…";
+    }
+    const ready=(wantsCrop || params.has("pins")||params.get("palette")==="sampled"?restore():Promise.resolve()).catch(()=>{
+      if(!root.isConnected)return;
+      scope="subject";pins=[];active=0;
+      draw(null,true);
+      folder.message(wantsCrop?"无法读取选区，已恢复主体取色":"未能恢复取色点，可在原图上重新选色");
+    }).finally(()=>{
+      panel.inert=false;
+      panel.removeAttribute("aria-busy");
     });
+    const region={
+      initial:()=>bounds() || lastRegion?.bounds,
+      preview(selection) {
+        const raw=engine.extract(photo.key,n,pins,selection);
+        return {...styles.derive(raw,style,n),pins:pins.length,short:n>raw.limit};
+      },
+      apply(selection) {
+        if(!root.isConnected || selection.key!==photo.key)return;
+        scope=lastRegion=selection;
+        active=0;
+        draw(null);
+        frame.focus({preventScroll:true});
+        panel.closest(".study").querySelector('[role="tablist"]')?.scrollIntoView({block:"nearest"});
+      }
+    };
     function snapshot(){
       const args=new URLSearchParams();
       write(args);
       return args;
     }
-    return {sync,pick,write,snapshot,ready,show:()=>select(active),current:()=>colors[active],count:()=>n,
+    return {sync,pick,write,snapshot,ready,region,bounds:()=>scope.bounds,show:()=>select(active),current:()=>colors[active],count:()=>n,
       style:()=>output,trial:()=>({active,share:output.share,recommended:true}),
       close:()=>observer.disconnect()};
   }
