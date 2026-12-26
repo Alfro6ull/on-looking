@@ -48,7 +48,7 @@ def exercise(browser, base, width, out):
         href = frame.locator(".frame-link").get_attribute("href")
         assert frame.locator(".plaque").get_attribute("href") == href
         colors_href = frame.locator(".palette-preview").get_attribute("href")
-        assert "&tab=colors&palette=native" in colors_href and colors_href.replace("&tab=colors&palette=native", "") == href
+        assert "&tab=colors" in colors_href and colors_href.replace("&tab=colors", "") == href
         act("[data-layout=grid]")
         assert p.locator(".previewStrip").count() == 898
         assert js("MuseumCollection.records.length") == 900
@@ -130,17 +130,20 @@ def exercise(browser, base, width, out):
         act("[data-colors=schemes]")
         assert p.locator(".scheme-options [data-mode]:visible").count() == js("MuseumInspiration.options(MuseumPalette.study().key).length")
         assert p.locator(".scheme-options [data-mode=subject]").count() == 1
+        assert p.locator("[data-colors=raw]").bounding_box()["x"] < p.locator("[data-colors=schemes]").bounding_box()["x"]
+        assert p.locator(".scheme-group").all_text_contents()[0].strip().startswith("原图三色")
+        act("[data-mode=vintage]")
+        reference = js("MuseumPalette.study().colors[0]")
+        act('.palette-row [data-point="0"]')
+        for field in ["hex","referenceHex"]:
+            assert reference[field] in p.inner_text(".palette-origin")
+        assert p.locator(".reference-chip").count() == 2
         act("[data-mode=mist]")
         act('.palette-row [data-point="2"]')
         assert "加色" in p.inner_text(".palette-origin") and p.locator(".sample-overlay").is_hidden()
-        assert p.locator(".palette-actions [data-loom-here]").is_visible()
-        act("[data-loom-here]")
-        p.wait_for_selector(".loom[open] .loom-canvas canvas[data-ready]")
-        snap("workshop")
-        assert "神奈川" in p.locator(".loom-sources").inner_text()
-        p.keyboard.press("Escape")
-        p.wait_for_selector(".loom-work", state="hidden")
-        assert not js("history.state?.editor")
+        assert not p.locator("[data-loom-here], [data-to-loom]").count()
+        act("[data-colors=raw]")
+        assert js("MuseumPalette.study().colors.map(c=>c.hex)")==five
         view("#study?id=si11039524", ".object-info")
         act("#itemTab-colors")
         p.wait_for_function("readingKey==='si11039524'")
@@ -359,8 +362,11 @@ def exercise(browser, base, width, out):
         assert p.inner_text("#total") == "158 件"
         act("[data-layout=cabinet]")
         assert p.inner_text("#total") == "158 件"
+        preview = p.locator(".exhibits .main .palette-preview .palette-strip span").evaluate_all("els=>els.map(el=>el.style.background)")
         act(".exhibits .main .palette-preview")
         p.wait_for_selector("#itemPanel-colors")
+        assert p.locator(".pick-strip").is_visible()
+        assert preview == p.locator(".pick-strip button").evaluate_all("els=>els.map(el=>el.style.background)")
         assert js("matches().includes(readingKey)")
         act(".return-links .return")
         act("[data-layout=journal]")

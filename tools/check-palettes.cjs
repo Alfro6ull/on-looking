@@ -39,6 +39,9 @@ for (const photo of photos) {
 }
 console.log("Verified", photos.length, "photos,", photos.length * modes.length, "palettes");
 
+require("../looking/color-studies.js");
+require("../looking/picker-samples.js");
+require("../picker.js");
 require("../inspiration.js");
 const lib = window.MuseumInspiration;
 const all = [];
@@ -62,9 +65,11 @@ for (const photo of photos) {
         assert.equal(c.x,undefined);
         assert.equal(c.y,undefined);
       } else {
-        const point = samples[c.photoKey].points.find(([,x,y])=>x===c.x && y===c.y);
-        assert.ok(point,"Missing reference "+p.id);
-        if (p.original) assert.equal(c.hex,point[0]);
+        if (p.source!=="算法配色") {
+          const point = samples[c.photoKey].points.find(([,x,y])=>x===c.x && y===c.y);
+          assert.ok(point,"Missing journal reference "+p.id);
+          assert.equal(c.referenceHex || c.hex,point[0]);
+        }
       }
     }
     for (const [k,allowed] of Object.entries(lib.groups)) {
@@ -102,19 +107,45 @@ console.log("Verified",all.length,"schemes, unique treatments, references, palet
 // Validate provenance for every subject, including paintings and natural specimens.
 require("../looking/collection-swatches.js");
 const sourceTotals = {};
-let picked = 0;
+let picked = 0, restrained = 0;
+function lab(hex) {
+  const [l,c,h] = window.MuseumColors.oklch(hex);
+  return [l,c*Math.cos(h),c*Math.sin(h)];
+}
 for (const [key, samples] of Object.entries(window.FIELD_SWATCHES)) {
   if (samples.picked) picked++;
+  const raw = window.MuseumPicker.extract(key,3).colors;
   for (const mode of Object.keys(lib.modes)) {
     const p = lib.palette(key,mode);
     sourceTotals[p.source] = (sourceTotals[p.source] || 0) + 1;
     assert.equal(p.original, p.source === "原图取色");
     if (p.original) {
       assert.deepEqual(p.colors.map(c => c.hex).sort(), samples.points.slice(0,3).map(([hex])=>hex).sort());
+    } else if (p.source==="算法配色") {
+      assert.equal(p.colors.reduce((s,c)=>s+c.weight,0),100);
+      assert.equal(p.colors.filter(c=>c.added).length,highlight.includes(mode) ? 1 : 0);
+      for (const [i,c] of p.colors.entries()) {
+        if (c.added) {
+          assert.ok(c.x===undefined && c.y===undefined && !c.referenceHex);
+        } else {
+          assert.ok(raw.some(r=>r.x===c.x && r.y===c.y && r.hex===c.referenceHex),"Lost source "+p.id);
+        }
+        const [l,a,b] = lab(c.hex);
+        for (const other of p.colors.slice(0,i)) {
+          const [x,y,z] = lab(other.hex);
+          assert.ok(Math.hypot(l-x,a-y,b-z)>=.05,"Similar pairs "+p.id);
+        }
+        if (window.COLOR_STUDIES[key].tonal) {
+          assert.ok(Math.hypot(a,b)<.046,"Saturated accent on tonal image "+p.id);
+        }
+      }
+      if (window.COLOR_STUDIES[key].tonal) restrained++;
     }
   }
 }
 assert.equal(picked,23);
+assert.equal(restrained,450);
+console.log("Verified",restrained,"low-chroma alternatives on tonal photographs");
 assert.deepEqual(sourceTotals, {"原图取色":2955, "算法配色":4910, "手调配色":15});
 const blue = lib.palette("a9bb2a9e164aaf512b7f","mist");
 assert.equal(blue.source,"手调配色");

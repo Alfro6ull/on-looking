@@ -14,6 +14,7 @@
   function html() {
     return `<section class="all-samples original-picker" aria-label="原图取色">
       <div class="pick-count" role="group" aria-label="取色数量">
+        <span>取色数量</span>
         <button type="button" data-count="0" aria-label="自动决定取色数量">自动</button>
         ${Array.from({length:8},(_,i)=>`<button type="button" data-count="${i+1}" aria-label="取 ${i+1} 色">${i+1}</button>`).join("")}
       </div>
@@ -133,7 +134,8 @@
         if(!value)b.setAttribute("aria-label","自动决定取色数量，推荐 "+result.ideal+" 色");
       }
       panel.closest(".study").querySelector("[data-colors=raw] span").textContent=size+" 色";
-      strip.innerHTML=colors.map((c,i)=>`<button type="button" data-sample="${i}" aria-label="${c.hex}${c.pin?" 已锁定":""}，查看取色位置和比例" style="background:${c.hex};color:${window.MuseumColors.ink(c.hex)}">${c.pin?locked:""}</button>`).join("");
+      strip.innerHTML=colors.map((c,i)=>`<button type="button" data-sample="${i}" aria-label="${c.hex}${c.pin?" 已锁定":""}，查看取色位置和比例" style="background:${c.hex};color:${window.MuseumColors.ink(c.hex)}">
+        ${c.pin?locked:""}<code aria-hidden="true">${c.hex}</code></button>`).join("");
       el(".pick-table").innerHTML=`<table><thead><tr><th>原图色值</th><th>占比估算</th><th>建议用量</th></tr></thead>
         <tbody>${colors.map((c,i)=>`<tr><td><button type="button" data-show="${i}"><i style="background:${c.hex}"></i><code>${c.hex}</code></button></td><td>${pct(share[i])}</td><td>${c.weight}%</td></tr>`).join("")}</tbody></table>`;
       select(index<0 ? Math.min(active,size-1) : index,commit);

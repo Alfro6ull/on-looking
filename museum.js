@@ -164,8 +164,8 @@
         ${record.name && latin(record) ? `<i>${escape(latin(record))}</i>` : ""}</span>
         ${rightArrow.replace("<svg ", '<svg class="plaque-arrow" ')}
       </a>
-      ${photo.hasImage ? `<a class="palette-preview" href="${escape(fragment("study", id, photoIndex, {tab:"colors",scheme:"native"}))}" aria-label="看${label}的灵感配色">
-        ${window.MuseumPalette.preview(photo)}<span>灵感配色 ${rightArrow}</span>
+      ${photo.hasImage ? `<a class="palette-preview" href="${escape(fragment("study", id, photoIndex, {tab:"colors"}))}" aria-label="看${label}的原图取色">
+        ${window.MuseumPalette.preview(photo)}<span>原图取色 ${rightArrow}</span>
       </a>` : ""}
       ${collectionTools(record)}
       ${wallPhotoCredit(photo, record)}
@@ -371,9 +371,9 @@
       ${available ? `<section role="tabpanel" id="itemPanel-colors" aria-labelledby="itemTab-colors">
         <div class="color-views" role="group" aria-label="配色方式">
           <button type="button" data-colors="raw">原图取色 <span></span></button>
-          <button type="button" data-colors="schemes">三色搭配 <span>${window.MuseumInspiration.options(photo.key).length} 套</span></button>
+          <button type="button" data-colors="schemes">更多配色 <span>${window.MuseumInspiration.options(photo.key).length} 套</span></button>
         </div>
-        <p class="scheme-note">三色方案单独生成，切换时保留原图取色。</p>
+        <p class="scheme-note">点色卡切换方案，原图取色会保留。</p>
         ${window.MuseumPalette.panel(photo)}
         ${palette.length ? `<details class="curated-swatches"><summary>馆内色签 · 人工选区</summary><div class="swatches">${palette.map((color, index) =>
           chip(color.hex, [color.label, color.view, color.location].filter(Boolean).join(" · "), index)).join("")}</div></details>` : ""}

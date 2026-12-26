@@ -65,6 +65,22 @@ def exercise(browser, base, mobile, out):
     canvas = work+" .loom-canvas canvas"
     wave = base+"#study?id=wave&tab=colors&colors=raw&n=8"
 
+    # The workshop is paused. Exercise the existing API without putting
+    # workshop actions back into the picker or the print dialog.
+    def open_study():
+        p.wait_for_selector(".study .original-picker")
+        p.evaluate("() => { MuseumLoom.open(MuseumPalette.study()) }")
+
+    def open_trial():
+        tap(trial+" [data-share-print]")
+        p.wait_for_function("!!window.shared")
+        p.evaluate("""() => {
+          const {key,colors} = MuseumPalette.study();
+          const sw = new URLSearchParams(window.shared.split('?')[1]).get('sw');
+          const trial = JSON.parse(atob(sw));
+          MuseumLoom.open({key,colors:colors.map((c,i)=>({...c,weight:trial[i][3]}))});
+        }""")
+
     def ratios():
         return [float(s[:-1]) for s in p.locator(inks).all_text_contents()]
 
@@ -96,7 +112,7 @@ def exercise(browser, base, mobile, out):
         tap(".study [data-try]")
         tap(trial+" [data-ink='7']")
         p.locator("#ink-amount").fill("39")
-        tap("[data-to-loom]")
+        open_trial()
         ready()
         assert p.is_disabled(work+" [data-do=undo]") and ratios()[-1] == 39
         assert p.locator(inks).evaluate_all("list=>list.map(b=>b.title)") == [c["hex"] for c in original]
@@ -112,7 +128,7 @@ def exercise(browser, base, mobile, out):
         p.go_back()
         p.wait_for_selector(work, state="hidden")
         assert p.is_visible(trial) and p.locator("#ink-amount").input_value() == "39"
-        tap("[data-to-loom]")
+        open_trial()
         ready()
         assert ratios()[-1] == 17 and p.is_visible(work+" [data-style=fan][aria-pressed=true]")
         p.go_back()
@@ -120,7 +136,7 @@ def exercise(browser, base, mobile, out):
         p.go_back()
         p.wait_for_selector(trial, state="hidden")
         assert p.evaluate("MuseumPalette.study().colors") == original
-        tap(".study [data-loom-here]")
+        open_study()
         ready()
         assert ratios() == [c["weight"] for c in original] and p.is_disabled(work+" [data-do=undo]")
         count(1)
@@ -207,10 +223,10 @@ def exercise(browser, base, mobile, out):
         tap(work+" [data-do=close]")
         p.wait_for_function("!history.state?.editor")
         p.goto(base+"#study?id=papilio-machaon-mhnt-cut-2013-3-11&tab=colors&colors=raw&n=8")
-        tap(".study [data-loom-here]")
+        open_study()
         tap(panel+" .loom-actions [data-do=close]")
         assert not p.is_visible(work)
-        tap(".study [data-loom-here]")
+        open_study()
         tap(panel+" .loom-actions [data-do=accept]")
         ready()
         assert p.is_disabled(work+" [data-do=undo]")

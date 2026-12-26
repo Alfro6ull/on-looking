@@ -3,13 +3,14 @@
 (() => {
   "use strict";
   const {oklch} = window.MuseumColors;
+  const lightnessScale = .84, chromaScale = 1.45;
   const cache = new Map();
-  const previews = new Map();
+  const summaries = new Map();
   const delta = (p,q) => Math.hypot(p.l-q.l, p.a-q.a, p.b-q.b);
   function sample(c, tonal) {
     const [L,C,h] = oklch(c.hex);
-    return {...c, l:L*.84, a:1.45*C*Math.cos(h), b:1.45*C*Math.sin(h),
-      vivid:tonal ? 0 : Math.min(1,1.45*C/.20)};
+    return {...c, l:L*lightnessScale, a:chromaScale*C*Math.cos(h), b:chromaScale*C*Math.sin(h),
+      vivid:tonal ? 0 : Math.min(1,chromaScale*C/.20)};
   }
   function analyze(key) {
     if (cache.has(key)) return cache.get(key);
@@ -30,7 +31,8 @@
     const pool = bins.filter(p=>p.count>=cutoff);
     let mass = 0;
     for (const c of pool) {
-      c.weight = (c.count/total)**.72 * (1+.95*c.edge+1.9*c.vivid);
+      c.fraction = c.count/total;
+      c.weight = c.fraction**.72 * (1+.95*c.edge+1.9*c.vivid);
       mass += c.weight;
     }
     const distances = pool.map(p=>pool.map(q=>delta(p,q)));
@@ -43,8 +45,34 @@
     return plate;
   }
 
-  // Each pass adds one representative to the current set. The prefix is
-  // independent of the requested length. Never synthesize missing colours.
+  // Compare against each existing hue from neutral to its full chroma.
+  // A pale grey should not hide a small, vivid marking of the same hue.
+  function hueGain(c, chosen) {
+    const length = Math.hypot(c.a,c.b);
+    if (length<.052) return 0;
+    let nearest = length;
+    for (const q of chosen) {
+      const norm = q.a*q.a + q.b*q.b;
+      if (!norm) continue;
+      const scale = Math.max(0, Math.min(1,(c.a*q.a + c.b*q.b)/norm));
+      nearest = Math.min(nearest,Math.hypot(c.a-q.a*scale,c.b-q.b*scale));
+    }
+    const support = Math.min(1,c.fraction/.006);
+    const emphasis = chosen.length===1 ? .35 : Math.min(1,2.8/chosen.length);
+    return .014 * emphasis * support * Math.min(1,(length-.052)/.13) * Math.min(1,nearest/.135);
+  }
+
+  // Use unscaled OKLab distance for near duplicates. A soft penalty still
+  // lets a limited-palette work supply eight real colours on request.
+  function separation(c, chosen) {
+    let min = 1;
+    for (const q of chosen) {
+      const dl = (c.l-q.l)/lightnessScale, da = (c.a-q.a)/chromaScale, db = (c.b-q.b)/chromaScale;
+      min = Math.min(min, dl*dl + da*da + db*db);
+    }
+    return Math.min(1,min/(.071**2))**1.3 * Math.min(1,min/(.055**2));
+  }
+  // Rank once so changing the requested length keeps the previous swatches.
   function rank({pool, distances, mass, tonal}, anchors) {
     const chosen = anchors.map(c=>sample(c,tonal));
     let ideal = 0;
@@ -56,9 +84,11 @@
       pool.forEach((c,i)=>{
         if (chosen.some(v=>v.hex===c.hex)) return;
         const gain = pool.reduce((v,p,j)=>v+p.weight*Math.max(0,gap[j]-distances[i][j]),0)/mass;
-        const accent = (chosen.length ? .052 : .015)*Math.max(0,c.vivid-vivid)*(.58+.42*c.edge);
+        const accent = (chosen.length ? .049 : .015)*Math.max(0,c.vivid-vivid)*(.58+.42*c.edge);
         const extra = .039*Math.min(.18,Math.max(0,c.l-light))+accent+.005*c.edge+.002*c.vivid;
-        const value = (gain+extra*Math.min(1,gap[i]/.16))*Math.min(1,gap[i]/.066);
+        const novel = chosen.length && !tonal ? hueGain(c,chosen) : 0;
+        const reach = chosen.length===1 ? Math.min(.009,Math.abs(c.l-chosen[0].l)*.023) : 0;
+        const value = (gain + (extra+novel+reach)*Math.min(1,gap[i]/.16)) * separation(c,chosen);
         if (value>score) { score=value; best=c; }
       });
       if (!ideal && chosen.length>=2 && score<.013) ideal=chosen.length;
@@ -66,7 +96,6 @@
     }
     return {chosen, ideal:ideal||8};
   }
-
   // The two distributions deliberately have different semantics. Only the
   // creative recommendation travels to the mix, studio and saved collection.
   function ratios(plate, points) {
@@ -114,12 +143,16 @@
     if (pins.length) params.set("pins",pins.map(c=>(c.manual?"m":c.anchor?"a":"p")+c.x+","+c.y).join("."));
     else params.delete("pins");
   }
-  function preview(key) {
-    if (!previews.has(key)) {
+  // Reuse the work done for the grid when opening the colour finder. Store
+  // only the strip and three source pixels, not the full histogram per image.
+  function summary(key) {
+    if (!summaries.has(key)) {
       const {chosen,ideal}=analyze(key).base;
-      previews.set(key,chosen.slice(0,ideal).map(c=>c.hex));
+      summaries.set(key,{strip:chosen.slice(0,ideal).map(c=>c.hex),trio:extract(key,3).colors});
     }
-    return previews.get(key);
+    return summaries.get(key);
   }
-  window.MuseumPicker = Object.freeze({extract,encode,preview});
+  const preview = key => summary(key).strip;
+  const trio = key => summary(key).trio;
+  window.MuseumPicker = Object.freeze({extract,encode,preview,trio});
 })();

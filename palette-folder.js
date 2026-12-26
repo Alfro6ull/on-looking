@@ -187,7 +187,9 @@
   }
   function titleFor(color) {
     const {name, view} = photos.get(color.photoKey);
-    const title = color.raw ? "原图取色" : modes[color.mode];
+    const lib = window.MuseumInspiration;
+    const title = color.raw ? "原图取色" : lib.art.includes(color.mode) ?
+      lib.label(lib.palette(color.photoKey,color.mode)) : modes[color.mode];
     return [name, view, title].filter(Boolean).join(" · ");
   }
   function uniqueName(name) {
@@ -221,7 +223,7 @@
     if (color.mode === "detail" || color.mode === "subject") return modes[color.mode];
     const scheme = window.MuseumInspiration.palette(color.photoKey, color.mode);
     if (scheme.original) return window.FIELD_SWATCHES[color.photoKey].picked ? "预设取色" : "原图取色";
-    return scheme.source + " · " + modes[color.mode];
+    return scheme.source + " · " + window.MuseumInspiration.label(scheme);
   }
   let editing = false, naming = false, firstThree = false;
   const outputColors = (colors=state.mix) => firstThree ? colors.slice(0,3) : colors;

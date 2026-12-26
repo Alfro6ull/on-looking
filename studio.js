@@ -38,7 +38,6 @@
         <div class="studio-actions">
           <button data-save-print class="folio-primary">保存这版配色</button>
           <button data-share-print>复制分享链接</button>
-          <button data-to-loom aria-haspopup="dialog">制纹样</button>
         </div>
         <div class="studio-status" role="status"></div>
       </section>
@@ -64,7 +63,7 @@
     const colors=state.colors=state.drafts.get(index);
     const n=colors.length;
     const p=folder.info(colors[0].photoKey);
-    const names=state.choices.map((opt,i)=>`<option value="${i}" ${i===index?"selected":""}>${esc(opt.title)} · ${lib.names[opt.mode] || opt.source || ""}</option>`);
+    const names=state.choices.map((opt,i)=>`<option value="${i}" ${i===index?"selected":""}>${esc(opt.title)} · ${lib.label(opt) || opt.source || ""}</option>`);
     q(".studio-selector").innerHTML=state.choices.length===1 ?
       `<h3>${esc(item.title)}</h3>` :
       `<p>${esc(p.name)}　${esc(p.view)}</p>
@@ -240,8 +239,7 @@
         b.textContent="已保存到我的";
         b.disabled=true;
       }
-    } else if (b.hasAttribute("data-to-loom")) window.MuseumLoom.open({key:state.colors[0].photoKey,colors:state.colors});
-    else if (b.hasAttribute("data-share-print")) share();
+    } else if (b.hasAttribute("data-share-print")) share();
   });
   modal.addEventListener("close",()=>{
     if (modal.open) return;

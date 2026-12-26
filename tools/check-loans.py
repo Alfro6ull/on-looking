@@ -184,26 +184,27 @@ def exercise(browser, args):
         click(".mix-editor [data-clear]")
         click("[data-starter]")
         click(".work-actions [data-action=try]")
-        click("[data-to-loom]")
-        assert p.locator(".loom-inks button").evaluate_all(
-            "es=>es.map(e=>e.title)"
-        ) == ["#213E5D", "#3E7599"]
-        click(".loom-work [data-do=save]")
-        p.locator(".loom-panel [name=title]").fill("浪")
-        click(".loom-panel button[value=new]")
-        click(".loom-work [data-do=close]")
-        click(".print-studio [data-dismiss]")
-        click(".site-tools [data-id=favorites]")
+        assert [c["hex"] for c in selected()] == ["#213E5D", "#3E7599"]
+        assert p.locator(".studio-swatches button").count() == 2
+        click(".studio-swatches [data-ink='0']")
+        p.locator("#ink-amount").fill("61")
+        click("[data-save-print]")
+        p.wait_for_selector(".print-studio", state="hidden")
+        assert p.locator(".pct").all_text_contents() == ["61%", "39%"]
+        click("[data-name]")
+        p.locator(".mix-save input").fill("海浪双色")
+        click(".save-combination")
+        click("[data-name]")
         p.reload()
-        p.wait_for_selector("#savedPatterns button")
-        assert "浪" in p.inner_text("#savedPatterns")
-        click("#savedPatterns button")
-        assert p.locator(".loom-work").is_visible()
-        click(".loom-work [data-do=close]")
+        p.wait_for_selector(".saved-set")
+        assert "海浪双色" in p.inner_text(".saved-set")
+        click(".saved-set [data-action=try]")
+        assert p.locator(".studio-swatches button").all_text_contents() == ["61%", "39%"]
+        click(".print-studio [data-dismiss]")
         capture("recover")
         assert not problems, problems
         print(
-            "PASS find, detail, handoff, two-colour pattern, saved work",
+            "PASS find, detail, handoff, two-colour ratios, saved palette",
             args.width,
             args.engine,
             flush=True,

@@ -10,6 +10,7 @@
   const real = ["native", "wing", "spot"];
   const art = ["mist", "neon", "atelier", "muted", "vintage"];
   const names = {...modes, native:"手账三色", subject:"主体取色", detail:"局部取色"};
+  const label = p => p.tonal && p.mode==="atelier" ? "明暗对比" : names[p.mode];
   function options(key) {
     const info = window.COLOR_STUDIES?.[key];
     return ["native", ...(info?.subject ? ["subject"] : []), ...(info?.detail ? ["detail"] : []), "muted","vintage","mist","neon","atelier"];
@@ -65,6 +66,25 @@
     return Math.max(0, [30,62,101,161,210,262,318,348].findIndex(end => angle < end));
   }
   const cache = new Map();
+  // Constrain the palette to the source's colourfulness. In a monochrome
+  // photograph, separate the three roles by value and retain the paper tint.
+  function restrain(colors, lab, mode, tonal) {
+    const peak = Math.max(...lab.map(p=>p[1]));
+    const limit = tonal ? Math.min(.043,peak*1.1) : peak*(1.15+Math.min(1,peak*6.5));
+    if (!tonal && limit>=.25) return colors;
+    const tint = lab.find(p=>p[1]===peak)[2];
+    return colors.map((c,i)=>{
+      let [l,ch,h] = oklch(c.hex);
+      if (tonal) {
+        if (mode==="neon" && i===2) l=.51;
+        if (mode==="atelier" && i===2) l=oklch(colors[0].hex)[0]>.5 ? .97 : .13;
+        const base = c.referenceHex && oklch(c.referenceHex);
+        h = base && base[1]>.007 ? base[2] : tint;
+        ch = Math.min(ch,base ? base[1]*1.1 : peak*.55);
+      }
+      return {...c,hex:srgb(l,Math.min(ch,limit),h)};
+    });
+  }
   function palette(key, mode = "native") {
     const id = key + "/" + mode;
     if (cache.has(id)) return cache.get(id);
@@ -76,9 +96,14 @@
       cache.set(id,p);
       return p;
     }
-    const raw = scheme(key, "native");
-    const lab = raw.map(c => oklch(c.hex));
     const selected = studies[key]?.[mode];
+    const original = real.includes(mode);
+    const derived = !original && !selected;
+    // Style previews and search use the same unpinned three pixels. Journal
+    // swatches and editorial colour studies keep their own source coordinates.
+    const raw = derived && window.MuseumPicker ? window.MuseumPicker.trio(key) : scheme(key,"native");
+    const lab = raw.map(c => oklch(c.hex));
+    const tonal = derived && (!!window.COLOR_STUDIES?.[key]?.tonal || lab.every(p=>p[1]<.035));
     let colors, title;
     if (real.includes(mode)) {
       // Let the tiny accent lead, then use the darker or lighter remaining sample as ink.
@@ -87,7 +112,7 @@
       const ratio = mode === "wing" ? [57,33,10] : [49,35,16];
       colors = order.map((i, j) => ({...raw[i], mode, weight: mode === "native" ? raw[i].weight : ratio[j]}));
     } else if (mode === "vintage" || mode === "muted") {
-      colors = scheme(key, mode);
+      colors = scheme(key, mode, raw).sort((a,b)=>b.weight-a.weight);
     } else {
       // Score a small vivid marking against the broad ground. Use a contrasting
       // swatch as ink, and a freely introduced third hue. No randomized seeds.
@@ -103,7 +128,8 @@
       const secondary = lab[vivid.find(i => i !== primary)];
       const turn = secondary[2] - hue;
       const offset = Math.atan2(Math.sin(turn),Math.cos(turn)) * Math.min(1,secondary[1] / .09);
-      const accent = hue + (112 + lab[pale][0] * 68) * degree + offset * .55;
+      // Keep the contrast visible when the two original hues are almost opposite.
+      const accent = hue + Math.max(108*degree,(112 + lab[pale][0] * 68) * degree + offset * .55);
       const inkHue = hue + .38 + offset * .38;
       let refs, hexes, weights;
       if (mode === "mist") {
@@ -128,13 +154,13 @@
       if (selected) [,hexes,weights,refs] = selected;
       colors = hexes.map((hex,i) => {
         const base = raw[refs[i]];
-        const origin = base ? {x:base.x,y:base.y} : {added:true};
+        const origin = base ? {x:base.x,y:base.y,referenceHex:base.hex} : {added:true};
         return {hex,weight:weights[i],mode,photoKey:key,...origin};
       });
     }
-    const original = real.includes(mode);
+    if (derived) colors = restrain(colors,lab,mode,tonal);
     const source = original ? "原图取色" : selected?.[1] ? "手调配色" : "算法配色";
-    const result = {id,key,mode,colors,title:selected?.[0] || title || colorPair(colors),original,source};
+    const result = {id,key,mode,colors,title:selected?.[0] || (!tonal && title) || colorPair(colors),original,source,tonal};
     cache.set(id, result);
     return result;
   }
@@ -225,5 +251,5 @@
     return Object.keys(filters).filter(group => filters[group].size &&
       !tags[group].some(tag => filters[group].has(tag)));
   }
-  window.MuseumInspiration = Object.freeze({names,options,modes,real,art,palette,describe,groups,missing,distance,hueName});
+  window.MuseumInspiration = Object.freeze({names,label,options,modes,real,art,palette,describe,groups,missing,distance,hueName});
 })();

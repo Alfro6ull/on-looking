@@ -3,13 +3,13 @@
   const folder = window.MuseumPaletteFolder;
   const lib = window.MuseumInspiration;
   const roles = ["主色", "辅色", "点缀"];
-  const labels = lib.names;
   const schemeButtons = (key,options) => options.map(style => {
     const option = lib.palette(key, style);
+    const label = lib.label(option);
     const title = option.source + " · " + option.title;
     return `<button type="button" data-mode="${style}" title="${folder.esc(title)}"
-      aria-label="切换到${labels[style]}，${folder.esc(title)}">
-      ${folder.strip(option.colors)}<span>${labels[style]}</span>
+      aria-label="切换到${label}，${folder.esc(title)}">
+      ${folder.strip(option.colors)}<span>${label}</span>
     </button>`;
   }).join("");
   function schemeOptions(key, journal){
@@ -17,8 +17,8 @@
     if(journal)return schemeButtons(key,modes);
     const group=(name,list)=>`<div role="group" aria-label="${name}" class="scheme-group">
       <div>${name}</div>${schemeButtons(key,list)}</div>`;
-    return group("取自原图",modes.filter(m=>!lib.art.includes(m)))+
-      group("风格变化",modes.filter(m=>lib.art.includes(m)));
+    return group("原图三色",modes.filter(m=>!lib.art.includes(m)))+
+      group("衍生三色",modes.filter(m=>lib.art.includes(m)));
   }
   const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const bookmark = icon("M5 3h14v18l-7-5-7 5Z");
@@ -30,7 +30,7 @@
 
   function preview(photo) {
     if (!window.FIELD_SWATCHES[photo.key]) return "";
-    return folder.strip(window.MuseumColors.scheme(photo.key, "native"));
+    return folder.strip(window.MuseumPicker.preview(photo.key).map(hex=>({hex,weight:1})));
   }
   function panel(photo, studyHref = "") {
     const data = window.FIELD_SWATCHES[photo?.key];
@@ -59,12 +59,10 @@
         <button type="button" class="palette-save"></button>
         <button type="button" class="palette-copy">复制色值</button>
         <button type="button" data-try aria-haspopup="dialog">试色</button>
-        ${studyHref ? "" : '<button type="button" data-loom-here aria-haspopup="dialog">制纹样</button>'}
         <button type="button" data-tools aria-expanded="false" aria-controls="schemeTools">更多 ${icon("m6 9 6 6 6-6")}</button>
       </div>
       <div id="schemeTools" class="try-bar" hidden>
         <button type="button" data-copy-usage>复制含比例</button>
-        ${studyHref ? '<button type="button" data-loom-here aria-haspopup="dialog">制纹样</button>' : ""}
         <button type="button" data-akin>找相似配色</button>
         <button type="button" data-share>复制分享链接</button>
       </div>
@@ -122,7 +120,7 @@
       b.setAttribute("aria-pressed", b.dataset.mode === mode);
     }
     const description = {
-      native: "取自手账原图色卡的前三色",
+      native: "取自手账色卡的前三色",
       subject: window.COLOR_STUDIES[photo.key]?.tonal ? "按明暗层次取色" : "综合画面面积和色彩对比取色",
       detail: "取自图中一处色彩有变化的局部",
       muted: "降低原色的鲜艳度，保留明暗层次",
@@ -131,8 +129,12 @@
       neon: "压暗底色，提亮点缀色",
       atelier: "强化色相对比，加入新色"
     };
+    const tonalDescription = {
+      muted:"柔化明暗，保留原图灰调", vintage:"压深暗部，保留原图色调",
+      mist:"提亮底色，用深色勾勒细节", neon:"大面积暗色，留一处亮光", atelier:"拉开亮部和暗部的距离"
+    };
     current.caption = entry.original ? description[mode] : entry.source + " · " +
-      (entry.source==="手调配色" ? entry.title : description[mode]);
+      (entry.source==="手调配色" ? entry.title : entry.tonal ? tonalDescription[mode] : description[mode]);
     panel.querySelector(".palette-origin").textContent = current.caption;
     panel.querySelector(".palette-scheme").innerHTML = `<div class="palette-strip">${colors.map(({hex, weight}, i) =>
       `<button type="button" data-point="${i}" style="background:${hex};flex:${weight}" aria-label="查看${roles[i]}来源"></button>`).join("")}</div>
@@ -217,10 +219,10 @@
     overlay.setAttribute("aria-hidden", "true");
     holder.append(overlay);
     const [l, t, r, b] = (holder.classList.contains("journal-mount") && data.crop) || [0, 0, 1, 1];
-    function dot({x, y, hex}) {
+    function dot({x, y, hex, referenceHex}) {
       const left = ((x + .5) / photo.displayWidth - l) / (r - l);
       const top = ((y + .5) / photo.displayHeight - t) / (b - t);
-      return `<i style="left:${100 * left}%;top:${100 * top}%;--point:${hex}"></i>`;
+      return `<i style="left:${100 * left}%;top:${100 * top}%;--point:${referenceHex || hex}"></i>`;
     }
     // The image is letterboxed, and the journal can use a cropped plate.
     function fit() {
@@ -240,7 +242,7 @@
       });
       const origin = panel.querySelector(".palette-origin");
       const selected = explicit ? samples[index] : current.colors[index];
-      const point = selected && samples.find(p => p.x === selected.x && p.y === selected.y) || (selected && !selected.added ? selected : null);
+      const point = selected?.added ? null : selected;
       origin.classList.toggle("with-locator", !!selected);
       if (!point) {
         if (selected?.added) origin.innerHTML = `<span>${lib.palette(photo.key, mode).source} · 加色 ${selected.hex}<small>为这套配色新增，照片中没有取样点。</small></span><button type="button" data-reset-point aria-label="收起来源">×</button>`;
@@ -254,13 +256,15 @@
       const kind = explicit || entry.original ? "原图色值" : entry.source === "手调配色" ? "手调参考色" : "算法参考色";
       origin.innerHTML = `<span class="photo-locator" style="width:${photo.displayWidth * scale}px;height:${photo.displayHeight * scale}px">
         <img alt="" src="${photo.src}"><i style="left:${left * 100}%;top:${top * 100}%"></i></span>
-        <span>${kind} ${point.hex}<small>取样点 (${point.x}, ${point.y})</small></span>
+        <span>${kind} ${point.referenceHex || point.hex}<small>${point.referenceHex ?
+          `<i class="reference-chip" style="background:${point.referenceHex}"></i> → <i class="reference-chip" style="background:${point.hex}"></i> ${point.hex}` :
+          `取样点 (${point.x}, ${point.y})`}</small></span>
         <button type="button" data-reset-point aria-label="关闭取样定位">×</button>`;
     }
     function mark(index = -1, explicit = false) {
       const point = (explicit ? samples : current.colors)[index];
       overlay.innerHTML = point ? point.added ? "" : dot(point) :
-        current.colors.filter(c=>!c.added).map(c => dot(samples.find(p=>p.x===c.x && p.y===c.y)||c)).join("");
+        current.colors.filter(c=>!c.added).map(dot).join("");
       overlay.classList.toggle("isolated", !!point);
       overlay.hidden = !!point?.added || (!point && route.mode === "study" && !(["subject","detail"].includes(mode) && panel.closest(".study")?.dataset.colorView === "schemes"));
       reset(index,explicit);
@@ -348,7 +352,6 @@
         syncLink(mode, samples[sample]);
         folder.copy(samples[sample].hex);
       } else if (extra !== undefined) folder.toggle(current.samples[extra]);
-      else if (button.hasAttribute("data-loom-here")) window.MuseumLoom.open({key:photo.key,colors});
       else if (button.hasAttribute("data-try")) {
         if(raw)window.MuseumStudio.custom({colors,name,...current.picker.trial()});
         else window.MuseumStudio.open(photo.key,mode);

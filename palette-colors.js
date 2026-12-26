@@ -40,8 +40,10 @@
     return "#" + channels(C).map(x => Math.round(255 * gamma(x)).toString(16).padStart(2, "0")).join("").toUpperCase();
   }
 
-  function scheme(photoKey, mode) {
-    const {points, weights} = window.FIELD_SWATCHES[photoKey];
+  function scheme(photoKey, mode, references) {
+    const {points, weights} = references ? {
+      points: references.map(c=>[c.hex,c.x,c.y]), weights: references.map(c=>c.weight)
+    } : window.FIELD_SWATCHES[photoKey];
     const colors = weights.map((_, i) => oklch(points[i][0]));
     const order = [0, 1, 2].sort((i, j) => colors[i][0] - colors[j][0]);
     return weights.map((weight, i) => {
@@ -61,7 +63,7 @@
         const hue = c < .023 ? [5.25, .72, 1.39][rank] : h + shift * [.15, .21, .41][rank];
         hex = srgb(lightness, Math.min([.135, .155, .14][rank], c * .79 + [.024, .032, .035][rank]), hue);
       }
-      return {hex, x, y, weight, mode, photoKey};
+      return {hex, x, y, weight, mode, photoKey, ...(hex!==sample ? {referenceHex:sample} : {})};
     });
   }
   function ink(hex) {

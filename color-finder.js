@@ -167,10 +167,10 @@
     const hue = p.colors;
     const name = info.name + (info.view ? " · "+info.view : "");
     const title = name;
-    const badge = p.original ? lib.names[p.mode] : p.source + " · " + lib.names[p.mode];
+    const badge = p.original ? lib.label(p) : p.source + " · " + lib.label(p);
     const more = entries.map((entry,k) => {
       const other = folder.info(entry.photo.key);
-      return `<option value="${k}" ${p===entry.p ? "selected" : ""}>${other.view ? esc(other.view)+" · " : ""}${esc(entry.p.title)} · ${lib.names[entry.p.mode]}</option>`;
+      return `<option value="${k}" ${p===entry.p ? "selected" : ""}>${other.view ? esc(other.view)+" · " : ""}${esc(entry.p.title)} · ${lib.label(entry.p)}</option>`;
     });
     return `<li data-rank="${i}">
       <a class="folio-open" href="${resultLink(row.active)}" aria-label="查看${esc(name)} ${esc(p.title)}配色">

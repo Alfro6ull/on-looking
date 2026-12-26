@@ -8,23 +8,26 @@
 }
 #museum.study[data-color-view=raw] .scheme-note {display:none}
 #museum.study .scheme-note {font:14px/1.6 var(--ui);color:var(--soft);margin:-6px 0 14px}
-#museum.study .palette-actions {grid-template-columns:1.35fr 1fr .9fr .9fr .8fr}
+#museum.study .palette-actions {grid-template-columns:1.4fr 1fr .8fr .8fr}
 #museum.study .color-views {
-  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
-  border:0;padding:0;margin:0 0 16px
+  width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;
+  border:1px solid var(--rule);padding:3px;margin:0 0 12px
 }
-#museum.study .color-views button {display:inline-flex;align-items:center;gap:6px;min-height:38px}
+#museum.study .color-views button {
+  display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;
+  color:var(--soft);font:500 16px var(--ui);padding:0;white-space:nowrap
+}
 #museum.study .color-views button[aria-pressed=true] {
-  order:-1;padding:0;color:inherit;font:650 23px/1.4 var(--serif);letter-spacing:.04em;background:none;cursor:default
+  font-weight:650;background:var(--highlight);color:var(--pressed);cursor:default
 }
-#museum.study .color-views button[aria-pressed=true] span {font:14px var(--ui);color:var(--soft)}
-#museum.study .color-views button[aria-pressed=false] {
-  padding:0 13px;color:var(--gold);font:500 14px var(--ui);border:1px solid var(--rule);border-radius:4px
+#museum.study .color-views button span {font:14px var(--ui);margin:0}
+#museum.study .color-views button[aria-pressed=false]:hover {
+  color:var(--gold);background:color-mix(in srgb,var(--gold) 7%,transparent)
 }
-#museum.study .color-views button[aria-pressed=false]::after {
-  content:"";height:7px;width:7px;transform:rotate(-45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0
+.with-locator .reference-chip {
+  display:inline-block;width:16px;height:16px;outline:1px solid var(--hair);
+  vertical-align:middle;border-radius:2px
 }
-#museum.study .color-views button[aria-pressed=false]:hover {border-color:currentColor}
 #museum .original-picker {
   font:15px/1.45 var(--ui);margin:0;border:0;padding:0;
   font-variant-numeric:tabular-nums
@@ -41,22 +44,31 @@
   background:var(--point);box-shadow:0 0 0 1px #231511b5,0 1px 8px #20141280
 }
 #museum .pick-count {
-  display:grid;grid-template-columns:1.7fr repeat(8,1fr);
-  border:1px solid var(--hair);border-radius:4px
+  display:grid;grid-template-columns:5.6em 1.55fr repeat(8,1fr);
+  align-items:center;gap:2px
 }
+#museum .pick-count span {color:var(--soft);font:14px var(--ui)}
 #museum .pick-count button {
   padding:0;min-width:0;min-height:40px;display:block;font:500 15px var(--ui);
-  color:inherit;border-left:1px solid var(--hair)
+  border:1px solid transparent;border-radius:4px;color:inherit
 }
-#museum .pick-count button:first-child {border-left:0;border-radius:3px 0 0 3px}
-#museum .pick-count button:last-child {border-radius:0 3px 3px 0}
 #museum .pick-count button:hover {color:var(--gold);background:color-mix(in srgb,var(--gold) 6%,transparent)}
-#museum .pick-count button[aria-pressed=true] {background:var(--highlight);color:var(--pressed);font-weight:650}
+#museum .pick-count button[aria-pressed=true] {
+  color:var(--gold);border-color:currentColor;font-weight:650;
+  background:color-mix(in srgb,var(--gold) 9%,transparent)
+}
 #museum .pick-count button:disabled {opacity:.34;cursor:default}
-#museum .pick-strip {display:flex;border-radius:4px;margin:20px 0 10px;outline:1px solid var(--hair)}
+#museum .pick-strip {display:flex;border-radius:4px;margin:12px 0 10px;outline:1px solid var(--hair)}
 #museum .pick-strip button {
   position:relative;display:flex;align-items:flex-start;justify-content:center;
-  height:clamp(84px,12vh,126px);flex:1;min-width:0;padding:10px 0 0
+  height:clamp(84px,12vh,126px);flex:1;min-width:0;padding:10px 0 0;container:swatch / inline-size
+}
+#museum .pick-strip button code {display:none}
+@container swatch (min-width:74px) {
+  #museum .pick-strip button code {
+    display:block;position:absolute;top:50%;transform:translateY(-50%);
+    font:500 14px/1.3 var(--mono);letter-spacing:0;color:inherit
+  }
 }
 #museum .pick-strip button:first-child {border-top-left-radius:4px;border-bottom-left-radius:4px}
 #museum .pick-strip button:last-child {border-top-right-radius:4px;border-bottom-right-radius:4px}
@@ -118,6 +130,10 @@
 #museum.study .palette-more button:hover {color:var(--gold)}
 #museum.study .ready-to-borrow .palette-more [data-folder] {color:var(--gold);background:none}
 #museum.study .ready-to-borrow .palette-save {background:var(--highlight);color:var(--pressed)}
+@container palette (max-width:472px) {
+  #museum .pick-count {grid-template-columns:1.8fr repeat(8,1fr);gap:0}
+  #museum .pick-count span {display:none}
+}
 @container palette (max-width:440px) {
   #museum.study .palette-actions {gap:4px;font-size:14px}
   #museum.study .palette-actions .palette-save svg {display:none}
@@ -126,7 +142,7 @@
   #museum.study .scheme-group {gap:5px}
   #museum.study .scheme-group>div {font-size:13px}
   #museum .pick-count button {font-size:14px;min-height:42px}
-  #museum .pick-strip {margin:14px 0 6px}
+  #museum .pick-strip {margin:8px 0 6px}
   #museum .pick-strip button {height:78px}
   #museum .pick-line button {font-size:14px;min-height:42px;gap:6px}
   #museum .pick-line [data-pin] {padding:0 9px}
@@ -138,7 +154,7 @@
   #museum .pick-notice .sample-method {font-size:13px}
 }
 @container palette (max-width:350px) {
-  #museum.study .palette-actions {font-size:13px;grid-template-columns:1.45fr 1.1fr .93fr .94fr .72fr}
+  #museum.study .palette-actions {font-size:13px}
   #museum.study .palette-actions [data-tools] svg {display:none}
   #museum.study .scheme-group {gap:4px}
   #museum.study .scheme-group button {letter-spacing:0}
@@ -152,6 +168,6 @@
 }
 @media(max-width:700px) {
   #museum.study .color-views {margin:8px 0 11px}
-  #museum.study .color-views button[aria-pressed=true] {font-size:20px}
-  #museum.study .color-views button[aria-pressed=false] {font-size:13px;padding:0 9px;gap:4px}
+  #museum.study .color-views button {font-size:15px;gap:5px}
+  #museum.study .color-views button span {font-size:13px}
 }
