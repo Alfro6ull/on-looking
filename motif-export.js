@@ -1,7 +1,7 @@
 // SVG <desc> and PNG international text carry the same UTF-8 credit note.
 (() => {
   "use strict";
-  const M=window.MuseumMaterials, engine=window.MuseumPatterns;
+  const M=window.MuseumMaterials, engine=window.MuseumPatternInks;
   function pngCredit(blob,credit){
     // Insert iTXt immediately after IHDR, before image data. No external encoder required.
     const text=new TextEncoder().encode("Description\0\0\0\0\0"+credit);
@@ -22,8 +22,7 @@
     const credit=M.attribution(r);
     if(kind==="txt")return new Blob(["\uFEFF"+credit],{type:"text/plain;charset=utf-8"});
     if(![1200,2400,3600].includes(size) || !["svg","png"].includes(kind))throw Error("未知格式");
-    const tile=engine.compose(r);
-    const svg=engine.svg(r,tile,{unit,width:size,credit});
+    const svg=await engine.svg(r,{unit,width:size,credit});
     const blob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"});
     if(kind==="svg")return blob;
     const src=URL.createObjectURL(blob);

@@ -1,6 +1,4 @@
 .switch .loom-open {background:none;color:inherit;border:0;padding:0 4px;white-space:nowrap;letter-spacing:.06em;font-size:14px}
-.studio-actions:has([data-to-loom]) {grid-template-columns:1.25fr .85fr 1.25fr;gap:6px}
-.studio-actions [data-to-loom] {font-weight:600}
 .try-bar:has([data-loom-here]) {gap:4px;flex-wrap:wrap}
 .try-bar [data-loom-here] {font-weight:600}
 body:has(.loom[open]) {overflow:hidden}
@@ -20,7 +18,7 @@ body:has(.loom[open]) {overflow:hidden}
   display:inline-flex;align-items:center;gap:6px;justify-content:center;
 }
 .loom svg {width:18px;height:18px;flex:none}
-.loom :focus-visible,.loom-inks label:focus-within {outline:2px solid #a36a24;outline-offset:2px}
+.loom :focus-visible,.loom-tint:focus-within {outline:2px solid #a36a24;outline-offset:2px}
 .loom button:not(:disabled):hover,.loom button[aria-pressed=true] {background:var(--light);color:var(--pine)}
 .loom button.loom-main {background:var(--pine);color:white;padding-inline:18px}
 .loom button.loom-main:not(:disabled):hover {color:white;background:#326c53}
@@ -33,20 +31,20 @@ body:has(.loom[open]) {overflow:hidden}
 .loom-head button.loom-x {padding:5px;width:36px;margin-left:6px}
 .loom-x svg {width:22px;height:22px}
 .loom-layout {display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,34%,428px);gap:26px;padding:22px 25px 24px}
-.loom-left {display:flex;flex-direction:column;min-width:0;gap:14px}
-.loom-canvas {border-radius:5px;position:relative;min-height:300px;flex:1;background:var(--sheet);overflow:hidden}
-.loom-canvas img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.loom-canvas:is([data-kind=seal],[data-kind=border]) img {object-fit:contain;padding:8px}
+.loom-left {position:sticky;top:82px;align-self:start;height:min(77dvh,682px);display:flex;flex-direction:column;min-width:0;gap:14px}
+.loom-canvas {border-radius:5px;position:relative;min-height:300px;flex:1;background:#ece9df;overflow:hidden}
+.loom-canvas canvas {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.loom-canvas:is([data-kind=seal],[data-kind=border]) canvas {padding:8px}
 .loom-checker {background:conic-gradient(#ebe8e0 25%,#fffcf5 0 50%,#ebe8e0 0 75%,#fffcf5 0) 0/18px 18px}
 .loom-designs {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .loom-designs button {display:grid;grid-template-columns:minmax(0,1fr);padding:4px;gap:5px;border:1px solid transparent;font-size:14px}
-.loom-designs img {width:100%;height:clamp(40px,7dvh,68px);object-fit:cover;border-radius:3px}
+.loom-designs canvas {width:100%;height:clamp(40px,7dvh,68px);object-fit:cover;border-radius:3px}
 .loom-designs button[aria-pressed=true],.loom-grid button[aria-pressed=true] {border-color:var(--pine);font-weight:600}
 .loom-edit {min-width:0;align-self:center}
-.loom-titling,.loom-policy,.loom-tune,.loom-row,.loom-inks,.loom-features,.loom-actions {display:flex;align-items:center;gap:8px}
+.loom-titling,.loom-policy,.loom-tune,.loom-row,.loom-features,.loom-actions {display:flex;align-items:center;gap:8px}
 .loom-edit h3 {font-size:20px}
 .loom-titling [data-do=random],.loom [data-do=more],.loom-panel button:not(.loom-x,.loom-main),.loom-tune button {border:1px solid var(--rule)}
-.loom-policy {justify-content:space-between;border-bottom:1px solid var(--rule);padding:10px 0 14px;font-size:14px;flex-wrap:wrap}
+.loom-policy {justify-content:space-between;padding:10px 0 0;font-size:14px;flex-wrap:wrap}
 .loom-scope {display:flex;align-items:center;gap:8px}
 .loom-scope select {padding:4px}
 .loom-policy button {font-size:13px;text-decoration:underline;text-underline-offset:4px;padding-inline:0}
@@ -61,17 +59,37 @@ body:has(.loom[open]) {overflow:hidden}
 .loom-label b {font-size:16px;margin-right:9px}
 .loom-label small,.loom-saved small,.loom-grid small {font-size:12px;color:var(--muted)}
 .loom-label>span {display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.loom-inks,.loom-features {margin:7px 3px 1px}
-.loom-inks label {flex:1;min-width:0;position:relative}
-.loom-inks label span {display:block;line-height:34px;text-align:center;border-radius:3px;font-size:13px}
-.loom-inks input {position:absolute;inset:0;opacity:0;height:100%;width:100%}
-.loom-inks button {width:32px;font-size:20px}
+.loom-features {margin:7px 3px 1px}
+.loom-ink-tools,.loom-ink-tools label,.loom-adjust,.loom-tint {display:flex;align-items:center;gap:7px}
+.loom-ink-tools {margin:6px 0 9px;font-size:13px;gap:6px}
+.loom-ink-tools select {min-height:32px;padding:2px 6px}
+.loom-ink-tools button {min-height:34px;padding:3px 8px;border:1px solid var(--rule)}
+.loom-ink-tools .loom-clear {margin-left:auto;white-space:nowrap}
+.loom-inks {display:grid;grid-template-columns:repeat(var(--inks),minmax(0,1fr));gap:8px}
+.loom .loom-inks button {
+  background:var(--pigment);color:var(--label);padding:2px;position:relative;min-height:39px;
+  border-radius:3px;box-shadow:inset 0 0 0 1px #251f161c;font:600 14px var(--mono)
+}
+.loom .loom-inks button:is(:hover,[aria-pressed=true]) {
+  background:var(--pigment);color:var(--label);outline:2px solid var(--pine);outline-offset:2px
+}
+.loom .loom-inks button:focus-visible {outline:2px dashed #975e22;outline-offset:2px}
+.loom .loom-inks button[aria-pressed=true]::after {content:"✓";font:600 11px/1 var(--ui);position:absolute;right:3px;top:3px}
+.loom .loom-inks button.transparent {background:conic-gradient(#e8e5dd 25%,#fff 0 50%,#e8e5dd 0 75%,#fff 0) 0/14px 14px;color:#26392f;border-left:5px solid var(--pigment)}
+.loom-adjust {margin:8px 0 0;gap:12px}
+.loom-adjust [type=range] {flex:1;min-width:0;margin:0;height:36px}
+.loom-adjust output {min-width:43px;text-align:right;font:600 15px var(--mono);margin-left:auto}
+.loom-tint {position:relative;font-size:13px;cursor:pointer;min-height:36px;gap:6px}
+.loom-tint input {position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.loom-tint i,.loom-subset i {width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px #24211c24}
+.loom-tint code {font:550 14px var(--mono)}
+.loom-ink-hint {font-size:12px;color:var(--muted);margin:1px 0}
+.loom-subset {display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:9px;margin:10px 0}
+.loom-subset button[aria-pressed=true] {box-shadow:0 0 0 1px var(--pine)}
 .loom-features button {border:1px solid var(--rule);flex:1;font-size:14px;min-height:33px}
 .loom-tune {justify-content:space-between;margin-top:13px;font-size:14px}
 .loom-tune label {display:flex;align-items:center;gap:8px;flex:1;min-width:0;white-space:nowrap}
 .loom-tune input {width:100%}
-.loom-clear {display:inline-flex;align-items:center;font-size:14px;gap:7px;margin-top:11px;min-height:26px}
-.loom-contrast {margin-left:10px;color:#855331;font-size:13px;vertical-align:top;line-height:47px}
 .loom-msg:not(:empty) {position:sticky;bottom:9px;z-index:5;margin:-42px auto 0;padding:8px 14px;background:#1d372d;color:#fff;border-radius:6px;font-size:14px;max-width:90%;width:fit-content;text-align:center;pointer-events:none}
 .loom-pad {padding:21px 24px 26px;overflow-wrap:anywhere}
 .loom-pad p {color:var(--muted);font-size:14px;margin:10px 0;line-height:1.7}
@@ -100,13 +118,13 @@ body:has(.loom[open]) {overflow:hidden}
 .loom-actions {margin-top:16px;justify-content:end;flex-wrap:wrap}
 .loom-pad pre {white-space:pre-wrap;background:#ecebdf;font:13px/1.7 var(--ui);padding:12px}
 .loom-output {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:15px}
-.loom-output img {width:100%;height:200px;object-fit:contain}
+.loom-output canvas {width:100%;height:200px;object-fit:contain}
 .loom-output>div {display:grid;gap:8px}
 .loom-output select {flex:1}
 .loom-pad [data-do=download] {margin:18px 0 4px;width:100%;height:44px}
 .loom-saved small {display:block;margin-top:4px}
 .loom-saved [data-work] {flex:1;text-align:left;justify-content:start;gap:14px}
-.loom-saved img {height:70px;width:86px;object-fit:contain}
+.loom-saved canvas {height:70px;width:86px;object-fit:contain}
 .loom-pad button.loom-mix {width:100%;justify-content:start;margin-top:10px;text-align:left}
 .loom-mix .loom-chips {height:32px;flex:none;width:76px;margin-right:12px}
 
@@ -124,12 +142,12 @@ body:has(.loom[open]) {overflow:hidden}
   .loom h2 {font-size:20px}
   .loom-head button,.loom-head button.loom-main {padding-inline:9px}
   .loom-canvas {min-height:clamp(174px,29dvh,310px)}
-  .loom-left {gap:6px}
-  .loom-designs img {height:45px}
+  .loom-left {position:static;gap:6px;height:auto}
+  .loom-designs canvas {height:45px}
   .loom-edit {padding:0 4px}
   .loom-source {padding:7px 0}
   .loom-policy {padding:4px 0 7px}
-  .loom-inks,.loom-features {margin-top:5px}
+  .loom-features {margin-top:5px}
   .loom-row [data-pick] {grid-template-columns:60px minmax(0,1fr) auto;gap:9px}
   .loom-thumb {height:44px}
   .loom-tune {margin-top:8px}
@@ -145,15 +163,14 @@ body:has(.loom[open]) {overflow:hidden}
   .loom .loom-head {padding:8px;gap:1px}
   .loom h2 {font-size:18px;letter-spacing:0}
   .loom-head button,.loom-head button.loom-main {font-size:14px;padding-inline:7px}
-  .loom-head button.loom-x {width:30px;margin-left:2px}
+  .loom-head button.loom-x {width:40px;height:40px;margin-left:7px}
   .loom-head button:not(.loom-x) svg {display:none}
   .loom-designs button {padding:2px;gap:3px;font-size:12px}
-  .loom-designs img {height:37px}
+  .loom-designs canvas {height:37px}
   .loom-titling h3 {font-size:18px}
-  .loom-inks label span {line-height:33px}
   .loom-pair {height:71px}
   .loom-output {gap:9px}
-  .loom-output img {height:176px}
+  .loom-output canvas {height:176px}
   .loom-grid button {font-size:13px;padding:4px}
   .loom-filters {font-size:13px}
   .loom-policy button {font-size:12px}
@@ -168,12 +185,17 @@ body:has(.loom[open]) {overflow:hidden}
   .topbar {padding-inline:9px}
   .loom .loom-head {padding:7px 5px}
   .loom-head button,.loom-head button.loom-main {font-size:13px;padding-inline:5px}
-  .loom-head button.loom-x {width:27px}
+  .loom-head button.loom-x {width:38px;flex-shrink:0}
+  .loom-head [data-do=shelf] span {display:none}
   .loom .loom-policy {gap:2px}
   .loom-policy select {max-width:131px;font-size:12px}
   .loom-layout {padding:9px}
   .loom-head h2 {font-size:17px}
   .loom-edit {padding:0}
+  .loom-ink-tools,.loom-ink-tools label {gap:4px;font-size:12px}
+  .loom-ink-tools button {padding-inline:6px}
+  .loom-tint code {font-size:13px}
+  .loom-adjust {gap:7px}
   .loom-grid small {font-size:11px}
   .loom-tune button {padding-inline:7px}
   .try-bar button {font-size:13px;padding-inline:2px}
@@ -194,13 +216,13 @@ body:has(.loom[open]) {overflow:hidden}
 @media(max-width:460px){
   .study-heading [data-loom-here] {padding-inline:6px;font-size:13px}
 }
-@media(max-width:760px) and (max-height:820px){
+@media(max-width:760px){
   .loom-work {max-height:100dvh}
   .loom-work .loom-head {height:51px}
   .loom-layout {padding-top:0}
   .loom-left {position:sticky;top:51px;background:var(--paper);z-index:2;gap:3px;padding-block:4px;border-bottom:1px solid var(--rule)}
   .loom-canvas {min-height:clamp(100px,23dvh,178px)}
-  .loom-designs img {height:clamp(26px,4.8dvh,37px)}
+  .loom-designs canvas {height:clamp(26px,4.8dvh,37px)}
   .loom-edit {scroll-margin-top:calc(28dvh + 96px)}
   .loom-work {scroll-padding-top:calc(28dvh + 96px)}
 }

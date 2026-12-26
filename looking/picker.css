@@ -8,7 +8,7 @@
 }
 #museum.study[data-color-view=raw] .scheme-note {display:none}
 #museum.study .scheme-note {font:14px/1.6 var(--ui);color:var(--soft);margin:-6px 0 14px}
-#museum.study .palette-actions {grid-template-columns:1.3fr 1fr 1fr .8fr}
+#museum.study .palette-actions {grid-template-columns:1.35fr 1fr .9fr .9fr .8fr}
 #museum.study .color-views {
   width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
   border:0;padding:0;margin:0 0 16px
@@ -119,6 +119,8 @@
 #museum.study .ready-to-borrow .palette-more [data-folder] {color:var(--gold);background:none}
 #museum.study .ready-to-borrow .palette-save {background:var(--highlight);color:var(--pressed)}
 @container palette (max-width:440px) {
+  #museum.study .palette-actions {gap:4px;font-size:14px}
+  #museum.study .palette-actions .palette-save svg {display:none}
   #museum.study .scheme-group button {font-size:12px;padding:3px 2px}
   #museum.study .scheme-group button[aria-pressed=true]>span::before {display:none}
   #museum.study .scheme-group {gap:5px}
@@ -136,6 +138,8 @@
   #museum .pick-notice .sample-method {font-size:13px}
 }
 @container palette (max-width:350px) {
+  #museum.study .palette-actions {font-size:13px;grid-template-columns:1.45fr 1.1fr .93fr .94fr .72fr}
+  #museum.study .palette-actions [data-tools] svg {display:none}
   #museum.study .scheme-group {gap:4px}
   #museum.study .scheme-group button {letter-spacing:0}
   #museum.study .palette-more button {font-size:13px}

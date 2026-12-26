@@ -27,7 +27,7 @@
   const modes=Object.keys(lib.modes);
   const hex = h=>typeof h==="string" && /^#[0-9A-F]{6}$/.test(h);
   function legalColor(c) {
-    if (!c || !hex(c.hex)) return false;
+    if (!c || !hex(c.hex) || !between(c.weight,1,100)) return false;
     if (c.mode==="custom") return !c.photoKey;
     if (c.mode==="adjusted") return library.has(c.photoKey);
     if (!library.has(c.photoKey) || !folder.validColors([c])) return false;
@@ -43,19 +43,15 @@
       typeof r.style==="string" && Object.hasOwn(styles,r.style) &&
       typeof r.feature==="string" && Object.hasOwn(features,r.feature) &&
       between(r.density,1,4) && between(r.seed,0,9999) && between(r.turn,0,3) &&
-      typeof r.clear==="boolean" && Array.isArray(r.colors) && r.colors.length===3 && r.colors.every(legalColor);
+      typeof r.clear==="boolean" && Array.isArray(r.colors) && between(r.colors.length,1,8) && r.colors.every(legalColor);
   }
-  function triple(colors) {
-    if (!colors?.length || !colors.slice(0,3).every(legalColor)) throw Error("配色来源未通过核对");
-    const a=colors.slice(0,3).map(c=>({...c}));
-    if(a.length===1) a.push({mode:"custom",hex:window.MuseumColors.ink(a[0].hex)});
-    // The accent inherits the pattern colour, just like the two-colour preview.
-    if(a.length===2) a.push({...a[1]});
-    return a;
+  function palette(colors) {
+    if (!Array.isArray(colors) || !between(colors.length,1,8) || !colors.every(legalColor)) throw Error("配色来源或数量未通过核对");
+    return colors.map(c=>({...c}));
   }
   function preset(){
     return {v:1,shape:"a9bb2a9e164aaf512b7f",motif:"d50255879852a1f8d502",
-      colors:triple(lib.palette("f80096c23c11349a50dd","neon").colors),
+      colors:palette(lib.palette("f80096c23c11349a50dd","neon").colors),
       feature:"outline",style:"field",density:2,seed:0,turn:0,clear:false};
   }
   function sources(r) {
@@ -82,9 +78,12 @@
     const tier=tierOf(r);
     const lines=["观物 · "+styles[r.style]+" / "+features[r.feature],notes[tier]];
     if(tier===2) lines.push("Adapted artwork · CC BY-SA 4.0 · "+links[2]);
-    lines.push("颜色 "+r.colors.map(c=>c.hex).join(" / "));
+    const amounts=window.MuseumRatios.percentages(r.colors);
+    lines.push("配色 "+r.colors.map((c,i)=>c.hex+" "+Number(amounts[i].toFixed(2))+"%").join(" / "));
+    if(r.colors.length===1) lines.push("单色印刷，按图案轮廓留白");
+    if(r.clear)lines.push(r.colors.length===1?"留白处透明":"第一色的区域透明");
     if(r.colors.some(c=>c.mode==="adjusted"))lines.push("含自行修改的颜色，保留原始配色的照片来源。");
-    if(r.colors.some(c=>c.mode==="custom"))lines.push("含自行选择或自动补齐的颜色。");
+    if(r.colors.some(c=>c.mode==="custom"))lines.push("含自行选择的颜色。");
     for(const e of sources(r)){
       const p=e.photo;
       const changes=e.roles.map(role=>({取色:"采色与配色重组",取形:"提取并变换轮廓和线条",取纹:"提取局部斑纹特征并重新排列"})[role]);
@@ -97,19 +96,19 @@
   function encode(r){
     if(!valid(r))throw Error("作品信息不完整");
     const {v,shape,motif,colors,feature,style,density,seed,turn,clear}=r;
-    const palette=colors.map(c=>[c.photoKey||"",c.mode,c.hex,c.weight||1,c.x??null,c.y??null]);
+    const palette=colors.map(c=>[c.photoKey||"",c.mode,c.hex,c.weight,c.x??null,c.y??null]);
     return btoa(JSON.stringify([v,shape,motif,palette,feature,style,density,seed,turn,clear])).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   }
   function decode(id){
     try {
       if(typeof id!=="string" || id.length>1800 || !/^[A-Za-z0-9_-]+$/.test(id))return null;
       const [v,shape,motif,palette,feature,style,density,seed,turn,clear]=JSON.parse(atob(id.replaceAll("-","+").replaceAll("_","/")));
-      const colors=palette.map(([photoKey,mode,hex,weight,x,y])=>mode==="custom"&&!photoKey?{mode,hex}:mode==="adjusted"?{mode,hex,photoKey}:
+      const colors=palette.map(([photoKey,mode,hex,weight,x,y])=>mode==="custom"&&!photoKey?{mode,hex,weight}:mode==="adjusted"?{mode,hex,photoKey,weight}:
         {photoKey,mode,hex,weight,...(x===null&&y===null?{added:true}:{x,y})});
       const r={v,shape,motif,colors,feature,style,density,seed,turn,clear};
       return valid(r)?r:null;
     } catch {return null;}
   }
   window.MuseumMaterials=Object.freeze({library,styles,features,tiers,links,notes,modes,valid,legalColor,
-    triple,sources,tierOf,attribution,preset,encode,decode});
+    palette,sources,tierOf,attribution,preset,encode,decode});
 })();

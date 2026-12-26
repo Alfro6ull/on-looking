@@ -185,9 +185,9 @@ def exercise(browser, args):
         click("[data-starter]")
         click(".work-actions [data-action=try]")
         click("[data-to-loom]")
-        assert p.locator(".loom-inks input").evaluate_all(
-            "es=>es.map(e=>e.value.toUpperCase())"
-        ) == ["#213E5D", "#3E7599", "#3E7599"]
+        assert p.locator(".loom-inks button").evaluate_all(
+            "es=>es.map(e=>e.title)"
+        ) == ["#213E5D", "#3E7599"]
         click(".loom-work [data-do=save]")
         p.locator(".loom-panel [name=title]").fill("浪")
         click(".loom-panel button[value=new]")

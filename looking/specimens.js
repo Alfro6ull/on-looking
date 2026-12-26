@@ -50,37 +50,36 @@ function registerSpecimens(records) {
     specimenKeys.set(r.id, r.id);
     extra.push(r.id);
   }
-  // Keep the opening selection, then space each subject throughout the catalogue.
-  // A new acquisition changes the proportions without leaving a single-subject tail.
-  const opening = [
-    'wave', 'morpho', 'si11230924', 'cma165186',
-    'cma153753', 'si1105408', 'cma125249', 'si11039524',
-    'cma128056', 'cma137298', 'si10009373', 'cma141639',
-    'cma164667', 'eye', 'cma313228', 'si1154106',
-  ].filter((k) => DB[k]);
-  const groups = new Map();
-  for (const k of [...originalKeys, ...extra]) {
-    if (opening.includes(k)) continue;
-    const group = DB[k].cat;
-    if (!groups.has(group)) groups.set(group, []);
-    groups.get(group).push(k);
-  }
-  // Interleave acquisition batches within each subject as well. This stable
-  // permutation keeps later pages mixed without a separate species queue.
-  for (const keys of groups.values()) {
-    let seed = 91;
-    for (let i = keys.length - 1; i > 0; i--) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      const j = Math.floor((seed / 4294967296) * (i + 1));
-      [keys[i], keys[j]] = [keys[j], keys[i]];
-    }
-  }
-  const rest = [...groups.values()].flatMap((keys) =>
-    keys.map((k, index) => ({ k, position: (index + 0.5) / keys.length }))
-  );
-  return opening.concat(rest.sort((a, b) => a.position - b.position).map((item) => item.k));
+  return [...originalKeys, ...extra];
 }
 const ids = registerSpecimens(window.MUSEUM_DATA.records);
+
+// Shuffle once per document. Filtering, returning to a card and moving between
+// layouts all reuse this order. Reference lists and source data stay stable.
+function shuffledCatalogue(keys) {
+  function shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+  const groups = new Map();
+  for (const key of keys) {
+    const category = DB[key].cat;
+    if (!groups.has(category)) groups.set(category, []);
+    groups.get(category).push(key);
+  }
+  const first = [], rest = [];
+  for (const group of groups.values()) {
+    shuffle(group);
+    const index = group.findIndex(k => DB[k].src);
+    if (index >= 0) first.push(...group.splice(index, 1));
+    group.forEach((key, i) => rest.push({key, position:(i + Math.random()) / group.length}));
+  }
+  return shuffle(first).concat(rest.sort((a,b)=>a.position-b.position).map(item=>item.key));
+}
+const catalogueKeys = shuffledCatalogue(ids);
 const newestBatch = window.MUSEUM_DATA.records.reduce(
   (latest, r) => (r.batch > latest ? r.batch : latest),
   ''

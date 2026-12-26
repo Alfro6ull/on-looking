@@ -39,7 +39,7 @@
 
   // Marching squares with shared edge indices. The external row closes contours
   // along the tile boundary. End samples of every row and column are periodic.
-  function isolines(values,nx,ny,step,iso){
+  function isolines(values,nx,ny,step,iso,simplify){
     const stride=nx+3, links=new Map(), coords=new Map();
     function point(i,j,a,b){
       const edge=2*min(i,j)+(abs(i-j)===1?0:1);
@@ -47,7 +47,7 @@
         const t=(iso-a)/(b-a);
         const x=i%stride+(j%stride-i%stride)*t-1;
         const y=Math.floor(i/stride)+(Math.floor(j/stride)-Math.floor(i/stride))*t-1;
-        coords.set(edge,f(max(0,min(nx,x))*step)+" "+f(max(0,min(ny,y))*step));
+        coords.set(edge,[f(max(0,min(nx,x))*step),f(max(0,min(ny,y))*step)]);
       }
       return edge;
     }
@@ -74,13 +74,15 @@
     }
     let result="";
     for(const start of links.keys()){
-      let node=start,d="",last;
+      let node=start,last;
+      const points=[];
       while(links.has(node)){
         const next=links.get(node).find(a=>links.has(a)),xy=coords.get(node);
-        if(xy!==last)d+=(d?"L":"M")+xy;
+        if(!last || xy[0]!==last[0] || xy[1]!==last[1])points.push(xy);
         last=xy;links.delete(node);node=next;
       }
-      result+=d+"Z";
+      const loop=simplify?simplify(points):points;
+      if(loop.length>=3)result+="M"+loop.map(p=>p.join(" ")).join("L")+"Z";
     }
     return result;
   }
@@ -122,10 +124,10 @@
     return {w,h,body:'<g fill-rule="evenodd">'+art+'</g>'};
   }
 
-  function compose(r){
+  function compose(r, pigments){
     if(!M.valid(r))throw Error("图案素材不完整");
     const input=features(r),{geom,spots,edge,phase,aspect}=input;
-    const colors=r.colors.map(c=>c.hex),[paper,ink,glaze]=colors;
+    const colors=pigments || r.colors.map(c=>c.hex),[paper,ink=window.MuseumColors.ink(paper),glaze=ink]=colors;
     if(r.style==="field")return field(input,colors);
     const outline=polygon(geom.outline);
     const ridges=geom.veins.map(v=>'M'+v.join("L")).join("");
@@ -235,21 +237,25 @@
     return {w:744,h:744,defs:defs+block,body};
   }
 
-  function svg(r,tile,{unit=false,width=2400,credit=""}={}){
+  function layout(r,tile,unit,width){
     const spin=r.turn*90, swapped=r.turn%2;
     const w=swapped?tile.h:tile.w,h=swapped?tile.w:tile.h;
     const count=unit||r.style==="seal"?1:r.density;
     const nx=r.style==="border"&&swapped?1:count;
     const ny=r.style==="border"?(swapped?count:1):unit||r.style==="seal"?1:max(1,round(count*w/h*.75));
     const W=w*nx,H=h*ny,ratio=width/max(W,H);
+    return {w,h,nx,ny,W,H,spin,px:round(W*ratio),py:round(H*ratio)};
+  }
+  function svg(r,tile,{unit=false,width=2400,credit=""}={}){
+    const {w,h,W,H,spin,px,py}=layout(r,tile,unit,width);
     const escaped=credit.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
     const turn='translate('+w/2+' '+h/2+') rotate('+spin+') translate('+(-tile.w/2)+' '+(-tile.h/2)+')';
-    const ground=r.clear?"":'<rect width="'+W+'" height="'+H+'" fill="'+r.colors[0].hex+'"/>';
+    const ground=r.clear?"":'<rect width="'+W+'" height="'+H+'" fill="'+(tile.paper || r.colors[0].hex)+'"/>';
     return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+
-      round(W*ratio)+'" height="'+round(H*ratio)+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" stroke-linejoin="round">'+
+      px+'" height="'+py+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" stroke-linejoin="round">'+
       '<title>观物 · '+M.styles[r.style]+'</title><desc>'+escaped+'</desc><defs>'+(tile.defs||"")+
       '<pattern id="cloth" patternUnits="userSpaceOnUse" width="'+w+'" height="'+h+'" overflow="hidden">'+g(turn,tile.body)+
       '</pattern></defs>'+ground+'<rect width="'+W+'" height="'+H+'" fill="url(#cloth)"/></svg>';
   }
-  window.MuseumPatterns=Object.freeze({compose,svg});
+  window.MuseumPatterns=Object.freeze({compose,svg,layout,isolines});
 })();

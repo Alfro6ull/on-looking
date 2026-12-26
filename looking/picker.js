@@ -227,7 +227,7 @@
       }
     }
     draw(null,false);
-    if(params.has("pins")||params.get("palette")==="sampled")restore().catch(()=>{
+    const ready=(params.has("pins")||params.get("palette")==="sampled"?restore():Promise.resolve()).catch(()=>{
       if(root.isConnected)folder.message("未能恢复取色点，可在原图上重新选色");
     });
     function snapshot(){
@@ -236,7 +236,8 @@
       args.set("point",[colors[active].x,colors[active].y].join(","));
       return args;
     }
-    return {sync,pick,write,snapshot,show:()=>select(active),current:()=>colors[active],count:()=>n,
+    return {sync,pick,write,snapshot,ready,show:()=>select(active),current:()=>colors[active],count:()=>n,
+      trial:()=>({active,share}),
       close:()=>observer.disconnect()};
   }
   window.OriginalPicker={html,mount};

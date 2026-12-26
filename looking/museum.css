@@ -103,7 +103,7 @@ dialog:is(.color-finder,.print-studio,.loom) button {white-space:normal}
  #museum.wall .gallery-single {padding-bottom:14px}
  #museum.wall > .wall-hint, #museum.wall > footer {position:static;text-align:center}
  #museum.wall > footer {margin:6px 0 32px}
- #main .previewStrip {height:16px}
+ #main .previewStrip {height:24px}
  #bridge .plain {font-size:13px}
 }
 @media(max-width:355px) {

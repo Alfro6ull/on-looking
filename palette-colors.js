@@ -68,5 +68,38 @@
     const [r, g, b] = hex.slice(1).match(/../g).map(pair => linear(parseInt(pair, 16) / 255));
     return .2126 * r + .7152 * g + .0722 * b > .18 ? "#100D0A" : "#FFFFFF";
   }
+  const sum = numbers => numbers.reduce((a,b)=>a+b,0);
+  const weights = colors => colors.map(c=>c.weight);
+
+  // Fit relative amounts into whole percentage points. Keep small accents
+  // printable and distribute rounding errors by largest remainder.
+  function distribute(values, total) {
+    const mass = sum(values);
+    const target = values.map(v=>mass ? total*v/mass : total/values.length);
+    const out = target.map(v=>Math.max(1,Math.floor(v)));
+    let delta = total - sum(out);
+    while (delta) {
+      const step = Math.sign(delta);
+      let best = -1;
+      for (let i=0;i<out.length;i++) {
+        if (step < 0 && out[i]===1) continue;
+        if (best<0 || step*(target[i]-out[i]) > step*(target[best]-out[best])) best=i;
+      }
+      if(best<0) break;
+      out[best]+=step;
+      delta-=step;
+    }
+    return out;
+  }
+  function resize(baseline,active,amount) {
+    const rest=distribute(baseline.filter((_,i)=>i!==active),100-amount);
+    rest.splice(active,0,amount);
+    return rest;
+  }
+  function percentages(colors) {
+    const total=sum(weights(colors));
+    return colors.map(c=>100*c.weight/total);
+  }
+  window.MuseumRatios = Object.freeze({sum,weights,distribute,resize,percentages});
   window.MuseumColors = Object.freeze({scheme, ink, oklch, srgb});
 })();

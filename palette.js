@@ -59,11 +59,12 @@
         <button type="button" class="palette-save"></button>
         <button type="button" class="palette-copy">复制色值</button>
         <button type="button" data-try aria-haspopup="dialog">试色</button>
+        ${studyHref ? "" : '<button type="button" data-loom-here aria-haspopup="dialog">制纹样</button>'}
         <button type="button" data-tools aria-expanded="false" aria-controls="schemeTools">更多 ${icon("m6 9 6 6 6-6")}</button>
       </div>
       <div id="schemeTools" class="try-bar" hidden>
         <button type="button" data-copy-usage>复制含比例</button>
-        <button type="button" data-loom-here aria-haspopup="dialog">制作纹样</button>
+        ${studyHref ? '<button type="button" data-loom-here aria-haspopup="dialog">制纹样</button>' : ""}
         <button type="button" data-akin>找相似配色</button>
         <button type="button" data-share>复制分享链接</button>
       </div>
@@ -99,7 +100,7 @@
     const count=selection.length;
     panel.querySelector(".palette-save").innerHTML = saved ? check + "查看已收藏" : bookmark + `收藏这 ${count} 色`;
     panel.querySelector(".palette-copy").textContent = `复制 ${count} 色`;
-    panel.querySelector("[data-try]").textContent = count>3 ? "试前三色" : "试色";
+    panel.querySelector("[data-try]").textContent = count>3 ? `试 ${count} 色` : "试色";
     panel.querySelector("[data-akin]").hidden=raw;
     current.picker?.sync();
     for (const button of panel.querySelectorAll(".palette-row [data-add], .journal-swatches [data-extra]")) {
@@ -349,7 +350,7 @@
       } else if (extra !== undefined) folder.toggle(current.samples[extra]);
       else if (button.hasAttribute("data-loom-here")) window.MuseumLoom.open({key:photo.key,colors});
       else if (button.hasAttribute("data-try")) {
-        if(raw)window.MuseumStudio.custom({colors,name});
+        if(raw)window.MuseumStudio.custom({colors,name,...current.picker.trial()});
         else window.MuseumStudio.open(photo.key,mode);
       }
       else if (button.hasAttribute("data-copy-usage")) folder.copySet(colors,true);
@@ -369,9 +370,16 @@
       }
     };
     panel.addEventListener("click", click);
-    if (params.has("print")) setTimeout(() => {
-      if (current?.panel === panel) window.MuseumStudio.restore(params);
-    },0);
+    if (params.has("print")) {
+      // Let the current hashchange finish closing the previous view first.
+      const mounted=current;
+      setTimeout(async () => {
+        if (!params.has("sw")) await mounted.picker?.ready;
+        if (current!==mounted) return;
+        window.MuseumStudio.restore(params, mountedRaw() ?
+          {colors:mounted.samples,name:folder.info(photo.key).name,...mounted.picker.trial()} : null);
+      },0);
+    }
     return () => {
       if (right) {
         spread.removeEventListener("change",placeDetails);

@@ -100,14 +100,23 @@ def run(browser, url, width, height, out, quick):
         assert js("ids.filter(k=>DB[k].src&&!colorIndex.pixels[k]&&!specimenColors.pixels[k])") == []
         assert js("window.MUSEUM_DATA.records.every(r=>DB[specimenKeys.get(r.id)].archive===r)")
         assert p.inner_text('#total') == '900 件'
-        assert js("ids.slice(0,4).map(k=>DB[k].cat)") == ['绘画','动物','植物','工艺']
-        assert js("ids[1]") == 'morpho'
+        order = js("matches()")
+        assert sorted(order) == sorted(js("ids"))
+        assert js("new Set(matches().slice(0,7).map(k=>DB[k].cat)).size===7 && matches().slice(0,7).every(k=>DB[k].src)")
+        act("#grid .cardThumb")
+        act("[data-act=returnToList]")
+        p.wait_for_selector('#grid .entryCard')
+        assert js("matches()") == order
+        p.reload()
+        p.wait_for_selector('#grid .entryCard')
+        assert js("matches()")[:16] != order[:16]
+        assert sorted(js("matches()")) == sorted(order)
         assert js("MuseumCollection.records.every((r,i)=>r.category===DB[ids[i]].cat && r.id===holding(ids[i]).id)")
         assert not js("['逛展','创作室','对照看'].some(t=>document.body.innerText.includes(t))")
         p.wait_for_function('Array.from(document.querySelectorAll("#grid img")).slice(0,4).every(i=>i.complete && i.naturalWidth)')
         snap('home')
-        assert js("new Set(ids.slice(0,16).map(k=>DB[k].cat)).size") == 7
-        assert js("ids.slice(-24).filter(k=>!DB[k].hall).length") >= 12
+        assert js("new Set(matches().slice(0,16).map(k=>DB[k].cat)).size") == 7
+        assert js("new Set(matches().slice(-24).map(k=>DB[k].cat)).size") >= 5
         p.fill('#query', '新收录')
         assert p.locator('#grid .entryCard').count() == 445
         assert js("matches().every(k=>DB[k].license==='CC0 1.0' && DB[k].added && !DB[k].hall)")

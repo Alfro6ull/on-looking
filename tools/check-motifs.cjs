@@ -55,11 +55,11 @@ for (const {key,photo:p,tier,data} of lib.values()) {
   for (const mode of M.modes) {
     const colors=window.MuseumInspiration.palette(key,mode).colors;
     assert.ok(colors.every(M.legalColor),key+" "+mode);
-    for(const size of [1,2]){
-      const parts=M.triple(colors.slice(0,size));
+    for(const size of [1,2,3]){
+      const parts=M.palette(colors.slice(0,size));
       assert.ok(parts.every(M.legalColor));
-      assert.deepEqual(parts[2],parts[1],key+" should reuse the pattern color as accent");
-      assert.deepEqual(parts.slice(0,size),colors.slice(0,size));
+      assert.deepEqual(parts,colors.slice(0,size));
+      assert.ok(M.valid({...preset,colors:parts}));
     }
     const recipe={...preset,colors,shape:key,motif:key};
     assert.equal(M.tierOf(recipe),tier);
@@ -72,8 +72,18 @@ for (const {key,photo:p,tier,data} of lib.values()) {
 }
 const mixed={...preset,shape:approved[M.tiers[1]][0],motif:approved[M.tiers[2]][0]};
 assert.equal(M.tierOf(mixed),2);
-const repaint={...preset,colors:[{hex:"#656465",mode:"adjusted",photoKey:mixed.motif},...preset.colors.slice(1)]};
+const repaint={...preset,colors:[{hex:"#656465",mode:"adjusted",weight:30,photoKey:mixed.motif},...preset.colors.slice(1)]};
 assert.equal(M.tierOf(M.decode(M.encode(repaint))),2);
+const eight={...preset,colors:[...preset.colors,...[1,2,3,4].map(weight=>({mode:"custom",hex:"#F120A"+weight,weight})),repaint.colors[0]]};
+assert.deepEqual(M.decode(M.encode(eight)).colors,eight.colors);
+assert.equal(M.tierOf(eight),2);
+assert.ok(M.attribution(eight).includes(M.library.get(mixed.motif).photo.source));
+for(const weight of [0,-1,101,NaN,undefined,1.3]){
+  assert.throws(()=>M.encode({...eight,colors:[...eight.colors.slice(0,7),{...eight.colors[7],weight}]}));
+}
+assert.throws(()=>M.palette([]));
+assert.throws(()=>M.palette([...eight.colors,eight.colors[0]]));
+assert.throws(()=>M.palette([...eight.colors.slice(0,7),{...eight.colors[7],photoKey:"unknown"}]));
 assert.ok(!M.legalColor({mode:"custom",hex:"#FFFFFF",photoKey:mixed.motif}));
 assert.equal(M.sources(mixed).length,3);
 assert.ok(M.attribution(mixed).includes("Adapted artwork"));

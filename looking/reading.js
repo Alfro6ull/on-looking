@@ -351,7 +351,7 @@ Object.assign(actions, {
     if (MuseumFinder.returning) return MuseumFinder.step(n);
     let group = matches();
     if (entryOrigin === 'favorites') group = favoriteKeys();
-    if (!group.includes(readingKey)) group = ids;
+    if (!group.includes(readingKey)) group = catalogueKeys;
     if (group.length < 2) return toast('当前只有一件藏品');
     const next = (group.indexOf(readingKey) + Number(n) + group.length) % group.length;
     openReading(group[next], MuseumHall.viewOptions());
@@ -418,8 +418,8 @@ const indexText = Object.fromEntries(
 );
 function matches(text = query, subject = category) {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length && subject === '全部') return ids;
-  return ids.filter(k => (subject === '全部' || DB[k].cat === subject) &&
+  if (!words.length && subject === '全部') return catalogueKeys;
+  return catalogueKeys.filter(k => (subject === '全部' || DB[k].cat === subject) &&
     words.every(word => subjects.has(word) ? DB[k].cat === word : indexText[k].includes(word)));
 }
 actions.resetFilters = () => {
