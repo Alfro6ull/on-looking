@@ -178,6 +178,32 @@ def exercise(browser, base, mobile, out):
         click(close)
         assert not problems, problems
         print("PASS draft cancellation, apply/undo and proportional import from editor", flush=True)
+        click(".mix-editor [data-clear]")
+        page.goto(base+"#study?id=ornithoptera-priamus-nhmuk013603364&tab=colors&colors=schemes&palette=subject")
+        click(".scheme-guide summary")
+        for mode, target in (("subject",[47,29,24]),("detail",[45,31,24])):
+            click(f'.scheme-options [data-mode="{mode}"]')
+            assert page.locator(".scheme-guide table").is_visible()
+            assert page.locator(".scheme-guide tbody td:last-child").all_text_contents()==[f"{i}%" for i in target]
+            click(trial)
+            assert check(3)["expected"]==target
+            click('[data-ratio="1"]')
+            assert check(3)["expected"]==([55,26,19] if mode=="subject" else [51,30,19])
+            click(close)
+        click(".scheme-options [data-mode=mist]")
+        click(trial)
+        assert not page.locator(".studio-ratios").get_by_text("取色区占比").count()
+        assert check(3)["expected"]==page.evaluate("MuseumPalette.study().colors.map(c=>c.weight)")
+        click(close)
+        click(".scheme-options [data-mode=detail]")
+        click(trial)
+        click('[data-ratio="1"]')
+        click("[data-mix-print]")
+        page.wait_for_selector(".mix-editor")
+        assert [c["weight"] for c in page.evaluate(selected)]==[51,30,19]
+        click(".folder-status button")
+        assert not page.evaluate(selected)
+        print("PASS measured regions, suggested and derived areas, trial to mix and undo",flush=True)
     except Exception:
         print(page.url[:130], problems, flush=True)
         if out:

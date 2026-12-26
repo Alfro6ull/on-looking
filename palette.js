@@ -2,7 +2,25 @@
   "use strict";
   const folder = window.MuseumPaletteFolder;
   const lib = window.MuseumInspiration;
-  const roles = ["主色", "辅色", "点缀"];
+  const {formatShare} = window.MuseumRatios;
+  function ratioGuide({colors,share,mode}, expanded) {
+    let note;
+    if (share) {
+      const region = {detail:"选中的局部",subject:"主体取色区",native:"手账取色区"}[mode];
+      note = `面积按${region}内的样本估算。建议用量会放大小面积的颜色。在「试色」里可切换比例。`;
+    } else {
+      note = colors.some(c=>c.added)
+        ? "先看两种参考色的面积，再按调色后的明暗、鲜艳程度和对比度分配用量。新增颜色的用量参考原图中最小一块颜色的占比。"
+        : "从原图三色的面积出发，按调色后的明暗、鲜艳程度和对比度调整用量。越醒目的颜色，需要的面积越小。";
+    }
+    return `<details class="scheme-guide" ${expanded?"open":""}>
+      <summary><strong>建议用量</strong><span>${share?"对比取色区占比":"用量怎么算"}</span></summary>
+      ${share?`<table><thead><tr><th>颜色</th><th>取色区占比</th><th>建议用量</th></tr></thead>
+        <tbody>${colors.map((c,i)=>`<tr><th scope="row"><i style="background:${c.hex}"></i>${c.hex}</th>
+          <td>${formatShare(share[i])}</td><td>${c.weight}%</td></tr>`).join("")}</tbody></table>`:""}
+      <p>${note}</p>
+    </details>`;
+  }
   const schemeButtons = (key,options) => options.map(style => {
     const option = lib.palette(key, style);
     const label = lib.label(option);
@@ -86,7 +104,7 @@
     desk.hidden = !picked.length;
     desk.innerHTML = picked.length ? folder.strip(picked) + `查看已选 ${picked.length} 色` + icon("m9 5 7 7-7 7") : "";
     const bulk = panel.querySelector("[data-add-set]");
-    bulk.innerHTML = add + "整套加入搭配";
+    bulk.innerHTML = add + "按建议用量加入搭配";
     bulk.hidden = included || selection.length === 1;
     desk.parentElement.hidden = desk.hidden && bulk.hidden;
     bulk.title = included ? "搭配颜色" : "保留已选颜色，加入这" + selection.length + "色并打开搭配页面";
@@ -113,6 +131,9 @@
     const {panel, photo} = current;
     const entry = lib.palette(photo.key, mode);
     const colors = current.colors = entry.colors;
+    const ranked = [...colors].sort((a,b)=>b.weight-a.weight);
+    const roles = colors.map(c=>["主色","辅色","点缀"][ranked.indexOf(c)]);
+    const expanded = panel.querySelector(".scheme-guide")?.open;
     for (const b of panel.querySelectorAll("[data-mode]")) {
       b.setAttribute("aria-pressed", b.dataset.mode === mode);
     }
@@ -133,10 +154,10 @@
     current.caption = entry.original ? description[mode] : entry.source + " · " +
       (entry.source==="手调配色" ? entry.title : entry.tonal ? tonalDescription[mode] : description[mode]);
     panel.querySelector(".palette-origin").textContent = current.caption;
-    panel.querySelector(".palette-scheme").innerHTML = `<div class="palette-strip">${colors.map(({hex, weight}, i) =>
-      `<button type="button" data-point="${i}" style="background:${hex};flex:${weight}" aria-label="查看${roles[i]}来源"></button>`).join("")}</div>
+    panel.querySelector(".palette-scheme").innerHTML = `${ratioGuide(entry,expanded)}<div class="palette-strip">${colors.map(({hex, weight}, i) =>
+      `<button type="button" data-point="${i}" style="background:${hex};flex:${weight}" aria-label="查看${roles[i]}来源，建议用量 ${weight}%"></button>`).join("")}</div>
       ${colors.map(({hex, weight}, i) => `<div class="palette-row">
-        <button type="button" data-point="${i}" title="查看颜色来源" aria-label="查看${roles[i]}来源">
+        <button type="button" data-point="${i}" title="查看颜色来源" aria-label="查看${roles[i]}来源，建议用量 ${weight}%">
           <i style="background:${hex}"></i>${roles[i]}${colors[i].added ? '<small class="added-tag">加色</small>' : ""}<span>${weight}%</span>
         </button>
         <button type="button" data-copy="${i}" aria-label="复制${roles[i]} ${hex}"><code>${hex}</code>${duplicate}</button>
@@ -208,7 +229,7 @@
     const chosenMode = sourceMode==="manual" ? params.get("scheme") : sourceMode;
     mode = lib.options(photo.key).includes(chosenMode) ? chosenMode : "native";
     const data = window.FIELD_SWATCHES[photo.key];
-    const samples = data.points.map(([hex, x, y]) => ({hex, x, y, mode: "native", raw:true, photoKey: photo.key, weight: 20}));
+    const {colors:samples, share:journalShare} = lib.measured(photo.key,"journal");
     current = {photo, panel, samples, route, reset, mark};
     draw();
     const overlay = document.createElement("span");
@@ -288,7 +309,17 @@
       });
     }
     if (mountedRaw() && sourceMode!=="manual") {
-      if(sourceMode==="native" && params.has("point")){
+      if (params.has("trace") && sourceMode==="sampled") {
+        const mounted=current;
+        mounted.picker.ready.then(()=>{
+          if (current!==mounted || !mountedRaw()) return;
+          const index=samples.findIndex(p=>p.x===x && p.y===y);
+          if (index>=0 && mounted.picker.current()?.hex===samples[index].hex) {
+            mark(index,true);
+            panel.querySelector(".pick-breakdown").open=true;
+          }
+        });
+      } else if(sourceMode==="native" && params.has("point")){
         const index=samples.findIndex(p=>p.x===x&&p.y===y);
         if(index>=0){
           current.picker.pick({hex:samples[index].hex,x,y},false);
@@ -296,6 +327,7 @@
         }
       }
     } else if (sourceMode !== "manual") {
+      if(params.has("trace")) panel.querySelector(".scheme-guide").open=true;
       const idx = current.colors.findIndex(p => params.has("added") ? p.added : p.x === x && p.y === y);
       if (idx < 0 && params.has("point")) mark(samples.findIndex(p=>p.x===x && p.y===y),true);
       else mark(idx);
@@ -328,7 +360,7 @@
       }
       if (button.hasAttribute("data-save-raw")) return folder.save(samples, name + " · 原图五色");
       if (button.hasAttribute("data-copy-raw")) return folder.copySet(samples);
-      if (button.hasAttribute("data-try-raw")) return window.MuseumStudio.custom({colors:samples, name});
+      if (button.hasAttribute("data-try-raw")) return window.MuseumStudio.custom({colors:samples, name,share:journalShare});
       if (style || button.hasAttribute("data-reset-point")) {
         if (raw && !style) return changeView();
         if (style) {

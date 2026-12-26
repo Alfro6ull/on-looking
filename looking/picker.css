@@ -125,7 +125,6 @@
 #museum.study .scheme-group {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:6px}
 #museum.study .scheme-group>div {grid-area:1 / 1 / 2 / span 1;white-space:nowrap;font:14px var(--ui);color:var(--soft)}
 #museum.study .scheme-group>button {grid-row:2}
-#museum.study .palette-origin:not(.with-locator)::after {content:"比例为建议用量"}
 #museum.study .palette-more button {border:0;padding-inline:0;font-weight:500;color:var(--soft)}
 #museum.study .palette-more button:hover {color:var(--gold)}
 @container palette (max-width:472px) {

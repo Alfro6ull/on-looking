@@ -804,7 +804,9 @@
       return fragment("study",record.id,index,options);
     }
   };
-  narrow.addEventListener("change", () => { if (!main.hidden) render(false); });
+  // Only the gallery changes its markup at this breakpoint. Keep open
+  // proportion comparisons, manual points and notes in the detail view.
+  narrow.addEventListener("change", () => { if (!main.hidden && route?.mode==="gallery") render(false); });
   main.addEventListener("click", event => {
     const button = event.target.closest("button[data-view]");
     if (!button) return;

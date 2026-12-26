@@ -12,8 +12,7 @@
     return {...c, l:L*lightnessScale, a:chromaScale*C*Math.cos(h), b:chromaScale*C*Math.sin(h),
       vivid:tonal ? 0 : Math.min(1,chromaScale*C/.20)};
   }
-  function analyze(key) {
-    if (cache.has(key)) return cache.get(key);
+  function histogram(key) {
     const tonal = !!window.COLOR_STUDIES[key]?.tonal;
     const bytes = Uint8Array.from(atob(window.PICKER_SAMPLES[key]), c=>c.charCodeAt(0));
     const data = new DataView(bytes.buffer);
@@ -26,6 +25,11 @@
       bins.push(sample({hex, x:data.getUint16(i+3), y:data.getUint16(i+5), count,
         edge:Math.min(1,bytes[i+10]/140)},tonal));
     }
+    return {bins,total,tonal};
+  }
+  function analyze(key) {
+    if (cache.has(key)) return cache.get(key);
+    const {bins,total,tonal} = histogram(key);
     // Keep small high-contrast details, but don't reward isolated noise.
     const cutoff = Math.min(.0012*total, bins.map(p=>p.count).sort((a,b)=>b-a)[7]);
     const pool = bins.filter(p=>p.count>=cutoff);
@@ -105,15 +109,7 @@
       observed[d.indexOf(Math.min(...d))] += bin.count;
     }
     const share = observed.map(n=>n/plate.total);
-    // Compress very large areas and give each accent a usable share.
-    const mass = share.map(s=>s**.78);
-    const sum = mass.reduce((a,b)=>a+b,0);
-    const base = Math.floor(18/points.length);
-    const weights = mass.map(m=>base+(100-base*points.length)*m/sum);
-    const whole = weights.map(Math.floor);
-    const order = weights.map((v,i)=>i).sort((a,b)=>(weights[b]-whole[b])-(weights[a]-whole[a]));
-    for (const i of order.slice(0,100-whole.reduce((a,b)=>a+b,0))) whole[i]++;
-    return {share,weights:whole};
+    return {share,weights:window.MuseumRatios.suggested(share)};
   }
 
   function extract(key, n=0, pins=[]) {
@@ -121,7 +117,8 @@
     const size = Math.max(n || plate.base.ideal, pins.length);
     const isPin = c=>pins.some(p=>p.hex===c.hex);
     const seeded = pins.filter(c=>c.anchor);
-    const order = seeded.length ? rank(plate,seeded).chosen : plate.base.chosen;
+    const order = seeded.length===size ? seeded.map(c=>sample(c,plate.tonal))
+      : seeded.length ? rank(plate,seeded).chosen : plate.base.chosen;
     // Locking an existing swatch alone must not reshuffle its neighbours.
     let slots = size-pins.length;
     const chosen = order.filter(p=>isPin(p)||slots-- > 0);
@@ -148,11 +145,19 @@
   function summary(key) {
     if (!summaries.has(key)) {
       const {chosen,ideal}=analyze(key).base;
-      summaries.set(key,{strip:chosen.slice(0,ideal).map(c=>c.hex),trio:extract(key,3).colors});
+      const {colors,share} = extract(key,3);
+      summaries.set(key,{strip:chosen.slice(0,ideal).map(c=>c.hex),trio:colors,share});
     }
     return summaries.get(key);
   }
   const preview = key => summary(key).strip;
   const trio = key => summary(key).trio;
-  window.MuseumPicker = Object.freeze({extract,encode,preview,trio});
+  const trioShare = key => summary(key).share;
+  // A recommendation already knows all three points. Skip building a full
+  // distance table and ranking eight candidates just to measure those points.
+  function pinnedShare(key,points) {
+    const plate = cache.get(key) || histogram(key);
+    return ratios(plate,points.map(p=>sample(p,plate.tonal))).share;
+  }
+  window.MuseumPicker = Object.freeze({extract,encode,preview,trio,trioShare,pinnedShare});
 })();

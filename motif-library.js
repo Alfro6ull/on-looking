@@ -106,7 +106,15 @@
       const colors=palette.map(([photoKey,mode,hex,weight,x,y])=>mode==="custom"&&!photoKey?{mode,hex,weight}:mode==="adjusted"?{mode,hex,photoKey,weight}:
         {photoKey,mode,hex,weight,...(x===null&&y===null?{added:true}:{x,y})});
       const r={v,shape,motif,colors,feature,style,density,seed,turn,clear};
-      return valid(r)?r:null;
+      if (!valid(r)) return null;
+      // Reference pixels are derived from the verified catalogue, never
+      // taken from the shared URL. Keep the user's custom amounts intact.
+      for (const c of colors) {
+        if (!lib.art.includes(c.mode) || c.added) continue;
+        const match=lib.palette(c.photoKey,c.mode).colors.find(p=>p.hex===c.hex && p.x===c.x && p.y===c.y);
+        if (match?.referenceHex) c.referenceHex=match.referenceHex;
+      }
+      return r;
     } catch {return null;}
   }
   window.MuseumMaterials=Object.freeze({library,styles,features,tiers,links,notes,modes,valid,legalColor,

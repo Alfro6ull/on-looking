@@ -613,7 +613,7 @@ def exercise(browser, base, width, out):
         act(".saved-title button")
         p.wait_for_selector(".mix-editor .mix-row")
         assert js("MuseumPaletteFolder.selected()") == chosen
-        assert p.locator(".mix-row .pct").all_text_contents() == ["15%","85%"]
+        assert p.locator(".mix-row .pct").all_text_contents() == ["14.8%","85.2%"]
         act(".mix-editor [data-clear]")
         view("#study?id=cma165186&tab=colors&n=6", ".pick-strip")
         act('[data-sample="1"]')

@@ -151,3 +151,62 @@ const blue = lib.palette("a9bb2a9e164aaf512b7f","mist");
 assert.equal(blue.source,"手调配色");
 assert.equal(blue.colors[1].hex,"#22437A");
 console.log("Verified", picked, "handpicked photos and palette sources", sourceTotals);
+
+// Exercise the actual public options. Only some photographs have a distinct
+// detail, and derived palettes must never claim to measure invented pixels.
+const ratios = window.MuseumRatios;
+const splits = new Map();
+let measuredTotal = 0, styledTotal = 0;
+for (const [key, study] of Object.entries(window.COLOR_STUDIES)) {
+  const {counts} = study;
+  assert.equal(ratios.sum(counts.native),ratios.sum(counts.subject));
+  assert.equal(ratios.sum(counts.journal),ratios.sum(counts.subject));
+  assert.equal(!!counts.detail,!!study.detail);
+  if (counts.detail) assert.ok(ratios.sum(counts.detail)<=ratios.sum(counts.subject));
+  for (const mode of [...lib.options(key),"journal"]) {
+    const {colors,share} = mode==="journal" ? lib.measured(key,mode) : lib.palette(key,mode);
+    const weights = ratios.weights(colors);
+    assert.equal(weights.length,mode==="journal"?5:3);
+    assert.ok(weights.every(n=>Number.isInteger(n) && n>0));
+    assert.equal(ratios.sum(weights),100);
+    if (counts[mode]) {
+      assert.ok(counts[mode].every(n=>Number.isInteger(n) && n>0));
+      assert.deepEqual(share,ratios.fractions(counts[mode]));
+      assert.deepEqual(weights,ratios.suggested(share));
+      if (mode!=="journal") measuredTotal++;
+    } else {
+      assert.equal(share,undefined);
+      styledTotal++;
+    }
+    if (!splits.has(mode)) splits.set(mode,new Set());
+    splits.get(mode).add(weights.join());
+  }
+}
+assert.equal(measuredTotal,2527);
+assert.equal(styledTotal,4925);
+for (const [mode,variants] of splits) assert.ok(variants.size>50,"Repeated fixed ratios for "+mode);
+assert.equal(ratios.formatShare(.0007),"<0.1%");
+assert.equal(ratios.formatShare(1/160),"0.6%");
+assert.deepEqual(ratios.suggested([1]),[100]);
+assert.ok(ratios.suggested([.95,.05])[1]>5);
+console.log("Verified",measuredTotal,"measured and",styledTotal,"styled palettes. Distinct ratios:",
+  Object.fromEntries([...splits].map(([mode,variants])=>[mode,variants.size])));
+
+// Pinned recommendations and the source detail page must use the same three
+// points, even if the journal displays them in a different order.
+const journal = lib.measured(bird,"journal").colors;
+const anchors = [journal[4],journal[1],journal[3]].map(c=>({...c,anchor:true}));
+const picker = window.MuseumPicker;
+assert.deepEqual(picker.pinnedShare(bird,anchors),picker.extract(bird,3,anchors).share);
+require("../color-loans.js");
+for (const [a,b] of [[1,1],[1,99],[50,50],[100,100]]) {
+  const mix = [{...anchors[0],weight:a},{...anchors[1],weight:b}];
+  const add = share=>window.MuseumLoans.withSuggestion(mix,mix,{candidate:anchors[2],share});
+  const light = add([.6,.39,.01]), heavy = add([.01,.01,.98]);
+  for (const result of [light,heavy]) {
+    assert.equal(result[0].weight*b,result[1].weight*a);
+    assert.ok(result.every(c=>Number.isInteger(c.weight) && c.weight>=1 && c.weight<=100));
+  }
+  assert.ok(heavy[2].weight>light[2].weight);
+  assert.deepEqual(ratios.weights(mix),[a,b]);
+}

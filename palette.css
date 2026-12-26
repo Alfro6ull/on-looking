@@ -113,7 +113,20 @@ body[data-hall="cabinet"] .study .frame {
 .palette-panel :is([data-add],[data-extra])[aria-pressed=true] {font-weight:600}
 .palette-panel :is([data-add],[data-extra]) svg {width:15px;height:15px}
 .palette-origin:not(.with-locator) {display:flex;justify-content:space-between;align-items:baseline;gap:4px;flex-wrap:wrap;letter-spacing:0}
-.palette-origin:not(.with-locator)::after {content:"百分比为建议用量";font-size:13px}
+.scheme-guide {margin:0 0 .5em; font:14px/1.6 var(--ui); color:var(--soft); letter-spacing:0}
+.scheme-guide summary {display:flex; width:100%; align-items:center; justify-content:space-between; gap:8px; min-height:40px; cursor:pointer; list-style:none}
+.scheme-guide summary::-webkit-details-marker {display:none}
+.scheme-guide strong {font-size:15px; color:var(--text,inherit)}
+.scheme-guide summary span {color:var(--gold); font-weight:500}
+.scheme-guide summary span::after {content:""; display:inline-block; width:7px; height:7px; margin:0 4px 3px 10px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg)}
+.scheme-guide[open] summary span::after {transform:rotate(225deg); margin-bottom:0}
+.scheme-guide table {width:100%; border-collapse:collapse; color:inherit; font-size:inherit; line-height:1.5; font-variant-numeric:tabular-nums}
+.scheme-guide th,.scheme-guide td {border-bottom:1px solid var(--hair); padding:5px 0; text-align:right; font-weight:400}
+.scheme-guide th:first-child {text-align:left}
+.scheme-guide tbody th {font:13px var(--mono)}
+.scheme-guide td:last-child {font-weight:600}
+.scheme-guide i {display:inline-block; width:15px; height:15px; border:1px solid var(--hair); border-radius:2px; vertical-align:-2px; margin-right:7px}
+.scheme-guide p {margin:6px 0 14px; font:inherit}
 .all-samples, .study-info { border-top:1px solid var(--rule); font:15px/1.5 var(--ui) }
 .all-samples summary, .study-info summary { display:flex; align-items:center; justify-content:space-between; font:500 18px var(--serif); cursor:pointer; padding:14px 3px; list-style:none; letter-spacing:.03em }
 :is(.all-samples,.study-info) summary::-webkit-details-marker { display:none }

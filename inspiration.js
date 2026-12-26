@@ -2,6 +2,7 @@
 (() => {
   "use strict";
   const {scheme, oklch, srgb} = window.MuseumColors;
+  const {fractions,suggested,styleWeights} = window.MuseumRatios;
   const degree = Math.PI / 180;
   const modes = {
     native: "原生色", wing: "换主色", spot: "放大点缀",
@@ -22,38 +23,39 @@
     hue: ["绿","青","蓝","紫","粉","红","橘红","橙","黄","褐","黑","白","灰"]
   };
 
-  // Editorial titles and artist-selected references for the comparison set.
+  // Editorial titles, hex values and references. The same dynamic amount
+  // model now runs on both the handpicked and generated versions.
   // Coordinates for a new accent are deliberately absent.
   const studies = {
     d62d344f324b01b84069: {
       native: ["夜林"], wing: ["新叶"], spot: ["晴午"],
-      mist: ["薄雾", ["#CFE2C1","#10463F","#F1794E"], [65,30,5], [1,0]],
-      neon: ["极光", ["#251441","#46EBD5","#D18BFF"], [52,34,14], [0,1]],
-      atelier: ["古董花园", ["#632233","#D6B466","#9BCBB9"], [48,35,17], [0,2]]
+      mist: ["薄雾", ["#CFE2C1","#10463F","#F1794E"], [1,0]],
+      neon: ["极光", ["#251441","#46EBD5","#D18BFF"], [0,1]],
+      atelier: ["古董花园", ["#632233","#D6B466","#9BCBB9"], [0,2]]
     },
     a9bb2a9e164aaf512b7f: {
       native: ["蝶蓝"], wing: ["晴海"], spot: ["冰晶"],
-      mist: ["雪后天光", ["#E5E6FC","#22437A","#D57476"], [71,22,7], [2,0]],
-      neon: ["深海电光", ["#111456","#10D4F3","#FF659D"], [56,30,14], [0,1]],
-      atelier: ["蓝调日落", ["#2241AA","#E7DEFF","#FF9346"], [50,32,18], [0,2]]
+      mist: ["雪后天光", ["#E5E6FC","#22437A","#D57476"], [2,0]],
+      neon: ["深海电光", ["#111456","#10D4F3","#FF659D"], [0,1]],
+      atelier: ["蓝调日落", ["#2241AA","#E7DEFF","#FF9346"], [0,2]]
     },
     d50255879852a1f8d502: {
       native: ["朽木"], wing: ["亚麻"],
-      mist: ["麦浪", ["#EDDFB4","#65432C","#3E8879"], [62,24,14], [1,0]],
-      neon: ["炉火", ["#321C29","#F79557","#BAC2FF"], [57,29,14], [0,2]],
-      atelier: ["赤陶", ["#B05136","#F2DCAB","#284F66"], [44,38,18], [2,1]]
+      mist: ["麦浪", ["#EDDFB4","#65432C","#3E8879"], [1,0]],
+      neon: ["炉火", ["#321C29","#F79557","#BAC2FF"], [0,2]],
+      atelier: ["赤陶", ["#B05136","#F2DCAB","#284F66"], [2,1]]
     },
     f80096c23c11349a50dd: {
       native: ["草纸"], wing: ["松烟"],
-      mist: ["稻田来信", ["#EEE8CD","#514D35","#B75035"], [70,21,9], [0,1]],
-      neon: ["月下银杏", ["#262F32","#E5D788","#E5829A"], [60,30,10], [1,0]],
-      atelier: ["铅白与赭", ["#D2C299","#522B19","#4C6CB9"], [56,32,12], [0,1]]
+      mist: ["稻田来信", ["#EEE8CD","#514D35","#B75035"], [0,1]],
+      neon: ["月下银杏", ["#262F32","#E5D788","#E5829A"], [1,0]],
+      atelier: ["铅白与赭", ["#D2C299","#522B19","#4C6CB9"], [0,1]]
     },
     "7844e2f300f32d223e97": {
       native: ["蓝眼斑"], spot: ["湖心"],
-      mist: ["浅滩", ["#BCD6E1","#602D1E","#FFD678"], [60,26,14], [2,0]],
-      neon: ["夜焰", ["#21264F","#FF793D","#74F5E3"], [51,34,15], [2,0]],
-      atelier: ["靛蓝与柿", ["#254FA2","#F39C58","#FFF2CA"], [48,34,18], [2,0]]
+      mist: ["浅滩", ["#BCD6E1","#602D1E","#FFD678"], [2,0]],
+      neon: ["夜焰", ["#21264F","#FF793D","#74F5E3"], [2,0]],
+      atelier: ["靛蓝与柿", ["#254FA2","#F39C58","#FFF2CA"], [2,0]]
     }
   };
   const families = [
@@ -66,6 +68,17 @@
     return Math.max(0, [30,62,101,161,210,262,318,348].findIndex(end => angle < end));
   }
   const cache = new Map();
+  function measured(key,mode) {
+    const study = window.COLOR_STUDIES[key];
+    const journal = mode==="journal";
+    const points = journal || mode==="native" ? window.FIELD_SWATCHES[key].points : study[mode];
+    const share = fractions(study.counts[mode]);
+    const amounts = suggested(share);
+    const colors = points.slice(0,share.length).map(([hex,x,y],i)=>({
+      hex,x,y,photoKey:key,mode:journal?"native":mode,weight:amounts[i],...(journal?{raw:true}:{})
+    }));
+    return {colors,share};
+  }
   // Constrain the palette to the source's colourfulness. In a monochrome
   // photograph, separate the three roles by value and retain the paper tint.
   function restrain(colors, lab, mode, tonal) {
@@ -88,11 +101,10 @@
   function palette(key, mode = "native") {
     const id = key + "/" + mode;
     if (cache.has(id)) return cache.get(id);
-    if (mode === "detail" || mode === "subject") {
-      const group = window.COLOR_STUDIES?.[key]?.[mode];
-      if (!group) return palette(key);
-      const colors = group.map(([hex,x,y],i) => ({hex,x,y,photoKey:key,mode,weight:[55,30,15][i]}));
-      const p = {id,key,mode,colors,title:colorPair(colors),source:"原图取色",original:true};
+    if (mode === "detail" || mode === "subject" || mode === "native") {
+      if (mode==="detail" && !window.COLOR_STUDIES[key].detail) return palette(key);
+      const {colors,share} = measured(key,mode);
+      const p = {id,key,mode,colors,share,title:studies[key]?.[mode]?.[0] || colorPair(colors),source:"原图取色",original:true};
       cache.set(id,p);
       return p;
     }
@@ -101,18 +113,20 @@
     const derived = !original && !selected;
     // Style previews and search use the same unpinned three pixels. Journal
     // swatches and editorial colour studies keep their own source coordinates.
-    const raw = derived && window.MuseumPicker ? window.MuseumPicker.trio(key) : scheme(key,"native");
+    const raw = derived ? window.MuseumPicker.trio(key) : palette(key).colors;
+    const areas = derived ? window.MuseumPicker.trioShare(key) : palette(key).share;
     const lab = raw.map(c => oklch(c.hex));
     const tonal = derived && (!!window.COLOR_STUDIES?.[key]?.tonal || lab.every(p=>p[1]<.035));
-    let colors, title;
+    let colors, title, refs;
     if (real.includes(mode)) {
       // Let the tiny accent lead, then use the darker or lighter remaining sample as ink.
       const ink = Math.abs(lab[2][0]-lab[0][0]) >= Math.abs(lab[2][0]-lab[1][0]) ? 0 : 1;
       const order = mode === "wing" ? [1,0,2] : mode === "spot" ? [2,ink,1-ink] : [0,1,2];
-      const ratio = mode === "wing" ? [57,33,10] : [49,35,16];
-      colors = order.map((i, j) => ({...raw[i], mode, weight: mode === "native" ? raw[i].weight : ratio[j]}));
+      const ratio = suggested(areas).sort((a,b)=>b-a);
+      colors = order.map((i, j) => ({...raw[i], mode, weight:ratio[j]}));
     } else if (mode === "vintage" || mode === "muted") {
-      colors = scheme(key, mode, raw).sort((a,b)=>b.weight-a.weight);
+      refs = [0,1,2];
+      colors = scheme(key, mode, raw);
     } else {
       // Score a small vivid marking against the broad ground. Use a contrasting
       // swatch as ink, and a freely introduced third hue. No randomized seeds.
@@ -131,34 +145,36 @@
       // Keep the contrast visible when the two original hues are almost opposite.
       const accent = hue + Math.max(108*degree,(112 + lab[pale][0] * 68) * degree + offset * .55);
       const inkHue = hue + .38 + offset * .38;
-      let refs, hexes, weights;
+      let hexes;
       if (mode === "mist") {
         refs = [primary, dark];
         hexes = [srgb(.82 + L*.12, .032 + C*.24, hue), srgb(.25 + lab[dark][0]*.19, .045 + lab[dark][1]*.34, inkHue),
           srgb(.64 + L*.055, .164, accent)];
-        weights = [66,25,9];
       } else if (mode === "neon") {
         refs = [dark, primary];
         hexes = [srgb(.19 + lab[dark][0]*.17, .079, hue - 1.05 + offset*.45),
           srgb(.67 + L*.20, .158 + C*.29, hue + .12), srgb(.79,.184,accent - .7)];
-        weights = [54,32,14];
       } else {
         const light = L > .64;
         refs = [primary, light ? dark : pale];
         hexes = [srgb(light ? .62 + L*.22 : .34 + L*.18,.104 + C*.29,hue),
           srgb(light ? .23 + lab[dark][0]*.13 : .87 + lab[pale][0]*.085,.067,inkHue),
           srgb(light ? .52 : .72,.178,accent + .29)];
-        weights = [45,37,18];
       }
       title = families[f][art.indexOf(mode) + 1] + ["轻雾","之夜","拼贴"][art.indexOf(mode)];
-      if (selected) [,hexes,weights,refs] = selected;
+      if (selected) [,hexes,refs] = selected;
       colors = hexes.map((hex,i) => {
         const base = raw[refs[i]];
         const origin = base ? {x:base.x,y:base.y,referenceHex:base.hex} : {added:true};
-        return {hex,weight:weights[i],mode,photoKey:key,...origin};
+        return {hex,mode,photoKey:key,...origin};
       });
     }
     if (derived) colors = restrain(colors,lab,mode,tonal);
+    if (refs) {
+      const amounts = styleWeights(colors,areas,refs,mode);
+      colors.forEach((c,i)=>{ c.weight=amounts[i]; });
+      if (refs.length===3) colors.sort((a,b)=>b.weight-a.weight);
+    }
     const source = original ? "原图取色" : selected?.[1] ? "手调配色" : "算法配色";
     const result = {id,key,mode,colors,title:selected?.[0] || (!tonal && title) || colorPair(colors),original,source,tonal};
     cache.set(id, result);
@@ -251,5 +267,5 @@
     return Object.keys(filters).filter(group => filters[group].size &&
       !tags[group].some(tag => filters[group].has(tag)));
   }
-  window.MuseumInspiration = Object.freeze({names,label,options,modes,real,art,palette,describe,groups,missing,distance,hueName});
+  window.MuseumInspiration = Object.freeze({names,label,options,modes,real,art,palette,measured,describe,groups,missing,distance,hueName});
 })();

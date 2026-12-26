@@ -99,6 +99,39 @@ def exercise(browser, args):
         refs = selected()
         item = p.locator(".suggest-list li").filter(has_text="蓝色水烟壶座")
         assert item.count() == 1
+        preview = item.locator(".suggest-color span").inner_text()
+        source_area = item.locator(".suggest-color small").inner_text().split()[1]
+        assert len(set(p.locator(".suggest-color span").all_text_contents())) > 1
+        click(".suggest-method summary")
+        assert p.locator(".suggest-proof").count() == 3
+        assert p.locator(".suggest-proof a").count() == 9
+        assert all("%" in s for s in p.locator(".suggest-proof a").all_text_contents())
+        capture("sources")
+        click(".suggest-method summary")
+        # Adjustment must not replace the group or the linked source points.
+        click("[data-action=next]")
+        second_page = p.locator(".suggest-color code").all_text_contents()
+        assert second_page and "#DBC078" not in second_page
+        click("[data-edit]")
+        # The preview should change during the drag, before the change event.
+        p.locator(".mix-row input").first.evaluate("""el => {
+          el.value = '84';
+          el.dispatchEvent(new Event('input', {bubbles:true}));
+        }""")
+        assert p.evaluate("""Array.from(document.querySelectorAll('.trial-colors')).every(bar=>
+          bar.children[0].style.flexGrow==='84' && bar.children[1].style.flexGrow==='16')""")
+        assert p.locator(".suggest-color code").all_text_contents()==second_page
+        click("[data-cancel-edit]")
+        assert selected()==refs
+        assert p.locator(".suggest-color code").all_text_contents()==second_page
+        click("[data-edit]")
+        p.locator(".mix-row input").first.fill("77")
+        click(".mix-steps [data-action=down]")
+        click("[data-edit]")
+        assert selected()[1]["weight"]==77
+        click(".folder-status button")
+        assert selected()==refs
+        recommend()
         before = item.locator(".trial-colors i").evaluate_all(
             "es=>es.map(e=>[e.style.background,e.style.flexGrow])"
         )
@@ -114,12 +147,19 @@ def exercise(browser, args):
             )
             == before
         )
-        assert p.locator(".pct").all_text_contents() == ["55%", "30%", "15%"]
+        ratios = p.locator(".pct").all_text_contents()
+        assert ratios[-1] == preview and abs(sum(float(r[:-1]) for r in ratios) - 100)<.16
+        click(".work-actions [data-action=try]")
+        assert p.locator(".studio-swatches button").all_text_contents()==ratios
+        click(".print-studio [data-dismiss]")
         click(".mix-row:nth-child(3) a")
         p.wait_for_selector(".photo-locator")
         assert "#DBC078" in p.locator(".palette-origin").inner_text()
         assert p.locator(".pick-line [data-extra]").get_attribute("aria-pressed") == "true"
         assert p.locator(".pick-line code").inner_text() == "#DBC078"
+        assert p.locator(".pick-strip [data-sample]").count()==3
+        assert p.locator(".pick-table").is_visible()
+        assert p.locator(".pick-table tbody tr").last.locator("td").nth(1).inner_text() == source_area
         capture("trace")
         click("[data-act=returnToList]")
         click("[data-name]")

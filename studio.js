@@ -36,6 +36,7 @@
           <p id="print-instruction"></p>
         </div>
         <div class="studio-actions">
+          <button data-mix-print class="folio-primary">用这版搭配</button>
           <button data-save-print class="folio-primary">保存这版配色</button>
           <button data-share-print>复制分享链接</button>
         </div>
@@ -134,8 +135,7 @@
     const total=sum(weights(colors));
     q(".studio-status").replaceChildren();
     modal.querySelectorAll("[data-scene]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.scene===scene));
-    const fractions=colors.map(c=>100*c.weight/total);
-    const labels=fractions.map(n=>n<.1?"<0.1%":Math.round(n*10)/10+"%");
+    const labels=folder.proportions(colors);
     [...swatches.children].forEach((b,i)=>{
       b.textContent=labels[i];
       b.setAttribute("aria-label",`第 ${i+1} 色 ${colors[i].hex}，占 ${labels[i]}`);
@@ -163,6 +163,9 @@
     const save=q("[data-save-print]");
     const saved=folder.contains(colors,scene);
     const applying=!!item.apply && colors.length>1;
+    const canMix=!item.apply && !!document.querySelector("#museum:not([hidden]) .palette-panel");
+    q("[data-mix-print]").hidden=!canMix;
+    save.classList.toggle("folio-primary",!canMix);
     save.textContent=applying?"应用到搭配":saved?"已保存到我的":"保存这版配色";
     save.disabled=applying ? preset===0 : saved;
     if (frame) cancelAnimationFrame(frame);
@@ -224,6 +227,9 @@
       });
       choose(state.active);
       render();
+    } else if (b.hasAttribute("data-mix-print")) {
+      const colors=state.colors;
+      return window.MuseumEditorLayers.dismiss(modal,()=>folder.addSet(colors));
     } else if (b.hasAttribute("data-save-print")) {
       const item=state.choices[state.index];
       if (item.apply && state.colors.length>1) {

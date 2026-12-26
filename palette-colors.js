@@ -102,6 +102,57 @@
     const total=sum(weights(colors));
     return colors.map(c=>100*c.weight/total);
   }
-  window.MuseumRatios = Object.freeze({sum,weights,distribute,resize,percentages});
+  function fractions(counts) {
+    const total = sum(counts);
+    return counts.map(n=>n/total);
+  }
+
+  // The raw picker and each measured region use the same area compression.
+  // Preserve the measured distribution separately, including zero-coverage pins.
+  function suggested(share) {
+    const mass = share.map(s=>s**.78);
+    const total = sum(mass);
+    const base = Math.floor(18/share.length);
+    const exact = mass.map(m=>base+(100-base*share.length)*m/total);
+    const whole = exact.map(Math.floor);
+    const order = whole.map((_,i)=>i).sort((a,b)=>(exact[b]-whole[b])-(exact[a]-whole[a]));
+    for (const i of order.slice(0,100-sum(whole))) whole[i]++;
+    return whole;
+  }
+
+  // A design heuristic, not a measurement of the source. A more vivid colour
+  // or one that stands apart from its neighbours needs less space to be seen.
+  function prominence(colors, areas) {
+    const lab = colors.map(c=>{
+      const [l,ch,h] = oklch(c.hex);
+      return {l,ch,a:ch*Math.cos(h),b:ch*Math.sin(h)};
+    });
+    return lab.map(p=>{
+      const contrast = sum(lab.map((q,i)=>areas[i] * Math.hypot(p.l-q.l,p.a-q.a,p.b-q.b)));
+      return 1 + 2.3*p.ch + .38*(1-p.l) + 1.12*contrast;
+    });
+  }
+
+  function styleWeights(colors, source, refs, mode) {
+    const area = suggested(source);
+    if (refs.length===3) {
+      const amounts = refs.map(i=>area[i]);
+      const impact = prominence(colors,fractions(amounts));
+      return distribute(amounts.map((v,i)=>v/impact[i]),100);
+    }
+    // Two transformed references and one invented accent. The accent has
+    // no source pixels. Let the smallest source area guide how much detail
+    // to allow. Mist favours a broad ground, clash a more even split.
+    const [ground, ink] = refs.map(i=>area[i]);
+    const detail = Math.min(...area);
+    const impact = prominence(colors,fractions([ground,ink,detail]));
+    const [breadth, emphasis] = {mist:[1.55,.68],neon:[.95,1.15],atelier:[.46,1.55]}[mode];
+    const lead = 1 + breadth * Math.sqrt(ground/ink) * impact[1]/impact[0];
+    const accent = emphasis * Math.sqrt(detail/(ground+ink)) * impact[1]/impact[2];
+    return distribute([lead,1,accent/(1+accent)],100);
+  }
+  const formatShare = s => s>0 && s<.001 ? "<0.1%" : Math.round(1000*s)/10+"%";
+  window.MuseumRatios = Object.freeze({sum,weights,distribute,resize,percentages,
+    fractions,suggested,prominence,styleWeights,formatShare});
   window.MuseumColors = Object.freeze({scheme, ink, oklch, srgb});
 })();

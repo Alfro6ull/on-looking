@@ -68,6 +68,7 @@
       button.onclick = () => {
         if (!undo) return;
         state = undo;
+        endEditing();
         resetSuggestions();
         undo = null;
         persist();
@@ -110,15 +111,11 @@
     message(text.includes("#study?") ? "已复制分享链接" : text.includes("%") ? "已复制色值与比例" : text.includes(" ") ? "已复制整套 HEX 色值" : "已复制 " + text);
   }
 
-  // Use largest remainders so the displayed percentages sum to 100.
+  // Show identical quantities identically in the draft, trial and clipboard.
+  // Only round for display. Internally keep the original relative amounts.
   function proportions(colors) {
-    const total = colors.reduce((sum, c) => sum + c.weight, 0);
-    const raw = colors.map(c => 100 * c.weight / total);
-    const values = raw.map(Math.floor);
-    const remainder = 100 - values.reduce((sum, n) => sum + n, 0);
-    const order = raw.map((n, i) => ({i, fraction: n - values[i]})).sort((a, b) => b.fraction - a.fraction);
-    order.slice(0, remainder).forEach(({i}) => values[i]++);
-    return values.map(p => p ? p + "%" : "<1%");
+    const {fractions,formatShare,weights} = window.MuseumRatios;
+    return fractions(weights(colors)).map(formatShare);
   }
   const strip = colors => `<span class="palette-strip" aria-hidden="true">${colors.map(c =>
     `<span style="background:${c.hex};flex:${c.weight}"></span>`).join("")}</span>`;
@@ -157,6 +154,7 @@
   function add(color, inlineFeedback = false) {
     if (!isColor(color)) return;
     if (state.mix.some(c => same(c, color))) return open();
+    endEditing();
     state.mix.push({...color});
     resetSuggestions();
     persist();
@@ -166,6 +164,7 @@
   function toggle(color) {
     const index = state.mix.findIndex(c => same(c, color));
     if (index < 0) return add(color);
+    endEditing();
     state.mix.splice(index, 1);
     resetSuggestions();
     if (!state.mix.length) state.name = "";
@@ -175,6 +174,8 @@
   }
   function addSet(colors) {
     if (!validColors(colors)) return;
+    endEditing();
+    firstThree=false;
     const before = JSON.stringify(state);
     const rest = state.mix.filter(c => !colors.some(n=>same(n,c)));
     state.mix = [...colors.map(c=>({...c})), ...rest];
@@ -207,10 +208,21 @@
     if (folder.isConnected) draw();
     message(persistent ? "已保存到「我的」" : warning);
   }
-  function sourceLink(color, pinpoint = true, set) {
+  function sourceLink(color, pinpoint = true, set, recommendation) {
     const {id, index} = photos.get(color.photoKey);
     const params = new URLSearchParams({id, photo: index + 1, hall: document.body.dataset.hall, palette: color.mode});
     if (color.raw) params.set("colors", "raw");
+    const trio = recommendation?.candidate.trio || color.trio;
+    if (recommendation || trio) params.set("trace","1");
+    if (color.raw && typeof trio==="string" && /^[0-4]{3}$/.test(trio) && new Set(trio).size===3) {
+      const points = window.FIELD_SWATCHES[color.photoKey].points;
+      const pins = [...trio].map((slot,i)=>{
+        const [,x,y] = points[slot];
+        return {x,y,pin:i+1,anchor:true};
+      });
+      params.set("palette","sampled");
+      window.MuseumPicker.encode(params,3,pins);
+    }
     if (color.mode === "sampled" && set) window.MuseumPicker.encode(params,set.length,set);
     if (color.added) params.set("added", "1");
     else if (pinpoint || color.mode === "manual") params.set("point", color.x + "," + color.y);
@@ -220,15 +232,23 @@
     if (color.mode === "manual") return "自由取色";
     if (color.mode === "sampled") return color.manual ? "原图取色 · 手动选点" : "原图取色";
     if (color.mode === "detail" || color.mode === "subject") return modes[color.mode];
-    if (color.raw) return "原图取色";
+    if (color.raw) return color.trio ? "原图取色 · 推荐" : "手账取色";
     const scheme = window.MuseumInspiration.palette(color.photoKey, color.mode);
-    if (scheme.original) return window.FIELD_SWATCHES[color.photoKey].picked ? "预设取色" : "原图取色";
+    if (scheme.original) return modes[color.mode];
     return scheme.source + " · " + window.MuseumInspiration.label(scheme);
   }
   let editing = false, naming = false, firstThree = false;
   const outputColors = (colors=state.mix) => firstThree ? colors.slice(0,3) : colors;
   const {weights,resize}=window.MuseumRatios;
-  let adjusting;
+  let adjusting, beforeEdit;
+  function endEditing() {
+    editing=false;
+    adjusting=beforeEdit=null;
+  }
+  function beginEditing() {
+    editing=true;
+    beforeEdit=state.mix.map(c=>({...c}));
+  }
   let suggesting = false, anchorIds = [], page = 0, results = [];
   // Keep a visit to the source photo from resetting a narrowed selection.
   const selectionKey=()=>JSON.stringify(state.mix.map(c=>[c.photoKey,c.hex,c.mode,c.weight]));
@@ -256,12 +276,7 @@
         <i style="left:${x*100}%;top:${y*100}%;background:${color.hex}"></i>
       </span></span>`;
   };
-  function withSuggestion(mix,candidate){
-    // Preview and apply the exact same proportions without changing the existing order.
-    const sum=mix.reduce((s,c)=>s+c.weight,0);
-    const weight=Math.max(1, Math.min(100,Math.round(sum*15/85)));
-    return [...mix,{...candidate,weight}];
-  }
+  const withSuggestion = (mix,row) => window.MuseumLoans.withSuggestion(mix,anchorIds.map(i=>mix[i]),row);
   function colorRow(color, i, ratio) {
     const {weight,hex} = color;
     const count=outputColors().length, relative=count>=100;
@@ -278,7 +293,7 @@
       <button type="button" data-action="remove" title="移除颜色" aria-label="移除 ${hex}">×</button>
       ${state.mix.length>1? `<div class="adjust">
         <label>${relative?"相对用量":"占比"} <input type="range" min="1" max="${relative?100:101-count}"
-          value="${relative?weight:parseInt(ratio,10)||1}" ${i>=count?"disabled":""}
+          value="${relative?weight:Math.round(parseFloat(ratio))||1}" ${i>=count?"disabled":""}
           aria-label="${hex} ${relative?"相对用量":"占比"}" aria-valuetext="${ratio||"未选用"}"></label>
         <output>${esc(ratio||"—")}</output>
         <div class="mix-steps"><button type="button" data-action="up" aria-label="前移 ${hex}" ${!i?"disabled":""}>↑</button>
@@ -293,8 +308,8 @@
     const list = results.slice(page,page+3);
     const note = pair.length<2 ? (pair.length ? "再选一种颜色" : "从已选颜色里点选两种") :
       !list.length ? "没有找到同时匹配这两色的其他藏品。" :
-      list[0].tier===0 ? "这些藏品也有相近的两色。色条最右侧是推荐加入的新色。" :
-      "放宽色差后找到了相近的两色。色条最右侧是推荐加入的新色。";
+      (list[0].tier===0 ? "这些藏品也有相近的两色。" : "放宽色差后找到了相近的两色。")+
+      "色条右端是新色。";
     return `<section class="suggestions" aria-labelledby="suggest-title">
       <div class="suggest-heading"><h3 id="suggest-title" tabindex="-1">${mix.length===2?"推荐第三色":"选两色找搭配"}</h3>
         ${results.length>3 ? '<button data-action="next" type="button">换一组 ↻</button>' : ""}
@@ -305,36 +320,54 @@
           <i style="background:${c.hex}"></i>${c.hex}</button>`).join("")}
       </div>`:""}
       <p class="suggest-note" role="status">${note}${!list.length && pair.length===2?' <button type="button" data-action="browse">从藏品选色 →</button>':""}</p>
-      ${list.length?`<ul class="suggest-list">${list.map(({candidate:c},i)=>{
+      ${list.length?`<ul class="suggest-list">${list.map((row,i)=>{
+        const c = row.candidate;
         const {name,photo} = photos.get(c.photoKey);
-        const seq = withSuggestion(mix,c);
+        const seq = withSuggestion(mix,row);
         const pct = proportions(seq).at(-1);
         return `<li>
-          <a data-source href="${sourceLink(c)}" aria-label="查看${esc(name)}的取色位置" class="suggest-photo">${thumb(c,true)}</a>
+          <a data-source href="${sourceLink(c,true,null,row)}" aria-label="查看${esc(name)}的取色位置" class="suggest-photo">${thumb(c,true)}</a>
           <div class="suggest-source">
-            <a data-source href="${sourceLink(c)}">${esc(name)} ↗</a>
+            <a data-source href="${sourceLink(c,true,null,row)}">${esc(name)} ↗</a>
             <span>${esc(photo.license)}</span>
           </div>
           <div class="trial-colors" role="img" aria-label="加入后 ${seq.map(d=>d.hex).join(" ")}">
             ${seq.map(d=>`<i style="background:${d.hex};flex:${d.weight}"></i>`).join("")}
           </div>
-          <div class="suggest-color"><i style="background:${c.hex}"></i><code>${c.hex}</code><span>${pct}</span></div>
-          <button type="button" data-suggested="${i+page}" aria-label="加入这色 · ${esc(name)} ${c.hex}">＋ 加入这色</button>
+          <div class="suggest-color"><i style="background:${c.hex}"></i><code>${c.hex}</code>
+            <small>取色区 ${window.MuseumRatios.formatShare(row.share[2])} → 加入后 <span>${pct}</span></small></div>
+          <button type="button" data-suggested="${i+page}" aria-label="加入这色 · ${esc(name)} ${c.hex}，占 ${pct}">＋ 加入这色</button>
         </li>`;
       }).join("")}</ul>
-      <details class="suggest-method"><summary>查看原图取色</summary>
-        <p>每件藏品的前两色和你选的颜色相近，第三色是推荐加入的颜色。点色值回看取色位置。</p>
-        ${list.map(r=>`<div class="suggest-proof"><b>${esc(photos.get(r.candidate.photoKey).name)}</b>
-          <span>${[...r.matched,r.candidate].map((c,j)=>`${j===2?" → ":""}
-            <a data-source href="${sourceLink(c)}" aria-label="查看${j===2?"推荐色":"近似色"} ${c.hex} 的取色位置">
-            <i style="background:${c.hex}"></i>${c.hex}</a>`).join("")}</span></div>`).join("")}
+      <details class="suggest-method"><summary>查看来源与比例</summary>
+        <p>下方只比较来源图里这三色的面积。前两色与你选的颜色相近，第三色是新色。建议用量还考虑当前配色的比例和对比度，原有颜色之间的比例保持不变。</p>
+        ${list.map(r=>`<div class="suggest-proof"><b>${esc(photos.get(r.candidate.photoKey).name)} · ${r.candidate.raw?"原图取色":modes[r.candidate.mode]}</b>
+          <span>${[...r.matched,r.candidate].map((c,j)=>`
+            <a data-source href="${sourceLink(c,true,null,r)}" aria-label="查看${j===2?"推荐色":"近似色"} ${c.hex} 的取色位置，占 ${window.MuseumRatios.formatShare(r.share[j])}">
+            <i style="background:${c.hex}"></i>${c.hex}<em>${window.MuseumRatios.formatShare(r.share[j])}</em></a>`).join("")}</span></div>`).join("")}
       </details>`:""}
     </section>`;
   }
   function updateSuggestions(focus) {
     const panel = content.querySelector("#mix-suggestions");
+    const open = panel.querySelector(".suggest-method")?.open;
     panel.innerHTML = suggesting ? suggestionPanel(state.mix) : "";
+    if (open) panel.querySelector(".suggest-method")?.setAttribute("open","");
     if (focus) content.querySelector(focus)?.focus({preventScroll:true});
+  }
+  // The source matches depend on the colours alone. While the slider moves,
+  // refresh only the predicted proportions, leaving the current group intact.
+  function previewSuggestions() {
+    for (const button of content.querySelectorAll("[data-suggested]")) {
+      const row = results[Number(button.dataset.suggested)];
+      const seq = withSuggestion(state.mix,row);
+      const pct = proportions(seq).at(-1);
+      const item = button.closest("li");
+      item.querySelectorAll(".trial-colors i").forEach((el,i)=>el.style.flex=seq[i].weight);
+      item.querySelector(".suggest-color span").textContent=pct;
+      const c = row.candidate;
+      button.setAttribute("aria-label",`加入这色 · ${photos.get(c.photoKey).name} ${c.hex}，占 ${pct}`);
+    }
   }
   function closeAddMenu(restoreFocus = false) {
     const menu = content.querySelector("#add-options");
@@ -399,7 +432,8 @@
   function starterColors(key) {
     const colors = window.MuseumInspiration.palette(key).colors;
     const [a,b] = photos.get(key).id === "wave" ? colors.slice(1) : colors;
-    return [{...a,weight:55},{...b,weight:30}];
+    const amounts = window.MuseumRatios.distribute([a.weight,b.weight],100);
+    return [{...a,weight:amounts[0]},{...b,weight:amounts[1]}];
   }
   function starterList() {
     const choices = starters.map(id=>[...photos.entries()].find(([,o])=>o.id===id)).filter(Boolean);
@@ -411,7 +445,7 @@
   }
   function editor({mix, saved, name}) {
     const many = mix.length > 1;
-    if (!many) { editing = false; copyOptions.editor=false; }
+    if (!many) { endEditing(); copyOptions.editor=false; }
     if (mix.length<=3) firstThree=false;
     const ratios = proportions(outputColors());
     const picker = many ? `<div class="color-add">
@@ -445,6 +479,8 @@
             ${picker}
           </div>
           <div class="mix-bar">${strip(outputColors())}</div>
+          ${many?`<div class="mix-help"><span>按选中颜色的用量折算</span>
+            <button class="adjust" type="button" data-cancel-edit>取消调整</button></div>`:""}
           ${mix.length>3?`<div class="trial-info">
             <span>试色使用全部 ${mix.length} 色</span>
             <label>保存与复制 <select data-output-scope aria-label="保存与复制的颜色">
@@ -481,8 +517,10 @@
   }
   function draw() {
     adjusting=null;
+    const proofOpen = content.querySelector(".suggest-method")?.open;
     const expanded = content.querySelector(".expand-shelf[aria-expanded=true]");
     content.innerHTML = mode === "editor" ? editor(state) : collection(state);
+    if (proofOpen) content.querySelector(".suggest-method")?.setAttribute("open","");
     if (expanded) {
       const more = content.querySelector(".expand-shelf");
       if (more) setShelfExpanded(more, true);
@@ -517,11 +555,13 @@
     folderStatus.replaceChildren();
     content.replaceChildren();
     parent.append(folder);
-    editing = naming = firstThree = false;
+    endEditing();
+    naming = firstThree = false;
     resetSuggestions();
     const last=history.state?.paletteSelection;
     if(mode==="editor" && last?.key===selectionKey()) {
       ({anchorIds,page,firstThree,editing}=last);
+      if (editing) beginEditing();
       suggesting=!!last.suggesting && state.mix.length>=2;
     }
     draw();
@@ -585,6 +625,7 @@
           slider.setAttribute("aria-valuetext",ratios[i]);
         }
         if(pct) pct.textContent=ratios[i]||"—"; });
+      if (suggesting) previewSuggestions();
     } else return;
     folderStatus.replaceChildren();
     persist();
@@ -601,7 +642,6 @@
       draw();
       content.querySelector("[data-output-scope]").focus({preventScroll:true});
     }
-    if (input.type==="range" && suggesting) updateSuggestions();
   });
   folder.addEventListener("submit", event => {
     event.preventDefault();
@@ -701,13 +741,26 @@
       updateSuggestions(action?'[data-action="next"]':`[data-ref="${button.dataset.ref}"]`);
       return;
     }
+    if (button.hasAttribute("data-cancel-edit") && beforeEdit) {
+      const refs=anchorIds.map(i=>mix[i]);
+      state.mix=beforeEdit;
+      anchorIds=refs.map(c=>state.mix.findIndex(old=>same(old,c))).filter(i=>i>=0);
+      endEditing();
+      persist();
+      draw();
+      content.querySelector("[data-edit]")?.focus({preventScroll:true});
+      return;
+    }
     if (button.hasAttribute("data-edit")) {
       folderStatus.replaceChildren();
-      if (suggesting) {
-        resetSuggestions();
-        updateSuggestions();
+      if (!editing) beginEditing();
+      else {
+        if (beforeEdit && beforeEdit.some((c,i)=>!sameSavedColor(c,mix[i]))) {
+          undo={...state,mix:beforeEdit};
+          message("已调整配色",{revert:true});
+        }
+        endEditing();
       }
-      editing = !editing;
       content.querySelector(".mix-editor").dataset.editing = editing;
       button.textContent = editing ? "完成调整" : "调整比例与顺序";
       button.setAttribute("aria-expanded", editing);
@@ -724,6 +777,7 @@
           if (state.mix !== mix) return message("已选颜色有变化，请重新试色");
           const before = JSON.stringify(state);
           state.mix = colors.map(c=>({...c}));
+          endEditing();
           firstThree = false;
           persist();
           draw();
@@ -737,9 +791,11 @@
     let focus = "";
     let info;
     if (button.hasAttribute("data-suggested")) {
-      const candidate = results[Number(button.dataset.suggested)]?.candidate;
+      const row = results[Number(button.dataset.suggested)];
+      const candidate = row?.candidate;
       if (!suggesting || !isColor(candidate)) return message("无法取到这个颜色，请换一组");
-      state.mix = withSuggestion(mix,candidate);
+      state.mix = withSuggestion(mix,row);
+      firstThree = false;
       info = `已加入${photos.get(candidate.photoKey).name}的 ${candidate.hex}`;
     } else if (button.hasAttribute("data-clear")) {
       state.mix = [];
@@ -763,9 +819,13 @@
     } else if (action === "up" || action === "down") {
       const to = i + (action === "up" ? -1 : 1);
       [mix[i], mix[to]] = [mix[to], mix[i]];
+      anchorIds=anchorIds.map(n=>n===i?to:n===to?i:n);
       focus = `.mix-row[data-index="${to}"] [data-action="${action}"]:enabled`;
     } else return;
-    resetSuggestions();
+    if (action!=="up" && action!=="down") {
+      resetSuggestions();
+      endEditing();
+    }
     persist();
     if (action === "load") open();
     else draw();
@@ -784,6 +844,7 @@
   window.addEventListener("storage", event => {
     if (event.key !== storageKey && event.key !== null) return;
     state = read();
+    endEditing();
     resetSuggestions();
     undo=null;
     sync();

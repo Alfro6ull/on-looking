@@ -9,7 +9,7 @@
   const unlocked = icon("M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0M12 14v3");
   const copy = icon("M9 8h11v13H9zM6 16H4V3h11v2");
   const samePoint = (a,b) => a.x===b.x && a.y===b.y;
-  const pct = x => x>0 && x<.001 ? "&lt;0.1%" : Number((100*x).toFixed(1))+"%";
+  const pct = window.MuseumRatios.formatShare;
 
   function html() {
     return `<section class="all-samples original-picker" aria-label="原图取色">
@@ -71,6 +71,7 @@
     function write(params) {
       engine.encode(params,n,colors);
       if (enabled()) {
+        params.delete("trace");
         params.set("palette","sampled");
         params.set("colors","raw");
         params.delete("scheme");
