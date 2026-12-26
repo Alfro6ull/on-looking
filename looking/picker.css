@@ -7,6 +7,7 @@
   #museum.study[data-section=colors][data-color-view=raw] .sample {-webkit-touch-callout:none;user-select:none}
 }
 #museum.study[data-color-view=raw] .scheme-note {display:none}
+#museum.study[data-section=colors][data-color-view=raw] {overflow-anchor:none}
 #museum.study .scheme-note {font:14px/1.6 var(--ui);color:var(--soft);margin:-6px 0 14px}
 #museum.study .palette-actions {grid-template-columns:1.4fr 1fr .8fr .8fr}
 #museum.study .color-views {
@@ -58,25 +59,57 @@
   background:color-mix(in srgb,var(--gold) 9%,transparent)
 }
 #museum .pick-count button:disabled {opacity:.34;cursor:default}
-#museum .pick-strip {display:flex;border-radius:4px;margin:12px 0 10px;outline:1px solid var(--hair)}
-#museum .pick-strip button {
-  position:relative;display:flex;align-items:flex-start;justify-content:center;
-  height:clamp(84px,12vh,126px);flex:1;min-width:0;padding:10px 0 0;container:swatch / inline-size
+#museum .pick-heading {display:flex;align-items:center;min-height:32px;gap:10px;margin:8px 0 5px}
+#museum .pick-heading h3 {font:600 17px/1.4 var(--serif);margin:0;color:inherit;letter-spacing:.025em;white-space:nowrap}
+#museum .pick-heading :is(span,button) {font:13px/1.4 var(--ui);color:var(--soft);letter-spacing:0}
+#museum .pick-heading [data-release] {margin-left:auto;color:var(--gold);min-height:32px}
+#museum .pick-locks,#museum .pick-strip {display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px}
+#museum .pick-locks button,#museum .pick-strip button {
+  position:relative;display:flex;justify-content:center;align-items:center;
+  border-radius:3px;padding:0;min-width:0;height:44px;box-shadow:inset 0 0 0 1px var(--hair)
 }
-#museum .pick-strip button code {display:none}
-@container swatch (min-width:74px) {
-  #museum .pick-strip button code {
-    display:block;position:absolute;top:50%;transform:translateY(-50%);
-    font:500 14px/1.3 var(--mono);letter-spacing:0;color:inherit
-  }
+#museum .original-picker :is(.pick-locks,.pick-strip) button svg {width:17px;height:17px;stroke-width:1.8}
+#museum .pick-locks button[aria-pressed=true] svg {fill:currentColor}
+#museum .pick-locks button[aria-pressed=false] svg {opacity:.74}
+#museum :is(.pick-locks,.pick-strip) button:hover {box-shadow:inset 0 0 0 2px currentColor}
+#museum :is(.pick-locks,.pick-strip) button:focus-visible {outline-color:currentColor;outline-offset:-4px}
+#museum .pick-heading :is(.style-summary,.pick-change) {margin-left:auto}
+#museum .pick-heading .pick-change {display:flex;align-items:center;gap:5px;font-size:13px;font-variant-numeric:tabular-nums}
+#museum .pick-change i {width:14px;height:14px;border-radius:2px;box-shadow:inset 0 0 0 1px var(--hair)}
+#museum .style-picker {border-top:1px solid var(--hair)}
+#museum .style-list {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#museum .style-list button {
+  display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px 4px 6px;border-radius:4px;
+  font:500 13px/1.35 var(--ui);color:inherit;white-space:nowrap;letter-spacing:0;border:1px solid var(--hair)
 }
-#museum .pick-strip button:first-child {border-top-left-radius:4px;border-bottom-left-radius:4px}
-#museum .pick-strip button:last-child {border-top-right-radius:4px;border-bottom-right-radius:4px}
+#museum .style-list button:hover {border-color:var(--gold)}
+#museum .style-list .palette-strip {height:22px;margin:0;outline:1px solid var(--hair)}
+#museum .style-list button[aria-pressed=true] {
+  border-color:var(--gold);color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent);font-weight:650
+}
+#museum .style-list button[aria-pressed=true]>span:last-child::before {content:"✓ ";font-size:12px}
+#museum .style-list button:disabled {cursor:default;pointer-events:none}
+#museum .style-list button:disabled[aria-pressed=false] {opacity:.55}
+#museum .pick-strip {margin-bottom:6px}
+#museum .pick-strip button {flex-direction:column;gap:2px;height:88px}
+#museum .pick-strip button>span {display:flex;align-items:center;height:16px}
+#museum .pick-strip strong {font:500 17px/1.3 var(--serif);letter-spacing:.015em}
+#museum .original-picker .pick-strip button code {font:500 12px/1.4 var(--mono);letter-spacing:-.025em;color:inherit}
 #museum .pick-strip button[aria-pressed=true]::after {
-  content:"";position:absolute;bottom:9px;width:10px;height:10px;border:2px solid currentColor;border-radius:50%
+  content:"";position:absolute;bottom:5px;width:16px;height:2px;background:currentColor;border-radius:2px
 }
-#museum .pick-strip button:hover {box-shadow:inset 0 0 0 2px currentColor}
-#museum .pick-strip button:focus-visible {outline-color:currentColor;outline-offset:-5px}
+@container palette (max-width:560px) {
+  #museum .style-list {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #museum .pick-locks,#museum .pick-strip {grid-template-columns:repeat(var(--compact),minmax(0,1fr))}
+}
+@container palette (max-width:376px){
+  #museum .pick-heading .pick-change {font-size:11px;gap:3px}
+  #museum .pick-heading h3 {font-size:15px}
+  #museum .pick-change i {display:none}
+  #museum .original-picker .pick-strip button code {font-size:11px}
+  #museum .original-picker .pick-table code,#museum .pick-table :is(td,th) {font-size:11px}
+  #museum .pick-table [data-show] i {display:none}
+}
 #museum .pick-line,#museum .pick-notice,#museum .pick-line button,#museum .pick-table button {
   display:flex;align-items:center;gap:8px
 }
@@ -90,16 +123,16 @@
 #museum .pick-line [data-pin] {border:1px solid var(--rule);border-radius:4px;padding:0 13px}
 #museum .pick-line [data-pin][aria-pressed=true] {color:var(--gold);border-color:currentColor}
 #museum .pick-line button[data-extra] {color:var(--gold)}
-#museum .pick-notice {justify-content:space-between;min-height:40px;margin:0 0 6px}
+#museum .pick-notice {justify-content:space-between;min-height:40px;margin:0 0 2px}
 #museum .pick-notice [data-jump] {display:inline-flex;align-items:center;gap:9px;min-height:40px}
 #museum .pick-thumbnail {position:relative;display:block}
 #museum .pick-thumbnail img {width:100%;height:100%;display:block}
 #museum .pick-thumbnail i {position:absolute;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;border:1px solid #fff;box-shadow:0 0 0 1px #271923}
-#museum .pick-notice [data-jump]:not([hidden])+.sample-method {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-#museum .pick-notice .sample-method {margin:0;font:14px/1.5 var(--ui);color:var(--soft)}
+#museum .pick-notice [data-jump]:not([hidden])+.sample-method {order:-1;flex:1}
+#museum .pick-notice .sample-method {margin:0;font:13px/1.5 var(--ui);color:var(--soft)}
 #museum .pick-notice button {font-size:14px;min-height:32px;color:var(--gold);text-decoration:underline;text-underline-offset:3px}
-#museum .pick-bars {border-top:1px solid var(--hair);padding-top:13px}
-#museum .pick-bars>div {display:grid;grid-template-columns:5.2em minmax(0,1fr) 5.15em;align-items:center;gap:8px;min-height:36px}
+#museum .pick-bars {border-top:1px solid var(--hair);padding-top:7px}
+#museum .pick-bars>div {display:grid;grid-template-columns:5.2em minmax(0,1fr) 5.15em;align-items:center;gap:8px;min-height:30px}
 #museum .pick-bars b {text-align:right;font:500 15px/1.25 var(--ui);font-variant-numeric:tabular-nums}
 #museum .pick-graph {display:flex;height:21px;outline:1px solid var(--hair);border-radius:2px}
 #museum .pick-graph i {position:relative;min-width:0;cursor:pointer}
@@ -118,7 +151,7 @@
 #museum .pick-table :is(td,th):first-child {text-align:left}
 #museum .pick-table button {min-height:34px}
 #museum .pick-table button[aria-pressed=true] {color:var(--gold);text-decoration:underline;text-underline-offset:4px}
-#museum.study[data-color-view=raw] .palette-more {padding-top:13px}
+#museum.study[data-color-view=raw] .palette-more {padding-top:7px}
 #museum.study[data-color-view=raw] .palette-actions {margin-top:14px}
 #museum.study .try-bar {gap:8px 16px;flex-wrap:wrap}
 #museum.study .scheme-options {grid-template-columns:1fr;gap:13px}

@@ -43,7 +43,7 @@
   const svg = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const leftArrow = svg("m15 5-7 7 7 7");
   const rightArrow = svg("m9 5 7 7-7 7");
-  function fragment(mode, id = "", photoIndex = null, {tab = "info", scheme, count, resume} = {}) {
+  function fragment(mode, id = "", photoIndex = null, {tab = "info", scheme, count, style, resume} = {}) {
     const args = new URLSearchParams();
     if (id) args.set("id", id);
     if (photoIndex !== null) args.set("photo", String(photoIndex + 1));
@@ -55,12 +55,15 @@
       const saved=resume && colorDrafts.get(records.get(id)?.photos[photoIndex]?.key);
       if (saved) {
         args.set("tab",tab);
-        for (const key of ["n","pins"]) if(saved.has(key))args.set(key,saved.get(key));
+        for (const key of ["n","pins","style"]) if(saved.has(key))args.set(key,saved.get(key));
         if (!scheme) {
           args.set("palette","sampled");
           args.set("point",saved.get("point"));
         }
-      } else if (count) args.set("n",count);
+      } else {
+        if (count) args.set("n",count);
+        if (style) args.set("style",style);
+      }
     }
     if (mode === "study" && (view === "gallery" || entryOrigin === "gallery")) {
       args.set("from","gallery");
@@ -370,10 +373,10 @@
       </section>
       ${available ? `<section role="tabpanel" id="itemPanel-colors" aria-labelledby="itemTab-colors">
         <div class="color-views" role="group" aria-label="配色方式">
-          <button type="button" data-colors="raw">原图取色 <span></span></button>
-          <button type="button" data-colors="schemes">更多配色 <span>${window.MuseumInspiration.options(photo.key).length} 套</span></button>
+          <button type="button" data-colors="raw">取色与风格 <span></span></button>
+          <button type="button" data-colors="schemes">三色参考</button>
         </div>
-        <p class="scheme-note">点色卡切换方案，原图取色会保留。</p>
+        <p class="scheme-note">这里展示固定的三色样本。回到「取色与风格」可继续调整色数和锁色。</p>
         ${window.MuseumPalette.panel(photo)}
         ${palette.length ? `<details class="curated-swatches"><summary>馆内色签 · 人工选区</summary><div class="swatches">${palette.map((color, index) =>
           chip(color.hex, [color.label, color.view, color.location].filter(Boolean).join(" · "), index)).join("")}</div></details>` : ""}
@@ -789,7 +792,7 @@
     // share link always uses the selection encoded by the sender instead.
     const draft=window.MuseumPalette.snapshot();
     if (draft) colorDrafts.set(route.record.photos[route.photoIndex].key,draft);
-    return {tab, scheme,count,resume:true};
+    return {tab,scheme,count,style:tab==="colors" && !scheme && draft?.get("style"),resume:true};
   }
 
   window.MuseumHall = { render, leave, galleryFragment, display, viewOptions,

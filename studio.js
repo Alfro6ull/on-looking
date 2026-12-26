@@ -72,7 +72,7 @@
     q(".studio-label span").textContent=n+" 色";
     swatches.style.setProperty("--columns",n<=5?n:Math.min(4,Math.ceil(n/2)));
     swatches.innerHTML=colors.map((c,i)=>`<button data-ink="${i}" style="--ink-color:${c.hex};--ink-label:${window.MuseumColors.ink(c.hex)}"></button>`).join("");
-    state.presets=[{label:item.share||item.mode?"建议用量":"初始比例",values:weights(item.colors)}];
+    state.presets=[{label:item.share||item.mode||item.recommended?"建议用量":"初始比例",values:weights(item.colors)}];
     if (item.share) state.presets.push({label:"取色区占比",values:distribute(item.share,100)});
     state.presets.push({label:"均分",values:colors.map(()=>1)});
     q(".studio-ratios").innerHTML=state.presets.map((opt,i)=>`<button data-ratio="${i}">${opt.label}</button>`).join("");
@@ -165,6 +165,7 @@
     const applying=!!item.apply && colors.length>1;
     const canMix=!item.apply && !!document.querySelector("#museum:not([hidden]) .palette-panel");
     q("[data-mix-print]").hidden=!canMix;
+    if (canMix) q("[data-mix-print]").textContent=folder.selected().length?"替换已选":"用这版搭配";
     save.classList.toggle("folio-primary",!canMix);
     save.textContent=applying?"应用到搭配":saved?"已保存到我的":"保存这版配色";
     save.disabled=applying ? preset===0 : saved;
@@ -181,12 +182,17 @@
   function share() {
     const {colors,scene}=state;
     const c=colors[0], source=folder.info(c.photoKey);
-    const data=colors.map(x=>[x.photoKey,x.mode,x.hex.slice(1),x.weight,x.x??null,x.y??null,x.inkSlot??null]);
+    const plans=[...new Set(colors.map(c=>c.plan).filter(Boolean))];
+    const data=colors.map(x=>[x.photoKey,x.mode,x.hex.slice(1),x.weight,x.x??null,x.y??null,x.inkSlot??null,
+      ...(x.plan?[plans.indexOf(x.plan)]:[])]);
     const params=new URLSearchParams({id:source.id,photo:source.index+1,hall:document.body.dataset.hall,
       tab:"colors",palette:c.mode==="manual"?"native":c.mode,print:scene,sw:btoa(JSON.stringify(data))});
-    if (c.mode==="sampled" && colors.length<=8) {
+    if (plans.length) params.set("plans",btoa(JSON.stringify(plans)));
+    if (c.plan) {
+      window.MuseumStyles.write(params,window.MuseumStyles.read(c.plan,source.photo));
+    } else if (c.mode==="sampled" && colors.length<=8) {
       params.set("colors","raw");
-      params.set("n",colors.length);
+      if (colors.every(d=>d.photoKey===c.photoKey && d.mode==="sampled"))window.MuseumPicker.encode(params,colors.length,colors);
     }
     const url=new URL(location.href);
     url.hash="study?"+params;
@@ -229,7 +235,7 @@
       render();
     } else if (b.hasAttribute("data-mix-print")) {
       const colors=state.colors;
-      return window.MuseumEditorLayers.dismiss(modal,()=>folder.addSet(colors));
+      return window.MuseumEditorLayers.dismiss(modal,()=>folder.addSet(colors,{replace:true}));
     } else if (b.hasAttribute("data-save-print")) {
       const item=state.choices[state.index];
       if (item.apply && state.colors.length>1) {
@@ -259,36 +265,84 @@
     if (!params.has("print")) return;
     params.delete("print");
     params.delete("sw");
+    params.delete("plans");
     history.replaceState(history.state,"",page+"?"+params);
   }
   window.addEventListener("hashchange",()=>{if(modal.open) modal.close();});
-  function custom({colors,name,scene,active,share,apply}) {
-    if (folder.validColors(colors)) start([{title:name,colors,active,share,apply}],0,scene);
+  function custom({colors,name,scene,active,share,apply,recommended}) {
+    if (folder.validColors(colors)) start([{title:name,colors,active,share,apply,recommended}],0,scene);
   }
   function open(key,mode) {
-    const options=lib.options(key).map(m=>lib.palette(key,m));
+    const reference=document.querySelector("#museum.study[data-color-view=schemes]");
+    const options=lib.options(key).filter(m=>!reference || !lib.art.includes(m) || mode===m).map(m=>lib.palette(key,m));
     start(options,Math.max(0,options.findIndex(p=>p.mode===mode)));
   }
-  function restore(params,original) {
+  // A shared print may mix swatches from several photographs. Verify its
+  // saved locks against each photograph, including points outside the crop.
+  async function verifyLocks(photo,pins) {
+    const image=await window.MuseumImages.read(photo);
+    const canvas=document.createElement("canvas");
+    canvas.width=pins.length;
+    canvas.height=1;
+    const ctx=canvas.getContext("2d");
+    pins.forEach(({x,y},i)=>ctx.drawImage(image,x,y,1,1,i,0,1,1));
+    const pixels=ctx.getImageData(0,0,pins.length,1).data;
+    for(const [i,p] of pins.entries()){
+      const at=i*4;
+      const rgb=pixels[at]*65536+pixels[at+1]*256+pixels[at+2];
+      if(!pixels[at+3] || parseInt(p.hex.slice(1),16)!==rgb)throw Error();
+    }
+  }
+  async function restore(params,original) {
     const scene=params.get("print");
     if (!Object.hasOwn(scenes,scene) || modal.open) return;
     if (!params.has("sw")) {
       if (original) custom({...original,scene});
       return;
     }
+    const route=location.hash;
     try {
-      const colors=JSON.parse(atob(params.get("sw"))).map(([photoKey,mode,hex,weight,x,y,slot])=>
-        ({photoKey,mode,hex:"#"+hex,weight,...(x===null && y===null?{added:true}:{x,y}),
-          ...(Number.isInteger(slot)?{inkSlot:slot}:{})}));
+      const plans=params.has("plans")?JSON.parse(atob(params.get("plans"))):[];
+      if(!Array.isArray(plans)) throw Error();
+      const sources=new Map();
+      const locks=new Map();
+      const colors=JSON.parse(atob(params.get("sw"))).map(([photoKey,mode,hex,weight,x,y,slot,plan])=>{
+        let color={photoKey,mode,hex:"#"+hex,weight,...(x===null && y===null?{added:true}:{x,y})};
+        if (mode==="styled" || plan!==undefined) {
+          if (!Number.isInteger(plan) || plan<0 || plan>=plans.length) throw Error();
+          const id=photoKey+"/"+plan;
+          if (!sources.has(id)) {
+            const {photo}=folder.info(photoKey);
+            const setup=window.MuseumStyles.read(plans[plan],photo);
+            if (!setup) throw Error();
+            if (setup.pins.length) {
+              if (!locks.has(photo))locks.set(photo,[]);
+              locks.get(photo).push(...setup.pins);
+            }
+            sources.set(id,window.MuseumStyles.replay(photo,setup).colors);
+          }
+          const match=sources.get(id).find(p=>p.hex===color.hex && p.x===x && p.y===y && p.mode===mode);
+          if (!match) throw Error();
+          color={...match,weight};
+        }
+        if(Number.isInteger(slot))color.inkSlot=slot;
+        return color;
+      });
       if (!folder.validColors(colors)) throw Error();
       for (const c of colors) {
-        if (c.mode==="manual" || c.mode==="sampled") continue;
+        if (c.mode==="manual" || c.mode==="sampled" || c.mode==="styled") continue;
         const actual=lib.palette(c.photoKey,c.mode).colors;
         const candidates=c.mode==="native"?window.FIELD_SWATCHES[c.photoKey].points.map(([hex,x,y])=>({hex,x,y})):actual;
         if (!candidates.some(p=>p.hex===c.hex && p.x===c.x && p.y===c.y)) throw Error();
       }
-      custom({colors,scene,name:"分享的配色"});
-    } catch { folder.message("分享的试色信息不完整，已打开原藏品"); }
+      for (const [photo,pins] of locks) {
+        if(route!==location.hash)return;
+        await verifyLocks(photo,pins);
+      }
+      if(route===location.hash)custom({colors,scene,name:"分享的配色"});
+    } catch {
+      if(route===location.hash)folder.message("分享的试色信息不完整，已打开原藏品");
+    }
   }
   window.MuseumStudio=Object.freeze({open,custom,restore});
 })();

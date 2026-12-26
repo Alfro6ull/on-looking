@@ -1,0 +1,229 @@
+"""Run with Playwright in clean local contexts. Exercise the editable palette and its consumers."""
+import argparse
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+def check(browser,base,width,out):
+    small=width<700
+    context=browser.new_context(viewport={"width":width,"height":568 if width<=320 else 844 if small else 950},
+                                is_mobile=small,has_touch=small,locale="zh-CN",reduced_motion="reduce")
+    context.add_init_script("""Object.defineProperty(navigator,'clipboard',
+        {value:{writeText:async text=>{window.shared=text}}})""")
+    p=context.new_page()
+    p.set_default_timeout(38000 if base.startswith("https") else 6500)
+    errors=[]
+    p.on("pageerror",lambda e:errors.append(str(e)))
+    p.on("console",lambda m:errors.append(m.text[:160]) if m.type=="error" else None)
+    p.on("response",lambda r:errors.append([r.status,r.url]) if r.status>=400 else None)
+    act=p.tap if small else p.click
+    def view(href):
+        p.goto(href,wait_until="domcontentloaded")
+        p.wait_for_selector(".original-picker [data-sample]")
+        p.locator(".sample img").evaluate("i=>i.decode()")
+        p.wait_for_timeout(130)
+        assert "观物" in p.title() and not errors,errors
+    def colors():
+        return p.evaluate("MuseumPalette.study().colors")
+    def sig(items):
+        return [(c["hex"],c["x"],c["y"],c["weight"],c.get("pin")) for c in items]
+    def shot(name):
+        p.mouse.move(0,0)
+        p.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+        p.wait_for_timeout(140)
+        if out:
+            p.screenshot(path=out/f"{width}-{name}.png",full_page=True)
+        overflow=p.evaluate("""Array.from(document.querySelectorAll('.original-picker,.pick-change,.pick-locks,.style-list,.style-list button,.pick-strip button,.pick-line,.pick-table,.palette-actions')).filter(e=>e.clientWidth>0 && e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.textContent.slice(0,25),e.clientWidth,e.scrollWidth])""")
+        assert not overflow,overflow
+        assert not errors,errors
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    def share():
+        act(".study [data-tools]")
+        act(".study [data-share]")
+        return p.evaluate("shared")
+    def trial():
+        return p.locator(".studio-swatches [data-ink]").evaluate_all("buttons=>buttons.map(b=>[b.title,parseFloat(b.textContent)])")
+    try:
+        page=base.rstrip("/")+"/#study?id=ornithoptera-priamus-nhmuk013603364&tab=colors"
+        view(page)
+        shot("auto")
+        if small:
+            p.evaluate("window.scrollTo({top:480,behavior:'instant'})")
+            initial=p.evaluate("scrollY")
+            p.wait_for_timeout(200)
+            box=p.locator('[data-style="muted"]').bounding_box()
+            p.touchscreen.tap(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
+            p.wait_for_timeout(300)
+            assert p.locator('[data-style="muted"]').get_attribute("aria-pressed")=="true"
+            assert abs(p.evaluate("scrollY")-initial)<5,p.evaluate("scrollY")
+            act('[data-style="original"]')
+        act('[data-count="6"]')
+        orig=colors()
+        act('[data-lock="1"]')
+        act('[data-lock="2"]')
+        act('[data-style="mist"]')
+        styled=colors()
+        assert [c["hex"] for c in styled]==["#AACA95","#17120B","#EAD015","#8C9F80","#ADE38F","#C0B194"]
+        assert [c["weight"] for c in styled]==[20,36,6,14,14,10]
+        assert p.locator(".pick-bars .pick-graph").count()==2
+        assert p.locator(".pick-bars [data-bar='0']").evaluate_all("xs=>xs.map(i=>i.style.background)") == p.locator("[data-lock='0'],.pick-strip [data-sample='0']").evaluate_all("xs=>xs.map(i=>i.style.background)")
+        shot("mist")
+        for n in (8,4,2,6):
+            act(f'[data-count="{n}"]')
+            current=colors()
+            assert [c["hex"] for c in current if c.get("pin")]==[orig[i]["hex"] for i in (1,2)]
+            assert len(current)==n and p.locator('[data-count="1"]').is_disabled()
+            if n==2:
+                assert p.locator(".style-picker button:disabled").count()==6
+                shot("locked")
+            else:
+                assert p.locator('[data-style=mist]').get_attribute("aria-pressed")=="true"
+        act('[data-style="original"]')
+        assert [c["hex"] for c in colors()]==[c["hex"] for c in orig]
+        act('[data-count="8"]')
+        for style in ("muted","mist","neon","atelier","vintage"):
+            act(f'[data-style="{style}"]')
+            current=colors()
+            assert len(current)==8 and sum(c["weight"] for c in current)==100
+            assert [c["hex"] for c in current if c.get("pin")]==[orig[i]["hex"] for i in (1,2)]
+            assert p.locator(".pick-strip code").all_text_contents()==[c["hex"] for c in current]
+        shot("eight")
+        act(".pick-breakdown summary")
+        shot("table")
+        act(".pick-breakdown summary")
+        act(".study .palette-copy")
+        assert p.evaluate("shared").split()==[c["hex"] for c in current]
+        act('[data-sample="4"]')
+        act('.pick-line [data-hex]')
+        assert p.evaluate("shared")==current[4]["hex"]
+        url=share()
+        print("PALETTE",url,flush=True)
+        p.goto("about:blank")
+        view(url)
+        assert sig(colors())==sig(current),sig(colors())
+        assert p.locator('.pick-line code').inner_text()==current[4]["hex"]
+        act(".study .palette-save")
+        assert p.evaluate("MuseumPaletteFolder.count()")==1
+        act(".study [data-try]")
+        assert trial()==[[c["hex"],c["weight"]] for c in current]
+        assert p.locator('[data-ratio="0"]').inner_text()=="建议用量"
+        p.locator("#ink-amount").fill("34")
+        changed=trial()
+        assert changed[4][1]==34
+        act(".print-studio [data-share-print]")
+        printurl=p.evaluate("shared")
+        act(".print-studio [data-dismiss]")
+        p.goto("about:blank")
+        view(printurl)
+        p.wait_for_selector(".print-studio[open]")
+        assert trial()==changed
+        assert p.locator('[data-ratio="0"]').inner_text()=="初始比例"
+        act(".print-studio [data-mix-print]")
+        p.wait_for_selector(".mix-row")
+        assert p.locator(".mix-row code").all_text_contents()==[c[0] for c in changed]
+        act('.mix-row[data-index="5"] [data-source]')
+        p.wait_for_selector(".original-picker")
+        p.wait_for_function("document.querySelectorAll('[data-lock][aria-pressed=true]').length===2")
+        assert sig(colors())==sig(current)
+        assert p.locator('.pick-line code').inner_text()==current[5]["hex"]
+        act(".site-tools [data-id=favorites]")
+        act(".saved-set .saved-title a")
+        p.wait_for_function("document.querySelectorAll('[data-lock][aria-pressed=true]').length===2")
+        assert sig(colors())==sig(current)
+        act("[data-release]")
+        act(".sample")
+        manual=colors()
+        assert len([c for c in manual if c.get("manual")])==1,manual
+        url=share()
+        p.goto("about:blank")
+        view(url)
+        assert sig(colors())==sig(manual)
+        act(".study [data-try]")
+        act(".print-studio [data-share-print]")
+        relink=p.evaluate("shared")
+        act(".print-studio [data-dismiss]")
+        p.goto("about:blank")
+        view(relink)
+        p.wait_for_selector(".print-studio[open]")
+        assert trial()==[[c["hex"],c["weight"]] for c in manual]
+        act(".print-studio [data-dismiss]")
+        assert sig(colors())==sig(manual)
+        act("[data-colors=schemes]")
+        act("[data-mode=subject]")
+        act("[data-colors=raw]")
+        assert sig(colors())==sig(manual)
+        act('[data-act=stepRead][data-id="1"]')
+        p.wait_for_function("MuseumPalette.study()?.key!=='d62d344f324b01b84069'")
+        assert not any(c.get("pin") for c in colors())
+        act('[data-act=stepRead][data-id="-1"]')
+        p.wait_for_function("document.querySelectorAll('[data-lock][aria-pressed=true]').length===1")
+        assert sig(colors())==sig(manual)
+        view(base.rstrip("/")+"/#study?id=wave&hall=journal&tab=colors&n=8&style=neon")
+        assert len(colors())==8
+        shot("wave")
+        act('[data-count="1"]')
+        p.locator("[data-pin]").evaluate("el=>el.scrollIntoView({block:'center'})")
+        p.wait_for_timeout(200)
+        pos=p.locator("[data-pin]").bounding_box()["y"]
+        if small:
+            box=p.locator("[data-pin]").bounding_box()
+            p.touchscreen.tap(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
+        else:act('[data-pin]')
+        p.wait_for_timeout(150)
+        assert p.locator(".style-picker button:disabled").count()==6
+        assert abs(pos-p.locator("[data-pin]").bounding_box()["y"])<8,(pos,p.locator("[data-pin]").bounding_box())
+        act("[data-release]")
+        assert p.evaluate('document.activeElement.matches("[data-lock]")')
+        assert p.locator(".style-picker button:enabled").count()==6
+        assert p.locator('[data-style="neon"]').get_attribute("aria-pressed")=="true"
+        act(".site-tools [data-id=palettes]")
+        act(".mix-editor [data-clear]")
+        view(base.rstrip("/")+"/#study?id=wave&tab=colors&n=8")
+        eight=colors()
+        act(".study [data-add-set]")
+        act('.mix-row[data-index="7"] [data-source]')
+        p.wait_for_selector('[data-count="8"][aria-pressed=true]')
+        assert sig(colors())==sig(eight)
+        assert p.locator(".pick-line code").inner_text()==eight[7]["hex"]
+        act('[data-style="atelier"]')
+        for i in (7,1,2,3):
+            act(f'[data-lock="{i}"]')
+        act('[data-count="0"]')
+        full=colors()
+        assert len(full)==4 and all(c.get("pin") for c in full)
+        assert "仅用这 4 色" in p.inner_text(".study [data-add-set]")
+        act(".study [data-add-set]")
+        assert p.locator('.mix-row').count()==4
+        act('.mix-row[data-index="1"] [data-source]')
+        p.wait_for_function("document.querySelectorAll('[data-lock][aria-pressed=true]').length===4")
+        assert sig(colors())==sig(full)
+        assert p.locator('[data-count="0"]').get_attribute("aria-pressed")=="true"
+        act('[data-count="6"]')
+        assert p.locator('[data-style="atelier"]').get_attribute("aria-pressed")=="true"
+        act(".study [data-try]")
+        assert p.inner_text("[data-mix-print]")=="替换已选"
+        act("[data-mix-print]")
+        p.wait_for_selector(".mix-row")
+        assert p.locator(".mix-row").count()==6
+        act(".folder-status button")
+        assert p.locator(".mix-row").count()==4
+        assert not errors,errors
+        print("PASS",width,"locks, five styles, copy, print, share, mixed source, save, manual pin, per-photo history, journal",flush=True)
+    except Exception:
+        print("FAIL",p.url[:190],errors,flush=True)
+        if out:p.screenshot(path=out/f"{width}-failed.png")
+        raise
+    finally:
+        context.close()
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--base",default="http://127.0.0.1:8000/")
+    parser.add_argument("--width",type=int,default=1440)
+    parser.add_argument("--engine",default="chromium")
+    parser.add_argument("--out",type=Path)
+    args=parser.parse_args()
+    if args.out:args.out.mkdir(parents=True,exist_ok=True)
+    with sync_playwright() as pw:
+        browser=getattr(pw,args.engine).launch()
+        try:check(browser,args.base,args.width,args.out)
+        finally:browser.close()

@@ -128,21 +128,24 @@ def exercise(browser, base, width, out):
         snap("studio")
         act(".print-studio [data-dismiss]")
         act("[data-colors=schemes]")
-        assert p.locator(".scheme-options [data-mode]:visible").count() == js("MuseumInspiration.options(MuseumPalette.study().key).length")
+        reference_modes = "MuseumInspiration.options(MuseumPalette.study().key).filter(m=>!MuseumInspiration.art.includes(m))"
+        assert p.locator(".scheme-options [data-mode]:visible").count() == len(js(reference_modes))
         assert p.locator(".scheme-options [data-mode=subject]").count() == 1
         assert p.locator("[data-colors=raw]").bounding_box()["x"] < p.locator("[data-colors=schemes]").bounding_box()["x"]
         assert p.locator(".scheme-group").all_text_contents()[0].strip().startswith("原图三色")
-        act("[data-mode=vintage]")
-        reference = js("MuseumPalette.study().colors[0]")
-        act('.palette-row [data-point="0"]')
-        for field in ["hex","referenceHex"]:
-            assert reference[field] in p.inner_text(".palette-origin")
-        assert p.locator(".reference-chip").count() == 2
-        act("[data-mode=mist]")
-        act('.palette-row [data-point="2"]')
-        assert "加色" in p.inner_text(".palette-origin") and p.locator(".sample-overlay").is_hidden()
-        assert not p.locator("[data-loom-here], [data-to-loom]").count()
         act("[data-colors=raw]")
+        act("[data-style=vintage]")
+        reference = js("MuseumPalette.study().colors[0]")
+        act('[data-sample="0"]')
+        for field in ["hex","referenceHex"]:
+            assert reference[field] in p.inner_text(".pick-change")
+        act('[data-lock="2"]')
+        act("[data-style=mist]")
+        act('[data-sample="2"]')
+        assert p.inner_text(".pick-line code")==five[2] and p.locator(".sample-overlay").is_visible()
+        assert not p.locator("[data-loom-here], [data-to-loom]").count()
+        act("[data-release]")
+        act("[data-style=original]")
         assert js("MuseumPalette.study().colors.map(c=>c.hex)")==five
         view("#study?id=si11039524", ".object-info")
         act("#itemTab-colors")
@@ -425,17 +428,16 @@ def exercise(browser, base, width, out):
         act(".collection-search [data-act=resetCatalog]")
         assert p.inner_text("#total") == "900 件"
         act(".previewStrip[data-id=morpho]")
-        act("[data-colors=schemes]")
-        act("[data-mode=mist]")
+        act("[data-style=mist]")
         p.wait_for_function("document.querySelector('.sample img')?.naturalWidth>0")
         act(".sample")
-        p.wait_for_selector("#sample-result input")
+        p.wait_for_selector("[data-lock][aria-pressed=true]")
         act('.study [data-view="1"]')
-        p.wait_for_selector(".study .palette-scheme")
-        assert "point=" not in p.url and "palette=mist" in p.url
+        p.wait_for_selector(".study .pick-strip")
+        assert "point=" not in p.url and "pins=" not in p.url and "style=mist" in p.url
         assert p.locator("#sample-result").is_hidden()
         act('[data-act=stepRead][data-id="1"]')
-        assert p.locator(".study .palette-scheme").is_visible() and "palette=mist" in p.url
+        assert p.locator(".study .pick-strip").is_visible() and "style=mist" in p.url
         print("PASS category + search, tab routing, drafts, note origin and photo isolation",width,flush=True)
 
         # Reopen the original folder schema with one manually collected swatch.
@@ -505,11 +507,11 @@ def exercise(browser, base, width, out):
         view("#study?id=si1154106&photo=1&hall=cabinet&type=矿物&tab=colors&colors=schemes",
              ".scheme-options [data-mode]")
         p.wait_for_function("document.querySelector('.sample img')?.naturalWidth>0")
-        assert p.locator(".scheme-options [data-mode]:visible").count() == js("MuseumInspiration.options(MuseumPalette.study().key).length")
+        assert p.locator(".scheme-options [data-mode]:visible").count() == len(js(reference_modes))
         assert p.locator(".scheme-options [data-mode=subject]").count() == 1
         assert not p.locator(".scheme-options select").count()
         snap("azurite")
-        for mode in js("MuseumInspiration.options(MuseumPalette.study().key)"):
+        for mode in js(reference_modes):
             act(f".scheme-options [data-mode={mode}]")
             assert p.locator(".scheme-options [aria-pressed=true]").get_attribute("data-mode") == mode
             assert p.locator(".palette-row code").all_text_contents() == js(
@@ -528,8 +530,8 @@ def exercise(browser, base, width, out):
         act(".folder-status button")
         assert p.locator(".mix-row").count() == 2
         act(".back-wall")
-        p.wait_for_selector('.scheme-options [data-mode=atelier][aria-pressed=true]')
-        assert "palette=atelier" in p.url and js("category") == "矿物"
+        p.wait_for_selector(f'.scheme-options [data-mode={mode}][aria-pressed=true]')
+        assert "palette="+mode in p.url and js("category") == "矿物"
         act('[data-colors="raw"]')
         act('[data-count="5"]')
         act("[data-add-set]")
@@ -537,7 +539,7 @@ def exercise(browser, base, width, out):
         act(".back-wall")
         p.wait_for_selector(".original-picker [data-sample]")
         assert p.locator(".original-picker [data-sample]").count()==5
-        assert p.locator("[data-add-set]").is_hidden()
+        assert "仅用这 5 色" in p.inner_text("[data-add-set]")
         act(".palette-more [data-folder]")
         assert p.locator(".mix-row").count() == 7
         p.reload()
@@ -633,16 +635,16 @@ def exercise(browser, base, width, out):
         p.keyboard.press("Tab")
         assert p.locator(".sample-marker").is_hidden()
         assert p.locator(".sample-overlay.isolated i").is_visible()
-        act("[data-colors=schemes]")
-        act("[data-mode=neon]")
+        act("[data-style=neon]")
         act(".sample")
-        p.wait_for_selector("#sample-result input")
-        manual = p.input_value("#sample-result input")
+        p.wait_for_function("MuseumPalette.study()?.colors.filter(c=>c.pin).length===3")
+        manual = p.inner_text(".pick-line code")
         p.reload()
-        p.wait_for_selector("#sample-result input")
-        assert p.input_value("#sample-result input") == manual
-        assert p.locator("[data-mode=neon]").get_attribute("aria-pressed") == "true"
-        act("[data-colors=raw]")
+        p.wait_for_function("MuseumPalette.study()?.colors.filter(c=>c.pin).length===3")
+        assert p.inner_text(".pick-line code") == manual
+        assert p.locator("[data-style=neon]").get_attribute("aria-pressed") == "true"
+        act("[data-pin]")
+        act("[data-style=original]")
         p.wait_for_function("MuseumPalette.study()?.colors.filter(c=>c.pin).length===2")
         assert js("MuseumPalette.study().colors") == locked
         print("PASS saved custom subset, photo-specific pins, keyboard preview and hand pick with scheme",width,flush=True)

@@ -1,7 +1,8 @@
 (() => {
   "use strict";
   const storageKey = "butterfly-museum-palettes-v1";
-  const modes = {...window.MuseumInspiration.names, manual: "自由取色", sampled: "原图取色"};
+  const modes = {...window.MuseumInspiration.names, manual: "自由取色", sampled: "原图取色",styled:"风格配色"};
+  const styles = window.MuseumStyles;
   const photos = new Map();
   for (const record of window.MuseumCollection.records) {
     record.photos.forEach((photo, index) => {
@@ -16,6 +17,8 @@
   const isColor = color => {
     const p = photos.get(color?.photoKey)?.photo;
     return p && typeof color.hex === "string" && /^#[0-9A-F]{6}$/.test(color.hex) &&
+      (color.plan===undefined || (["sampled","styled"].includes(color.mode) && styles.read(color.plan,p))) &&
+      (color.mode!=="styled" || (color.plan && typeof color.referenceHex==="string" && /^#[0-9A-F]{6}$/.test(color.referenceHex))) &&
       (!["subject","detail"].includes(color.mode) ||
         window.COLOR_STUDIES[color.photoKey]?.[color.mode]?.some(([h,x,y])=>h===color.hex && x===color.x && y===color.y)) &&
       typeof color.mode === "string" && Object.hasOwn(modes, color.mode) &&
@@ -121,12 +124,13 @@
     `<span style="background:${c.hex};flex:${c.weight}"></span>`).join("")}</span>`;
   // An original pixel can be reached through a different picker or the zoom view.
   const originals = new Set(["native","manual","sampled","subject","detail","wing","spot"]);
+  const original = c=>originals.has(c.mode) || (c.mode==="styled" && c.pin);
   const same = (a,b) => a.hex===b.hex && a.photoKey===b.photoKey &&
-    (a.mode===b.mode || (originals.has(a.mode) && originals.has(b.mode) && a.x===b.x && a.y===b.y));
+    (a.mode===b.mode || (original(a) && original(b) && a.x===b.x && a.y===b.y));
   function sameSavedColor(a,b) {
     return a.mode===b.mode && a.hex===b.hex && a.photoKey===b.photoKey && a.weight===b.weight &&
       a.x===b.x && a.y===b.y && a.pin===b.pin && !!a.manual===!!b.manual && !!a.anchor===!!b.anchor &&
-      a.inkSlot===b.inkSlot;
+      a.inkSlot===b.inkSlot && a.plan===b.plan;
   }
   function findSaved(colors, scene) {
     return state.saved.find(set => (scene ? set.scene===scene : !set.scene) && set.colors.length === colors.length &&
@@ -172,12 +176,22 @@
     if (folder.isConnected) draw();
     message(persistent ? `已取消选择 ${color.hex}` : warning);
   }
-  function addSet(colors) {
+  const remaining = colors=>state.mix.filter(c=>!colors.some(n=>same(n,c)));
+  function mixAction(colors) {
+    const count=colors.length, extra=remaining(colors).length;
+    if(state.mix.length===count && state.mix.every((c,i)=>sameSavedColor(c,colors[i]))) return null;
+    if(!state.mix.length) return {label:"按建议用量加入搭配"};
+    if(colors.every(c=>state.mix.some(n=>same(n,c)))) {
+      return {label:extra ? "仅用这 "+count+" 色" : "应用这组配色",replace:true};
+    }
+    return {label:extra ? "合并为 "+(count+extra)+" 色" : "加入这 "+count+" 色"};
+  }
+  function addSet(colors,{replace=false}={}) {
     if (!validColors(colors)) return;
     endEditing();
     firstThree=false;
     const before = JSON.stringify(state);
-    const rest = state.mix.filter(c => !colors.some(n=>same(n,c)));
+    const rest = replace ? [] : remaining(colors);
     state.mix = [...colors.map(c=>({...c})), ...rest];
     state.name = "";
     resetSuggestions();
@@ -223,14 +237,20 @@
       params.set("palette","sampled");
       window.MuseumPicker.encode(params,3,pins);
     }
-    if (color.mode === "sampled" && set) window.MuseumPicker.encode(params,set.length,set);
+    if (color.plan) styles.write(params,styles.read(color.plan,photos.get(color.photoKey).photo));
+    else if (color.mode === "sampled" && set) window.MuseumPicker.encode(params,set.length,set);
     if (color.added) params.set("added", "1");
     else if (pinpoint || color.mode === "manual") params.set("point", color.x + "," + color.y);
     return "#study?" + esc(params);
   }
   function provenance(color) {
+    if (color.mode === "styled") {
+      const photo=photos.get(color.photoKey).photo;
+      const source=styles.replay(photo,styles.read(color.plan,photo));
+      return source.name+" · "+(color.pin?"锁定原色":"原色 "+color.referenceHex);
+    }
     if (color.mode === "manual") return "自由取色";
-    if (color.mode === "sampled") return color.manual ? "原图取色 · 手动选点" : "原图取色";
+    if (color.mode === "sampled") return color.manual ? "原图取色 · 手动选点" : color.pin ? "原图取色 · 已锁定" : "原图取色";
     if (color.mode === "detail" || color.mode === "subject") return modes[color.mode];
     if (color.raw) return color.trio ? "原图取色 · 推荐" : "手账取色";
     const scheme = window.MuseumInspiration.palette(color.photoKey, color.mode);
@@ -403,7 +423,10 @@
     if (!colors.every(c=>c.photoKey===key && c.mode===mode)) return false;
     if (mode==="manual") return colors.length===1;
     let original;
-    if (mode==="sampled") {
+    if (colors[0].plan) {
+      const photo=photos.get(key).photo;
+      original=styles.replay(photo,styles.read(colors[0].plan,photo)).colors;
+    } else if (mode==="sampled") {
       if (colors.length>8) return false;
       const pins=colors.filter(c=>c.pin).sort((a,b)=>a.pin-b.pin);
       original=window.MuseumPicker.extract(key,colors.length,pins).colors;
@@ -856,7 +879,7 @@
     mount, count: () => state.saved.length,
     snapshot: () => JSON.parse(JSON.stringify(state)),
     selected: () => state.mix.map(c => ({...c})),
-    add, toggle, addSet, save, copy, copySet, open, modes, strip, contains, message, validColors, proportions, esc,
+    add, toggle, addSet, mixAction, save, copy, copySet, open, modes, strip, contains, message, validColors, proportions, esc,
     info: key => photos.get(key),
     combinations: () => [...(state.mix.length ? [{name:state.name || "自选配色",colors:state.mix}] : []), ...state.saved]
       .map(({name,colors}) => ({name, colors:colors.map(c=>({...c}))})),

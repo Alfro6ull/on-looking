@@ -35,8 +35,12 @@
     if(journal)return schemeButtons(key,modes);
     const group=(name,list)=>`<div role="group" aria-label="${name}" class="scheme-group">
       <div>${name}</div>${schemeButtons(key,list)}</div>`;
+    // A search result or a printed study can explicitly link an existing
+    // three-colour example. Never pass it off as the editable palette.
+    const args=new URLSearchParams(location.hash.split("?")[1]);
+    const reference=args.get("palette")==="manual"?args.get("scheme"):args.get("palette");
     return group("原图三色",modes.filter(m=>!lib.art.includes(m)))+
-      group("衍生三色",modes.filter(m=>lib.art.includes(m)));
+      (lib.art.includes(reference)?group("图录示例",[reference]):"");
   }
   const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const bookmark = icon("M5 3h14v18l-7-5-7 5Z");
@@ -99,15 +103,15 @@
     const selection = raw ? samples : colors;
     const saved = folder.contains(selection);
     const picked = folder.selected();
-    const included = selection.every(folder.inMix);
+    const action = folder.mixAction(selection);
     const desk = panel.querySelector("[data-folder]");
     desk.hidden = !picked.length;
     desk.innerHTML = picked.length ? folder.strip(picked) + `查看已选 ${picked.length} 色` + icon("m9 5 7 7-7 7") : "";
     const bulk = panel.querySelector("[data-add-set]");
-    bulk.innerHTML = add + "按建议用量加入搭配";
-    bulk.hidden = included || selection.length === 1;
+    bulk.innerHTML = action ? (action.replace ? "" : add) + action.label : "";
+    bulk.hidden = !action || selection.length === 1;
     desk.parentElement.hidden = desk.hidden && bulk.hidden;
-    bulk.title = included ? "搭配颜色" : "保留已选颜色，加入这" + selection.length + "色并打开搭配页面";
+    bulk.title = action?.replace ? "替换已选颜色和用量，可撤销" : "保留其他已选颜色，按建议用量加入这 " + selection.length + " 色";
     const rawSave = panel.querySelector("[data-save-raw]");
     if (rawSave) rawSave.textContent = folder.contains(samples) ? "查看已收藏" : "收藏五色";
     const count=selection.length;
@@ -355,8 +359,8 @@
         return;
       }
       if (button.hasAttribute("data-add-set")) {
-        if(colors.every(folder.inMix)) return folder.open();
-        return folder.addSet(colors);
+        const action=folder.mixAction(colors);
+        return action ? folder.addSet(colors,action) : folder.open();
       }
       if (button.hasAttribute("data-save-raw")) return folder.save(samples, name + " · 原图五色");
       if (button.hasAttribute("data-copy-raw")) return folder.copySet(samples);
@@ -382,7 +386,7 @@
         folder.copy(samples[sample].hex);
       } else if (extra !== undefined) folder.toggle(current.samples[extra]);
       else if (button.hasAttribute("data-try")) {
-        if(raw)window.MuseumStudio.custom({colors,name,...current.picker.trial()});
+        if(raw)window.MuseumStudio.custom({colors,name:name+" · "+current.picker.style().name,...current.picker.trial()});
         else window.MuseumStudio.open(photo.key,mode);
       }
       else if (button.hasAttribute("data-copy-usage")) folder.copySet(colors,true);
@@ -394,7 +398,7 @@
         url.hash = "study?" + args;
         folder.copy(url.href);
       }
-      else if (button.matches(".palette-save")) folder.save(colors,raw ? name+" · 原图 "+colors.length+" 色" : undefined);
+      else if (button.matches(".palette-save")) folder.save(colors,raw ? name+" · "+current.picker.style().name+" "+colors.length+" 色" : undefined);
       else if (button.matches(".palette-copy")) folder.copySet(colors);
       else if (button.matches("[data-folder]")) folder.open();
     };
@@ -403,7 +407,7 @@
       // Let the current hashchange finish closing the previous view first.
       const mounted=current;
       setTimeout(async () => {
-        if (!params.has("sw")) await mounted.picker?.ready;
+        await mounted.picker?.ready;
         if (current!==mounted) return;
         window.MuseumStudio.restore(params, mountedRaw() ?
           {colors:mounted.samples,name:folder.info(photo.key).name,...mounted.picker.trial()} : null);
@@ -439,6 +443,6 @@
     active:()=>mountedRaw()?current.picker?.current():null,
     snapshot:()=>current?.picker?.snapshot(),
     study: () => current?.route.mode==="study" ? {key:current.photo.key,colors:mountedRaw()?current.samples:current.colors,
-      mode:mountedRaw()?"sampled":mode,count:current.picker?.count()} : null
+      mode:mountedRaw()?"sampled":mode,style:mountedRaw()?current.picker?.style().style:null,count:current.picker?.count()} : null
   });
 })();
