@@ -1,4 +1,4 @@
-"""Run the borrowing and draft workflows against a local build in a fresh context."""
+"""Run the on-demand third-colour and draft workflows against a local build in a fresh context."""
 
 import argparse
 import os
@@ -36,6 +36,12 @@ def exercise(browser, args):
     def click(selector):
         p.locator(selector).first.click()
 
+    def recommend():
+        click("[data-action=add-menu]")
+        assert p.locator("[data-action=browse]").first.is_visible()
+        click("[data-action=recommend]")
+        assert p.locator(".suggestions").is_visible()
+
     def capture(name):
         assert not problems, problems
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), name
@@ -60,11 +66,19 @@ def exercise(browser, args):
         capture("empty")
         click("[data-starter]")
         assert [c["hex"] for c in selected()] == ["#213E5D", "#3E7599"]
+        assert not p.locator(".suggestions").count()
+        click("[data-action=add-menu]")
+        assert p.locator("[data-action=recommend]").inner_text()=="推荐第三色"
+        capture("add-menu")
+        p.keyboard.press("Escape")
+        assert not p.locator(".add-options").is_visible()
+        assert p.locator("[data-action=add-menu]").evaluate("el=>el===document.activeElement")
+        recommend()
         p.wait_for_function(
-            "[...document.querySelectorAll('.loan-photo img')].every(i=>i.naturalWidth)"
+            "[...document.querySelectorAll('.suggest-photo img')].every(i=>i.naturalWidth)"
         )
         # Markers must refer to actual approved images and stay inside their fitted rectangles.
-        assert p.evaluate("""() => [...document.querySelectorAll('.loan-photo')].every(a=>{
+        assert p.evaluate("""() => [...document.querySelectorAll('.suggest-photo')].every(a=>{
           const image=a.querySelector('img').getBoundingClientRect();
           const pin=a.querySelector('i').getBoundingClientRect();
           const link=new URLSearchParams(a.hash.split('?')[1]);
@@ -83,14 +97,17 @@ def exercise(browser, args):
         }""")
         capture("two")
         refs = selected()
-        item = p.locator(".loans li").filter(has_text="蓝色水烟壶座")
+        item = p.locator(".suggest-list li").filter(has_text="蓝色水烟壶座")
         assert item.count() == 1
         before = item.locator(".trial-colors i").evaluate_all(
             "es=>es.map(e=>[e.style.background,e.style.flexGrow])"
         )
         item.locator("button").click()
         assert selected()[:2] == refs
-        assert selected()[2]["hex"] == "#DBC078" and selected()[2]["borrowed"]
+        assert selected()[2]["hex"] == "#DBC078" and p.evaluate("MuseumMaterials.legalColor(MuseumPaletteFolder.selected()[2])")
+        assert not p.locator(".suggestions").count()
+        assert "借" not in p.inner_text(".mix-editor")
+        capture("three")
         assert (
             p.locator(".mix-bar .palette-strip span").evaluate_all(
                 "es=>es.map(e=>[e.style.background,e.style.flexGrow])"
@@ -117,20 +134,32 @@ def exercise(browser, args):
         capture("saved")
         click("[data-action=load]")
         assert selected() == saved
-        click("[data-action=choose]")
+        assert not p.locator(".suggestions").count()
+        recommend()
+        assert not p.locator("[data-suggested]").count()
+        click("[data-ref='1']")
+        assert not p.locator("[data-suggested]").count()
         click("[data-ref='2']")
-        click("[data-action=choose]")
-        click("[data-borrow]")
-        draft = selected()
-        assert len(draft) == 4 and draft[:2] == saved[1:] and draft[3] == saved[0]
-        assert len(p.locator(".pct").all_text_contents()) == 4
-        capture("four")
-        anchors = p.locator(".basis-chip").all_text_contents()
-        click(".loan-photo")
+        anchors = p.locator(".basis-select [aria-pressed=true]").all_text_contents()
+        assert len(anchors)==2
+        click(".suggest-photo")
         p.wait_for_selector(".photo-locator")
         click("[data-act=returnToList]")
         p.wait_for_selector(".mix-editor")
-        assert p.locator(".basis-chip").all_text_contents() == anchors
+        assert p.locator(".basis-select [aria-pressed=true]").all_text_contents() == anchors
+        click("[data-suggested]")
+        draft = selected()
+        assert len(draft) == 4 and draft[:3] == saved
+        assert len(p.locator(".pct").all_text_contents()) == 4
+        assert not p.locator(".suggestions").count()
+        capture("four")
+        # Appending preserves the saved first three. Move the new colour into the
+        # first three explicitly before saving a different subset.
+        click("[data-edit]")
+        click('.mix-row[data-index="3"] [data-action=up]')
+        click("[data-edit]")
+        draft = selected()
+        assert draft[3] == saved[2]
         p.select_option("[data-output-scope]", "three")
         assert p.locator(".mix-bar .palette-strip span").count() == 3
         click("[data-copy-mix]")
@@ -163,24 +192,50 @@ def exercise(browser, args):
         click(".site-tools .find-colors")
         click(".finder-samples [data-swatch='1']")
         click(".finder-samples [data-swatch='2']")
-        assert "借第三色" in p.inner_text(".folio-bar:visible [data-folder]")
+        assert "查看已选 2 色" in p.inner_text(".folio-bar:visible [data-folder]")
         capture("finder")
         click(".color-finder [data-folder]")
-        p.wait_for_selector(".loans li")
+        p.wait_for_selector(".mix-row")
+        assert not p.locator(".suggestions").count()
         click(".mix-editor [data-clear]")
         visit("study?id=cma165186&tab=colors")
         click("[data-extra='0']")
         click("[data-sample='1']")
         click("[data-extra='1']")
-        assert "借第三色" in p.inner_text(".palette-more [data-folder]")
+        assert "查看已选 2 色" in p.inner_text(".palette-more [data-folder]")
         click(".palette-more [data-folder]")
         assert p.locator(".mix-row").count() == 2
         click(".mix-editor [data-clear]")
         visit("study?id=cma165186&tab=colors")
-        click(".palette-more [data-folder]")
+        p.wait_for_selector("[data-add-set]")
+        assert not p.locator(".palette-more [data-folder]").is_visible()
+        assert "借" not in p.inner_text(".palette-panel")
+        assert selected()==[]
+        current = p.evaluate("MuseumPalette.study().colors.map(c=>c.hex)")
+        click("[data-add-set]")
+        assert [c["hex"] for c in selected()] == current
         assert p.evaluate(
             "MuseumPaletteFolder.selected().every(c=>c.photoKey===MuseumCollection.byId.get('cma165186').photos[0].key)"
         )
+        click(".mix-editor [data-clear]")
+        visit("study?id=ornithoptera-priamus-nhmuk013603364&tab=colors&palette=vintage")
+        click(".palette-row [data-add='0']")
+        click(".palette-row [data-add='1']")
+        click(".palette-more [data-folder]")
+        recommend()
+        assert p.locator(".suggest-color code").all_text_contents() == ["#DBEDD2"]
+        click("[data-suggested]")
+        assert not p.locator(".suggestions").count()
+        recommend()
+        click("[data-ref='0']")
+        click("[data-ref='1']")
+        assert not p.locator("[data-suggested]").count()
+        assert "没有找到" in p.inner_text(".suggest-note")
+        capture("no-pair")
+        click(".suggest-note [data-action=browse]")
+        p.wait_for_selector(".color-finder[open]")
+        click(".color-finder [data-folder]")
+        assert len(selected()) == 3
         click(".mix-editor [data-clear]")
         click("[data-starter]")
         click(".work-actions [data-action=try]")

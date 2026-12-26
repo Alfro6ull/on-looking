@@ -67,7 +67,7 @@
         <button type="button" data-share>复制分享链接</button>
       </div>
       <div class="palette-more">
-        <button type="button" data-folder></button>
+        <button type="button" data-folder hidden></button>
         <button type="button" data-add-set></button>
       </div>
       </div>
@@ -83,15 +83,12 @@
     const picked = folder.selected();
     const included = selection.every(folder.inMix);
     const desk = panel.querySelector("[data-folder]");
-    const borrow=picked.length===2;
-    const text = borrow ? "已选 2 色 · 借第三色" : picked.length===1 ? "已选 1 色 · 去借色" :
-      picked.length ? `搭配已选 ${picked.length} 色` : selection.length===1 ? "用这色借色" : "用前两色借色";
-    desk.innerHTML = (picked.length ? folder.strip(picked) : "") + text + icon("m9 5 7 7-7 7");
-    panel.classList.toggle("ready-to-borrow",borrow);
-    desk.setAttribute("aria-label",text);
+    desk.hidden = !picked.length;
+    desk.innerHTML = picked.length ? folder.strip(picked) + `查看已选 ${picked.length} 色` + icon("m9 5 7 7-7 7") : "";
     const bulk = panel.querySelector("[data-add-set]");
     bulk.innerHTML = add + "整套加入搭配";
-    bulk.hidden = included;
+    bulk.hidden = included || selection.length === 1;
+    desk.parentElement.hidden = desk.hidden && bulk.hidden;
     bulk.title = included ? "搭配颜色" : "保留已选颜色，加入这" + selection.length + "色并打开搭配页面";
     const rawSave = panel.querySelector("[data-save-raw]");
     if (rawSave) rawSave.textContent = folder.contains(samples) ? "查看已收藏" : "收藏五色";
@@ -367,10 +364,7 @@
       }
       else if (button.matches(".palette-save")) folder.save(colors,raw ? name+" · 原图 "+colors.length+" 色" : undefined);
       else if (button.matches(".palette-copy")) folder.copySet(colors);
-      else if (button.matches("[data-folder]")) {
-        if (folder.selected().length) return folder.open();
-        folder.addSet(colors.slice(0,2));
-      }
+      else if (button.matches("[data-folder]")) folder.open();
     };
     panel.addEventListener("click", click);
     if (params.has("print")) {

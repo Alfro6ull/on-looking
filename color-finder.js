@@ -192,7 +192,7 @@
     const picked = folder.selected();
     const count = picked.length;
     const action = q("[data-folder]");
-    const text = picking ? `完成选色 · ${count} 色` : count===2 ? "去借第三色 →" : count ? `搭配 ${count} 色 →` : "搭配颜色";
+    const text = picking ? `完成选色 · ${count} 色` : count ? `查看已选 ${count} 色 →` : "搭配颜色";
     action.innerHTML = (count ? `<span class="chosen-dots" aria-hidden="true">${picked.slice(0,3).map(c=>`<i style="background:${c.hex}"></i>`).join("")}</span>` : "") + text;
     action.classList.toggle("folio-primary",picking||count>0);
     q("[data-random]").classList.toggle("folio-primary",!count&&!picking);

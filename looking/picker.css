@@ -128,8 +128,6 @@
 #museum.study .palette-origin:not(.with-locator)::after {content:"比例为建议用量"}
 #museum.study .palette-more button {border:0;padding-inline:0;font-weight:500;color:var(--soft)}
 #museum.study .palette-more button:hover {color:var(--gold)}
-#museum.study .ready-to-borrow .palette-more [data-folder] {color:var(--gold);background:none}
-#museum.study .ready-to-borrow .palette-save {background:var(--highlight);color:var(--pressed)}
 @container palette (max-width:472px) {
   #museum .pick-count {grid-template-columns:1.8fr repeat(8,1fr);gap:0}
   #museum .pick-count span {display:none}

@@ -34,9 +34,10 @@
     return b.c < .03 || turn > Math.PI/6 ? Infinity : distance(a,b);
   }
   function recommend(anchors, mix) {
-    if (!anchors.length) return [];
+    // Both colours must occur together. A single match can't explain a third colour.
+    if (anchors.length !== 2) return [];
     prepare();
-    const refs = anchors.slice(0,2).map(c=>describe(c.hex));
+    const refs = anchors.map(c=>describe(c.hex));
     const excluded = new Set(mix.map(c=>window.MuseumMaterials.library.get(c.photoKey)?.record.id));
     const current = mix.map(c=>describe(c.hex));
     const best = new Map();
@@ -46,19 +47,11 @@
       const proposals = [];
       for (const [i,d] of diffs[0].entries()) {
         if (d>.14) continue;
-        if (refs.length===2) {
-          for (const [j,e] of diffs[1].entries()) {
-            if (i!==j && e<=.14) proposals.push({match:[i,j],cost:d+e+.5*Math.max(d,e),tier:Math.max(d,e)<=.07?0:1});
-          }
+        for (const [j,e] of diffs[1].entries()) {
+          if (i!==j && e<=.14) proposals.push({match:[i,j],cost:d+e+.5*Math.max(d,e),tier:Math.max(d,e)<=.07?0:1});
         }
       }
-      // A single-anchor fallback is explicitly labelled, even when the pair is rare.
-      for (const [a,ds] of diffs.entries()) {
-        for (const [i,d] of ds.entries()) {
-          if (d<=.15) proposals.push({match:[i],cost:d,tier:refs.length===2?2:d<=.07?0:1,anchor:a});
-        }
-      }
-      for (const {match,cost,tier,anchor} of proposals) {
+      for (const {match,cost,tier} of proposals) {
         for (const [i,p] of group.lab.entries()) {
           if (match.includes(i)) continue;
           const sep=Math.min(...current.map(c=>distance(p,c)));
@@ -66,7 +59,7 @@
           const candidate=group.colors[i];
           const score=tier*2+cost+(candidate.raw ? .025 : 0)+.009*i;
           if (best.has(group.id) && best.get(group.id).score<=score) continue;
-          best.set(group.id,{candidate,score,matched:match.map(n=>group.colors[n]),anchor,tier});
+          best.set(group.id,{candidate,score,matched:match.map(n=>group.colors[n]),tier});
         }
       }
     }

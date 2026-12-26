@@ -480,9 +480,13 @@ def exercise(browser, base, width, out):
         assert p.locator(".starters [data-starter]").count() == 3
         act("[data-starter]")
         assert p.locator(".mix-row code").all_text_contents() == ["#213E5D", "#3E7599"]
-        assert p.locator(".loans [data-borrow]").count() == 3
-        expected = p.locator(".loan-caption code").first.inner_text()
-        act("[data-borrow]")
+        assert not p.locator(".suggestions").count()
+        act("[data-action=add-menu]")
+        act("[data-action=recommend]")
+        assert p.locator(".suggest-list [data-suggested]").count() == 3
+        expected = p.locator(".suggest-color code").first.inner_text()
+        act("[data-suggested]")
+        assert not p.locator(".suggestions").count()
         assert p.locator(".mix-row code").all_text_contents() == ["#213E5D", "#3E7599", expected]
         assert js("MuseumPaletteFolder.selected().every(MuseumMaterials.legalColor)")
         act(".folder-status button")
@@ -542,7 +546,7 @@ def exercise(browser, base, width, out):
         act(".site-tools [data-id=favorites]")
         p.wait_for_selector(".saved-set")
         assert not p.locator(".mix-editor, .workNav").count()
-        print("PASS scheme buttons, borrow, single swatch, editor, saved sets, bulk add and undo",width,flush=True)
+        print("PASS scheme buttons, third colour, single swatch, editor, saved sets, bulk add and undo",width,flush=True)
         act(".site-tools [data-id=palettes]")
         act(".mix-editor [data-clear]")
         view("#study?id=morpho-didius-eo400046-dsp&photo=1&palette=mist", ".palette-row")
