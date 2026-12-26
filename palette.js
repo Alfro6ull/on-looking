@@ -30,18 +30,6 @@
       ${folder.strip(option.colors)}<span>${label}</span>
     </button>`;
   }).join("");
-  function schemeOptions(key, journal){
-    const modes=lib.options(key);
-    if(journal)return schemeButtons(key,modes);
-    const group=(name,list)=>`<div role="group" aria-label="${name}" class="scheme-group">
-      <div>${name}</div>${schemeButtons(key,list)}</div>`;
-    // A search result or a printed study can explicitly link an existing
-    // three-colour example. Never pass it off as the editable palette.
-    const args=new URLSearchParams(location.hash.split("?")[1]);
-    const reference=args.get("palette")==="manual"?args.get("scheme"):args.get("palette");
-    return group("原图三色",modes.filter(m=>!lib.art.includes(m)))+
-      (lib.art.includes(reference)?group("图录示例",[reference]):"");
-  }
   const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const bookmark = icon("M5 3h14v18l-7-5-7 5Z");
   const duplicate = icon("M9 8h11v13H9zM6 16H4V3h11v2");
@@ -57,7 +45,7 @@
   function panel(photo, studyHref = "") {
     const data = window.FIELD_SWATCHES[photo?.key];
     if (!data) return "";
-    return `<section class="palette-panel ${studyHref ? "journal-palette" : ""}" aria-labelledby="palette-title">
+    return `<section class="palette-panel ${studyHref ? "journal-palette" : ""}" aria-label="配色">
       ${studyHref ? `<details class="all-samples" open>
         <summary>原图五色</summary>
         <p class="sample-method">${data.picked ? "手选取样点" : "算法自动选点"} · 点色块查看原图位置并复制色值</p>
@@ -71,10 +59,11 @@
           <button type="button" data-try-raw>五色试色</button>
         </div>
       </details>` : window.OriginalPicker.html()}
-      <div class="journal-palette-heading"><h2 id="palette-title">配色方案</h2>
-        ${studyHref ? `<a href="${studyHref}&amp;tab=colors">近观取色 ${icon("m9 5 7 7-7 7")}</a>` : ""}
+      ${studyHref ? `<div class="journal-palette-heading"><h2 id="palette-title">配色方案</h2>
+        <a href="${studyHref}&amp;tab=colors">近观取色 ${icon("m9 5 7 7-7 7")}</a>
       </div>
-      <div class="scheme-options" role="group" aria-label="切换配色方案">${schemeOptions(photo.key,studyHref)}</div>
+      <div class="scheme-options" role="group" aria-label="切换配色方案">${schemeButtons(photo.key,lib.options(photo.key))}</div>` :
+      `<div class="source-heading"><h3></h3><button type="button" data-edit-palette>从原图调色 ${icon("m9 5 7 7-7 7")}</button></div>`}
       <div class="palette-details"><p class="palette-origin" aria-live="polite"></p>
       <div class="palette-scheme"></div>
       <div class="palette-actions">
@@ -137,6 +126,8 @@
     const colors = current.colors = entry.colors;
     const ranked = [...colors].sort((a,b)=>b.weight-a.weight);
     const roles = colors.map(c=>["主色","辅色","点缀"][ranked.indexOf(c)]);
+    const heading=panel.querySelector(".source-heading h3");
+    if (heading) heading.textContent=lib.label(entry);
     const expanded = panel.querySelector(".scheme-guide")?.open;
     for (const b of panel.querySelectorAll("[data-mode]")) {
       b.setAttribute("aria-pressed", b.dataset.mode === mode);
@@ -234,8 +225,8 @@
     mode = lib.options(photo.key).includes(chosenMode) ? chosenMode : "native";
     const data = window.FIELD_SWATCHES[photo.key];
     const {colors:samples, share:journalShare} = lib.measured(photo.key,"journal");
-    current = {photo, panel, samples, route, reset, mark};
-    draw();
+    current = {photo, panel, samples, route, reset, mark, colors:[], caption:""};
+    if (!mountedRaw()) draw();
     const overlay = document.createElement("span");
     overlay.className = "sample-overlay";
     overlay.setAttribute("aria-hidden", "true");
@@ -288,7 +279,7 @@
       overlay.innerHTML = point ? point.added ? "" : dot(point) :
         current.colors.filter(c=>!c.added).map(dot).join("");
       overlay.classList.toggle("isolated", !!point);
-      overlay.hidden = !!point?.added || (!point && route.mode === "study" && !(["subject","detail"].includes(mode) && panel.closest(".study")?.dataset.colorView === "schemes"));
+      overlay.hidden = !!point?.added || (!point && route.mode === "study" && !(["subject","detail"].includes(mode) && panel.closest(".study")?.dataset.colorView === "source"));
       reset(index,explicit);
       const marker = holder.querySelector(".sample-marker");
       if (marker) marker.hidden = true;
@@ -301,14 +292,20 @@
       mounted.picker=window.OriginalPicker.mount({
         panel,photo,readPixel:route.readPixel,
         update(colors) { mounted.samples=colors; sync(); },
-        locate(c) {
+        locate(c,bounds) {
           if (panel.querySelector(".palette-origin.with-locator")) reset();
-          overlay.innerHTML=dot(c);
+          let region="";
+          if (bounds) {
+            const [x,y,endX,endY]=bounds;
+            const w=photo.displayWidth/100, h=photo.displayHeight/100;
+            region=`<span class="pick-region" style="left:${x/w}%;top:${y/h}%;width:${(endX-x)/w}%;height:${(endY-y)/h}%"></span>`;
+          }
+          overlay.innerHTML=region+(c?dot(c):"");
           overlay.classList.add("isolated");
-          overlay.hidden=false;
+          overlay.hidden=!c && !region;
           holder.querySelector(".sample-marker").hidden=true;
           document.querySelector("#sample-result").hidden=true;
-          route.setPoint(c);
+          if (c) route.setPoint(c);
         }
       });
     }
@@ -351,6 +348,11 @@
       const colors = raw ? current.samples : current.colors;
       const {mode: style, point, copy, add, sample, extra} = button.dataset;
       if (sample !== undefined && raw) return;
+      if (button.hasAttribute("data-edit-palette")) {
+        edit();
+        panel.querySelector("[data-count][aria-pressed=true]").focus({preventScroll:true});
+        return;
+      }
       const name = folder.info(photo.key).name;
       if (button.hasAttribute("data-tools")) {
         const tools = panel.querySelector("#schemeTools");
@@ -430,6 +432,11 @@
   function mountedRaw(){
     return current?.panel.closest(".study")?.dataset.colorView==="raw";
   }
+  function edit(){
+    if (!current?.picker || mountedRaw())return;
+    current.panel.closest(".study").dataset.colorView="raw";
+    changeView();
+  }
   function changeView(){
     if(!current)return;
     current.mark();
@@ -439,9 +446,9 @@
     else syncLink(mode);
     sync();
   }
-  window.MuseumPalette = Object.freeze({mount, preview, panel, manual, sync, changeView,
+  window.MuseumPalette = Object.freeze({mount, preview, panel, manual, sync, edit,
     active:()=>mountedRaw()?current.picker?.current():null,
-    snapshot:()=>current?.picker?.snapshot(),
+    snapshot:()=>mountedRaw()?current.picker?.snapshot():null,
     study: () => current?.route.mode==="study" ? {key:current.photo.key,colors:mountedRaw()?current.samples:current.colors,
       mode:mountedRaw()?"sampled":mode,style:mountedRaw()?current.picker?.style().style:null,count:current.picker?.count()} : null
   });

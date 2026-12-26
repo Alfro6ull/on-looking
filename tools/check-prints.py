@@ -179,31 +179,32 @@ def exercise(browser, base, mobile, out):
         assert not problems, problems
         print("PASS draft cancellation, apply/undo and proportional import from editor", flush=True)
         click(".mix-editor [data-clear]")
-        page.goto(base+"#study?id=ornithoptera-priamus-nhmuk013603364&tab=colors&colors=schemes&palette=subject")
-        click(".scheme-guide summary")
-        for mode, target in (("subject",[47,29,24]),("detail",[45,31,24])):
-            click(f'.scheme-options [data-mode="{mode}"]')
-            assert page.locator(".scheme-guide table").is_visible()
-            assert page.locator(".scheme-guide tbody td:last-child").all_text_contents()==[f"{i}%" for i in target]
+        page.goto(base+"#study?id=ornithoptera-priamus-nhmuk013603364&tab=colors&n=3")
+        click(".pick-breakdown summary")
+        for mode, target in (("subject",[39,51,10]),("detail",[48,27,25])):
+            click(f'[data-scope="{mode}"]')
+            assert page.locator(".pick-table table").is_visible()
+            assert page.locator(".pick-table tbody td:last-child").all_text_contents()==[f"{i}%" for i in target]
             click(trial)
             assert check(3)["expected"]==target
             click('[data-ratio="1"]')
-            assert check(3)["expected"]==([55,26,19] if mode=="subject" else [51,30,19])
+            assert check(3)["expected"]==([39,59,2] if mode=="subject" else [57,23,20])
             click(close)
-        click("[data-colors=raw]")
+        click("[data-scope=subject]")
         click('[data-count="8"]')
         click('[data-style="mist"]')
         click(trial)
         assert not page.locator(".studio-ratios").get_by_text("取色区占比").count()
         assert check(8)["expected"]==page.evaluate("MuseumPalette.study().colors.map(c=>c.weight)")
         click(close)
-        click("[data-colors=schemes]")
-        click(".scheme-options [data-mode=detail]")
+        click('[data-count="3"]')
+        click("[data-scope=detail]")
+        click("[data-style=original]")
         click(trial)
         click('[data-ratio="1"]')
         click("[data-mix-print]")
         page.wait_for_selector(".mix-editor")
-        assert [c["weight"] for c in page.evaluate(selected)]==[51,30,19]
+        assert [c["weight"] for c in page.evaluate(selected)]==[57,23,20]
         click(".folder-status button")
         assert not page.evaluate(selected)
         print("PASS measured regions, suggested and derived areas, trial to mix and undo",flush=True)

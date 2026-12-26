@@ -18,12 +18,16 @@
     const p = photos.get(color?.photoKey)?.photo;
     return p && typeof color.hex === "string" && /^#[0-9A-F]{6}$/.test(color.hex) &&
       (color.plan===undefined || (["sampled","styled"].includes(color.mode) && styles.read(color.plan,p))) &&
-      (color.mode!=="styled" || (color.plan && typeof color.referenceHex==="string" && /^#[0-9A-F]{6}$/.test(color.referenceHex))) &&
+      (color.mode!=="styled" || (color.plan &&
+        (color.styleIndex===undefined || Number.isInteger(color.styleIndex) && color.styleIndex>=0 && color.styleIndex<8) &&
+        (color.added===true ? !color.pin && !color.referenceHex && Number.isInteger(color.styleIndex) &&
+           ["mist","neon","atelier"].includes(styles.read(color.plan,p).style) :
+           typeof color.referenceHex==="string" && /^#[0-9A-F]{6}$/.test(color.referenceHex)))) &&
       (!["subject","detail"].includes(color.mode) ||
         window.COLOR_STUDIES[color.photoKey]?.[color.mode]?.some(([h,x,y])=>h===color.hex && x===color.x && y===color.y)) &&
       typeof color.mode === "string" && Object.hasOwn(modes, color.mode) &&
       Number.isInteger(color.weight) && color.weight > 0 && color.weight <= 100 &&
-      (color.added === true ? ["mist","neon","atelier"].includes(color.mode) && color.x == null && color.y == null :
+      (color.added === true ? ["mist","neon","atelier","styled"].includes(color.mode) && color.x == null && color.y == null :
         Number.isInteger(color.x) && color.x >= 0 && color.x < p.displayWidth &&
         Number.isInteger(color.y) && color.y >= 0 && color.y < p.displayHeight);
   };
@@ -130,7 +134,7 @@
   function sameSavedColor(a,b) {
     return a.mode===b.mode && a.hex===b.hex && a.photoKey===b.photoKey && a.weight===b.weight &&
       a.x===b.x && a.y===b.y && a.pin===b.pin && !!a.manual===!!b.manual && !!a.anchor===!!b.anchor &&
-      a.inkSlot===b.inkSlot && a.plan===b.plan;
+      a.styleIndex===b.styleIndex && a.inkSlot===b.inkSlot && a.plan===b.plan;
   }
   function findSaved(colors, scene) {
     return state.saved.find(set => (scene ? set.scene===scene : !set.scene) && set.colors.length === colors.length &&
@@ -239,7 +243,8 @@
     }
     if (color.plan) styles.write(params,styles.read(color.plan,photos.get(color.photoKey).photo));
     else if (color.mode === "sampled" && set) window.MuseumPicker.encode(params,set.length,set);
-    if (color.added) params.set("added", "1");
+    if (color.mode==="styled" && Number.isInteger(color.styleIndex)) params.set("slot",color.styleIndex);
+    else if (color.added) params.set("added", "1");
     else if (pinpoint || color.mode === "manual") params.set("point", color.x + "," + color.y);
     return "#study?" + esc(params);
   }
@@ -247,7 +252,7 @@
     if (color.mode === "styled") {
       const photo=photos.get(color.photoKey).photo;
       const source=styles.replay(photo,styles.read(color.plan,photo));
-      return source.name+" · "+(color.pin?"锁定原色":"原色 "+color.referenceHex);
+      return source.name+" · "+(color.added?"创作色":color.pin?"锁定原色":"原色 "+color.referenceHex);
     }
     if (color.mode === "manual") return "自由取色";
     if (color.mode === "sampled") return color.manual ? "原图取色 · 手动选点" : color.pin ? "原图取色 · 已锁定" : "原图取色";

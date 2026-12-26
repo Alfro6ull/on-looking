@@ -19,7 +19,7 @@ Object.assign(actions, {
     viewer.addEventListener('close',()=>{
       if(MuseumPalette.study()?.key!==key)return;
       $('#itemTab-colors').click();
-      $('[data-colors=raw]').click();
+      MuseumPalette.edit();
       MuseumPalette.manual(Math.min(w-1,Math.floor(point.x*w)),Math.min(h-1,Math.floor(point.y*h)),point.hex);
     },{once:true});
     dismissViewer();

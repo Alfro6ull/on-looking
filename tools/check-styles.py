@@ -25,7 +25,7 @@ def check(browser,base,width,out):
     def colors():
         return p.evaluate("MuseumPalette.study().colors")
     def sig(items):
-        return [(c["hex"],c["x"],c["y"],c["weight"],c.get("pin")) for c in items]
+        return [(c["hex"],c.get("x"),c.get("y"),c["weight"],c.get("pin")) for c in items]
     def shot(name):
         p.mouse.move(0,0)
         p.evaluate("window.scrollTo({top:0,behavior:'instant'})")
@@ -62,11 +62,34 @@ def check(browser,base,width,out):
         act('[data-lock="2"]')
         act('[data-style="mist"]')
         styled=colors()
-        assert [c["hex"] for c in styled]==["#AACA95","#17120B","#EAD015","#8C9F80","#ADE38F","#C0B194"]
-        assert [c["weight"] for c in styled]==[20,36,6,14,14,10]
-        assert p.locator(".pick-bars .pick-graph").count()==2
-        assert p.locator(".pick-bars [data-bar='0']").evaluate_all("xs=>xs.map(i=>i.style.background)") == p.locator("[data-lock='0'],.pick-strip [data-sample='0']").evaluate_all("xs=>xs.map(i=>i.style.background)")
+        assert [c["hex"] for c in styled]==["#CFE2C1","#17120B","#EAD015","#54765B","#10463F","#8F93FE"]
+        assert [c["weight"] for c in styled]==[42,23,4,8,17,6]
+        assert p.locator(".pick-bars .pick-graph").count()==1
+        assert not p.locator(".study [data-colors], .study .scheme-options").count()
+        assert styled[-1].get("added") and "x" not in styled[-1]
+        act('[data-sample="5"]')
+        assert "创作色" in p.inner_text(".pick-change")
+        assert not p.locator(".sample-overlay i, [data-pin]:visible").count()
         shot("mist")
+        act(".pick-breakdown summary")
+        assert p.locator(".measured-list span").count()==6
+        assert "创作色" in p.locator(".pick-table tbody tr").last.inner_text()
+        act(".pick-breakdown summary")
+        act('[data-scope="detail"]')
+        region=colors()
+        assert len(region)==6 and [c["hex"] for c in region if c.get("pin")]==[orig[1]["hex"],orig[2]["hex"]]
+        assert sig(region)!=sig(styled)
+        assert p.locator(".pick-region").is_visible()
+        accent=next(i for i,c in enumerate(region) if c.get("added"))
+        act(f'[data-sample="{accent}"]')
+        localurl=share()
+        assert "scope=detail" in localurl and f"slot={accent}" in localurl and "point=" not in localurl
+        p.goto("about:blank")
+        view(localurl)
+        assert sig(colors())==sig(region) and "创作色" in p.inner_text(".pick-change")
+        shot("region")
+        act('[data-scope="subject"]')
+        assert sig(colors())==sig(styled)
         for n in (8,4,2,6):
             act(f'[data-count="{n}"]')
             current=colors()
@@ -80,7 +103,7 @@ def check(browser,base,width,out):
         act('[data-style="original"]')
         assert [c["hex"] for c in colors()]==[c["hex"] for c in orig]
         act('[data-count="8"]')
-        for style in ("muted","mist","neon","atelier","vintage"):
+        for style in ("muted","mist","neon","vintage","atelier"):
             act(f'[data-style="{style}"]')
             current=colors()
             assert len(current)==8 and sum(c["weight"] for c in current)==100
@@ -120,11 +143,11 @@ def check(browser,base,width,out):
         act(".print-studio [data-mix-print]")
         p.wait_for_selector(".mix-row")
         assert p.locator(".mix-row code").all_text_contents()==[c[0] for c in changed]
-        act('.mix-row[data-index="5"] [data-source]')
+        act('.mix-row[data-index="7"] [data-source]')
         p.wait_for_selector(".original-picker")
         p.wait_for_function("document.querySelectorAll('[data-lock][aria-pressed=true]').length===2")
         assert sig(colors())==sig(current)
-        assert p.locator('.pick-line code').inner_text()==current[5]["hex"]
+        assert p.locator('.pick-line code').inner_text()==current[7]["hex"] and "创作色" in p.inner_text(".pick-change")
         act(".site-tools [data-id=favorites]")
         act(".saved-set .saved-title a")
         p.wait_for_function("document.querySelectorAll('[data-lock][aria-pressed=true]').length===2")
@@ -147,9 +170,8 @@ def check(browser,base,width,out):
         assert trial()==[[c["hex"],c["weight"]] for c in manual]
         act(".print-studio [data-dismiss]")
         assert sig(colors())==sig(manual)
-        act("[data-colors=schemes]")
-        act("[data-mode=subject]")
-        act("[data-colors=raw]")
+        act("[data-scope=detail]")
+        act("[data-scope=subject]")
         assert sig(colors())==sig(manual)
         act('[data-act=stepRead][data-id="1"]')
         p.wait_for_function("MuseumPalette.study()?.key!=='d62d344f324b01b84069'")
@@ -207,6 +229,13 @@ def check(browser,base,width,out):
         act(".folder-status button")
         assert p.locator(".mix-row").count()==4
         assert not errors,errors
+        view(base.rstrip("/")+"/#study?id=cma165186&tab=colors&n=5&style=mist")
+        assert [c["hex"] for c in colors()]==["#C4E2BC","#619363","#103323","#405745","#A37AEA"]
+        assert [c["weight"] for c in colors()]==[53,6,19,14,8]
+        shot("vase")
+        act('[data-count="3"]')
+        assert [c["hex"] for c in colors()]==["#C4E2BC","#103323","#A37AEA"]
+        assert [c["weight"] for c in colors()]==[65,27,8]
         print("PASS",width,"locks, five styles, copy, print, share, mixed source, save, manual pin, per-photo history, journal",flush=True)
     except Exception:
         print("FAIL",p.url[:190],errors,flush=True)

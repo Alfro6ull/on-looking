@@ -1,5 +1,5 @@
-// Local styles are transformations of the current photograph's sampled colours.
-// Keep catalogue studies in MuseumInspiration separate from these live settings.
+// One live palette. Source pixels, recoloured references and newly composed
+// accents have distinct provenance, even after saving a single swatch.
 (() => {
   "use strict";
   const colors=window.MuseumColors, ratios=window.MuseumRatios;
@@ -97,6 +97,108 @@
     return output.map((s,i)=>({...s,weight:amount[i]}));
   }
 
+  const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+  const hexOf=([l,a,b])=>srgb(clamp(l,.06,.97),Math.hypot(a,b),Math.atan2(b,a));
+  const hueGap=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))/Math.PI;
+  const nearest=(hex,list)=>{
+    const p=lab(hex);
+    return list.reduce((d,t)=>Math.min(d,dist(p,lab(t.hex))),1);
+  };
+  const desc=(a,b)=>b.score-a.score;
+  // With manual constraints the old accent can be too similar to a locked
+  // colour. Prefer it when it still makes an effective contrasting pair.
+  function contrast(study,keepers,mode) {
+    const chosen=study[2].hex;
+    const [l,c,h]=oklch(chosen);
+    const lock=keepers.filter(q=>q.pin).map(q=>({q,lch:oklch(q.hex)}))
+      .sort((a,b)=>b.lch[1]*Math.sqrt(b.q.weight)-a.lch[1]*Math.sqrt(a.q.weight))[0];
+    if(!lock)return chosen;
+    const [light,chroma,hue]=lock.lch;
+    const lone=keepers.length===1;
+    const hueBase=chroma>.038?hue:oklch(study[0].hex)[2];
+    const L=lone && Math.abs(light-l)<.24 ? (light>.54 ? .35 : .79) : l;
+    const tints=[chosen,...[0,135,155,180,-155,-135].map(angle=>
+      srgb(L,clamp(c,.105,mode==="mist" ? .155 : .19),angle ? hueBase+angle*Math.PI/180:h))];
+    const best=tints.map((hex,i)=>{
+      const [v,col,angle]=oklch(hex);
+      const gap=nearest(hex,keepers);
+      const hueScore=hueGap(hueBase,angle)*Math.min(1,chroma/.065,col/.095);
+      const score=1.5*Math.min(.27,gap)+.47*hueScore+(lone ? .6 : 0)*Math.min(.38,Math.abs(v-light))+(i===0 ? .21 : 0);
+      return {hex,score};
+    }).sort(desc)[0];
+    return best.hex;
+  }
+  function arrange(raw,mode,study) {
+    const src=raw.colors,n=src.length,locked=src.filter(c=>c.pin);
+    const free=src.map((c,i)=>i).filter(i=>!src[i].pin);
+    const slots=src.map(p=>p.pin ? {...p} : null);
+    const taken=()=>slots.filter(Boolean);
+    const place=(i,item)=>{slots[i]={...item};free.splice(free.indexOf(i),1)};
+    // Anchor the same ground / ink pair as the original study. When a pin
+    // already supplies one, spend the other positions on a different role.
+    const leads=study.slice(0,2).map((s,i)=>({...s,leadIndex:i}));
+    const pair=leads.filter(s=>nearest(s.hex,locked)>.074);
+    if(free.length<=2 && locked.length) pair.sort((a,b)=>nearest(b.hex,locked)-nearest(a.hex,locked));
+    if(n===2 && !locked.length)pair.sort((a,b)=>dist(lab(b.hex),lab(study[2].hex))-dist(lab(a.hex),lab(study[2].hex)));
+    for(const lead of pair){
+      if(free.length<=1)break;
+      if(nearest(lead.hex,taken())<.055)continue;
+      const j=lead.leadIndex===0 ? 0 : Math.floor((free.length-1)*.6);
+      place(free[j],lead);
+    }
+    // A creative colour occupies one of the requested positions. Even a
+    // palette with seven locked swatches never becomes a ninth colour.
+    const accentAt=free[free.length-1];
+    let accent=contrast(study,taken(),mode);
+    if(nearest(accent,taken())<.059) {
+      const [l,c,h]=oklch(accent);
+      accent=[.13,-.13,.24,-.24,.36,-.36].map(offset=>srgb(clamp(l+offset,.18,.88),c,h))
+        .map(hex=>({hex,score:Math.min(.16,nearest(hex,taken()))})).sort(desc)[0].hex;
+    }
+    place(accentAt,{hex:accent,weight:study[2].weight,added:true});
+    // Keep intermediate tones tied to the actual extra colours extracted
+    // from the picture. Spread them across the two anchor colours in OKLab.
+    const l=lab(study[0].hex),r=lab(study[1].hex);
+    const low=Math.min(...src.map(c=>lab(c.hex)[0])),high=Math.max(...src.map(c=>lab(c.hex)[0]));
+    const extras=free.slice();
+    for(const [j,i] of extras.entries()){
+      const v=lab(src[i].hex), light=(v[0]-low)/Math.max(.25,high-low);
+      const fraction=(j+1)/(extras.length+1);
+      const tilt=l[0]>r[0]?1-light:light;
+      const ideal=.55*fraction+.45*tilt;
+      const candidates=[];
+      for(const t of [ideal,.20,.38,.57,.77,.88,.1]){
+        const between=blend(l,r,t);
+        for(const alpha of [.18,.36,.54]){
+          const mix=blend(between,v,alpha);
+          const hex=hexOf(mix);
+          const gap=nearest(hex,taken());
+          const score=Math.min(.144,gap)-.045*Math.abs(ideal-t)-.051*Math.abs(alpha-.36);
+          candidates.push({hex,score});
+        }
+      }
+      const next=candidates.sort(desc)[0];
+      place(i,{hex:next.hex,weight:src[i].weight});
+    }
+    if(n===3 && !locked.length)return slots;
+    // Estimate an accent budget from the observed area and visual prominence.
+    // Split the rest among grounded hues, preserving all locked hex values.
+    const rawArea=src.map(c=>c.weight);
+    const impact=prominence(slots,fractions(rawArea));
+    const small=Math.min(...rawArea);
+    const emphasis=clamp(1.04+(.09*(small-8)/8)+.18*(1.64-impact[accentAt]),.82,1.32);
+    const accentSize=Math.round(n===2 ? clamp(study[2].weight*2.15,21,44) :
+      clamp(study[2].weight*emphasis,6,mode==="mist" ? 13 : 22));
+    const votes=slots.map((s,i)=>{
+       if(s.pin)return Math.pow(s.weight,.79)*Math.pow(100/n,.21)*1.18/impact[i];
+       if(s.leadIndex!==undefined)return s.weight*(.84+.16*Math.sqrt(rawArea[i]*n/100))/impact[i];
+       return (.58*rawArea[i]+.42*100/n)*.85/impact[i];
+    });
+    const part=distribute(votes.filter((_,i)=>i!==accentAt),100-accentSize);
+    part.splice(accentAt,0,accentSize);
+    return slots.map((s,i)=>({...s,weight:part[i]}));
+  }
+
   const keys=Object.keys(names);
   const label=(mode,tonal)=>mode==="atelier" && tonal ? "明暗对比" : names[mode];
   const gray=(raw)=>!!window.COLOR_STUDIES[raw.colors[0].photoKey].tonal ||
@@ -105,7 +207,7 @@
     // Individual swatches may leave the set. Keep enough context to reconstruct
     // the source even after mixing photos, saving a subset or changing weights.
     const pins=raw.colors.filter(c=>c.pin).sort((a,b)=>a.pin-b.pin);
-    return JSON.stringify([mode,n,pins.map(p=>[p.x,p.y,p.hex,p.manual?"m":p.anchor?"a":"p"])]);
+    return JSON.stringify([mode,n,pins.map(p=>[p.x,p.y,p.hex,p.manual?"m":p.anchor?"a":"p"]),raw.scope]);
   }
   function derive(raw,mode,n) {
     const tonal=gray(raw);
@@ -114,16 +216,26 @@
     if (mode==="original" || raw.colors.every(c=>c.pin)) {
       return {colors:raw.colors.map(c=>({...c,plan})),share:raw.share,style:"original",name:names.original};
     }
-    const colors=transform(raw,mode,tonal).map((c,i)=>{
-      const {raw:original,...color}=c;
-      return {...color,mode:"styled",referenceHex:raw.colors[i].hex,plan};
+    const key=raw.colors[0].photoKey;
+    const creative=raw.colors.length>1 && !tonal && ["mist","neon","atelier"].includes(mode);
+    const result=creative ? arrange(raw,mode,window.MuseumInspiration.anchors(key,mode,raw.scope))
+      : transform(raw,mode,tonal);
+    const colors=result.map((c,i)=>{
+      const base={photoKey:key,hex:c.hex,weight:c.weight,mode:"styled",styleIndex:i,plan};
+      if(c.added)return {...base,added:true};
+      // A lead may have come from a different pixel than the one at this
+      // position in the input. Keep its actual source for the locator.
+      const ref=c.referenceHex ? c : raw.colors[i];
+      return {...base,x:ref.x,y:ref.y,referenceHex:ref.referenceHex || ref.hex,
+        ...(c.pin?{pin:c.pin,manual:c.manual,anchor:c.anchor}:{})};
     });
     return {colors,style:mode,name};
   }
   function read(plan,photo) {
     if (typeof plan!=="string" || plan.length>400) return null;
     try {
-      const [style,n,items]=JSON.parse(plan);
+      const [style,n,items,scope="subject"]=JSON.parse(plan);
+      if(scope!=="subject" && !(scope==="detail" && window.MuseumPicker.detail(photo.key)))return null;
       if (!keys.includes(style) || !Number.isInteger(n) || n<0 || n>8 ||
           !Array.isArray(items) || items.length>(n || 8)) return null;
       const pins=items.map(([x,y,hex,flag],i)=>{
@@ -133,20 +245,20 @@
         return {x,y,hex,pin:i+1,manual:flag==="m",anchor:flag!=="p"};
       });
       if (new Set(pins.map(c=>c.hex)).size!==pins.length) return null;
-      return {style,n,pins};
+      return {style,n,pins,scope};
     } catch {return null}
   }
   // Public study links carry positions only. The picker verifies each colour
   // by sampling its own copy of the photo, including manually chosen points.
   function write(params,setup) {
-    window.MuseumPicker.encode(params,setup.n,setup.pins);
+    window.MuseumPicker.encode(params,setup.n,setup.pins,setup.scope);
     params.set("palette","sampled");
     params.set("colors","raw");
     if (setup.style!=="original") params.set("style",setup.style);
     else params.delete("style");
   }
   function replay(photo,setup) {
-    const raw=window.MuseumPicker.extract(photo.key,setup.n,setup.pins);
+    const raw=window.MuseumPicker.extract(photo.key,setup.n,setup.pins,setup.scope);
     return derive(raw,setup.style,setup.n);
   }
   window.MuseumStyles=Object.freeze({keys,label,gray,derive,read,write,replay});

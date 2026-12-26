@@ -273,7 +273,7 @@
     if (folder.validColors(colors)) start([{title:name,colors,active,share,apply,recommended}],0,scene);
   }
   function open(key,mode) {
-    const reference=document.querySelector("#museum.study[data-color-view=schemes]");
+    const reference=document.querySelector("#museum.study[data-color-view=source]");
     const options=lib.options(key).filter(m=>!reference || !lib.art.includes(m) || mode===m).map(m=>lib.palette(key,m));
     start(options,Math.max(0,options.findIndex(p=>p.mode===mode)));
   }
@@ -321,7 +321,7 @@
             }
             sources.set(id,window.MuseumStyles.replay(photo,setup).colors);
           }
-          const match=sources.get(id).find(p=>p.hex===color.hex && p.x===x && p.y===y && p.mode===mode);
+          const match=sources.get(id).find(p=>p.hex===color.hex && (p.x??null)===x && (p.y??null)===y && p.mode===mode);
           if (!match) throw Error();
           color={...match,weight};
         }

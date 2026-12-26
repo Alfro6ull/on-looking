@@ -12,9 +12,10 @@
     return {...c, l:L*lightnessScale, a:chromaScale*C*Math.cos(h), b:chromaScale*C*Math.sin(h),
       vivid:tonal ? 0 : Math.min(1,chromaScale*C/.20)};
   }
-  function histogram(key) {
+  const detail = key => window.DETAIL_SAMPLES?.[key];
+  function histogram(key,scope) {
     const tonal = !!window.COLOR_STUDIES[key]?.tonal;
-    const bytes = Uint8Array.from(atob(window.PICKER_SAMPLES[key]), c=>c.charCodeAt(0));
+    const bytes = Uint8Array.from(atob(scope==="detail" ? detail(key).samples : window.PICKER_SAMPLES[key]), c=>c.charCodeAt(0));
     const data = new DataView(bytes.buffer);
     const bins = [];
     let total = 0;
@@ -27,9 +28,10 @@
     }
     return {bins,total,tonal};
   }
-  function analyze(key) {
-    if (cache.has(key)) return cache.get(key);
-    const {bins,total,tonal} = histogram(key);
+  function analyze(key,scope) {
+    const id=scope==="detail" ? key+"/detail" : key;
+    if (cache.has(id)) return cache.get(id);
+    const {bins,total,tonal} = histogram(key,scope);
     // Keep small high-contrast details, but don't reward isolated noise.
     const cutoff = Math.min(.0012*total, bins.map(p=>p.count).sort((a,b)=>b-a)[7]);
     const pool = bins.filter(p=>p.count>=cutoff);
@@ -45,7 +47,7 @@
     // A catalogue page can visit hundreds of photos. Retain full distance
     // tables for recent photos only, and small colour strips for thumbnails.
     if (cache.size>=16) cache.delete(cache.keys().next().value);
-    cache.set(key,plate);
+    cache.set(id,plate);
     return plate;
   }
 
@@ -112,8 +114,9 @@
     return {share,weights:window.MuseumRatios.suggested(share)};
   }
 
-  function extract(key, n=0, pins=[]) {
-    const plate = analyze(key);
+  function extract(key, n=0, pins=[], scope="subject") {
+    if (scope!=="detail" || !detail(key)) scope="subject";
+    const plate = analyze(key,scope);
     const size = Math.max(n || plate.base.ideal, pins.length);
     const isPin = c=>pins.some(p=>p.hex===c.hex);
     const seeded = pins.filter(c=>c.anchor);
@@ -129,12 +132,13 @@
       return {hex,x:pin?.x??x,y:pin?.y??y,photoKey:key,mode:"sampled",raw:true,weight:weights[i],
         ...(pin ? {pin:pins.indexOf(pin)+1,anchor:!!pin.anchor,manual:!!pin.manual} : {})};
     });
-    return {colors,share,ideal:plate.base.ideal};
+    return {colors,share,ideal:plate.base.ideal,scope};
   }
 
   // A link describes choices and image coordinates only. Hand-picked pixels
   // are read from the source image again, never trusted from a URL.
-  function encode(params,n,colors) {
+  function encode(params,n,colors,scope) {
+    if (scope==="detail") params.set("scope",scope); else params.delete("scope");
     const pins = colors.filter(c=>c.pin).sort((a,b)=>a.pin-b.pin);
     if (n) params.set("n",n); else params.delete("n");
     if (pins.length) params.set("pins",pins.map(c=>(c.manual?"m":c.anchor?"a":"p")+c.x+","+c.y).join("."));
@@ -159,5 +163,5 @@
     const plate = cache.get(key) || histogram(key);
     return ratios(plate,points.map(p=>sample(p,plate.tonal))).share;
   }
-  window.MuseumPicker = Object.freeze({extract,encode,preview,trio,trioShare,pinnedShare});
+  window.MuseumPicker = Object.freeze({extract,encode,detail,preview,trio,trioShare,pinnedShare});
 })();

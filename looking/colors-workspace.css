@@ -10,7 +10,6 @@
 .site-tools .selected-inks { display:flex; margin-right:3px }
 .selected-inks i { width:16px; height:16px; box-shadow:0 0 0 1px #fff8; border-radius:50%; margin-left:-3px }
 .site-tools [data-id=palettes] { gap:5px }
-#museum .color-views button[aria-pressed=true]:is(:hover,:focus-visible) { background:var(--highlight); color:var(--pressed) }
 #main.palettes { max-width:980px }
 .folder-content, .mix-editor :is(button,a,input), .saved-set { scroll-margin-top:88px }
 .work-header, .work-actions, .work-line, .mix-foot, .suggest-heading,

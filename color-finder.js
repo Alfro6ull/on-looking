@@ -23,11 +23,9 @@
     for (const [i,record] of records.entries()) {
       for (const photo of record.photos) {
         if (!photo.hasImage || !window.FIELD_SWATCHES[photo.key]) continue;
-        const featured = "native";
-        for (const mode of lib.options(photo.key)) {
-          const p = lib.describe(lib.palette(photo.key,mode));
+        for (const p of lib.browse(photo.key)) {
           rows.push({p,record,photo,wings:(window.MuseumImageColors || window.VERIFIED_WING_COLORS)[photo.key] || [],
-            rank:i * 2 + (mode === featured ? 0 : 1)});
+            rank:i * 2 + (p.mode === "subject" ? 0 : 1)});
         }
       }
     }
@@ -156,8 +154,11 @@
     return row.entries.find(e => e.p.id === chosen.get(row.record.id)) || row.entries[0];
   }
   function resultLink({record,photo,p}) {
-    return "#study?" + new URLSearchParams({id:record.id,photo:folder.info(photo.key).index+1,
-      hall:document.body.dataset.hall,palette:p.mode});
+    const args=new URLSearchParams({id:record.id,photo:folder.info(photo.key).index+1,
+      hall:document.body.dataset.hall,tab:"colors",n:3});
+    if (p.style!=="original")args.set("style",p.style);
+    if (p.mode==="detail")args.set("scope","detail");
+    return "#study?"+args;
   }
   function card(row,i) {
     const {entries} = row;
@@ -408,7 +409,8 @@
     }
     if (b.closest("li")) {
       const {p} = cards[b.closest("li").dataset.rank].active;
-      if ("preview" in d) return window.MuseumStudio.open(p.key,p.mode);
+      if ("preview" in d) return window.MuseumStudio.custom({colors:p.colors,share:p.share,
+        name:folder.info(p.key).name+" · "+lib.label(p),recommended:true});
       if ("like" in d) return explore({similar:p});
       if ("swatch" in d) {
         const color = p.colors[d.swatch];

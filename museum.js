@@ -55,10 +55,10 @@
       const saved=resume && colorDrafts.get(records.get(id)?.photos[photoIndex]?.key);
       if (saved) {
         args.set("tab",tab);
-        for (const key of ["n","pins","style"]) if(saved.has(key))args.set(key,saved.get(key));
+        for (const key of ["n","pins","style","scope","slot"]) if(saved.has(key))args.set(key,saved.get(key));
         if (!scheme) {
           args.set("palette","sampled");
-          args.set("point",saved.get("point"));
+          if(saved.has("point"))args.set("point",saved.get("point"));
         }
       } else {
         if (count) args.set("n",count);
@@ -372,11 +372,6 @@
         </details>
       </section>
       ${available ? `<section role="tabpanel" id="itemPanel-colors" aria-labelledby="itemTab-colors">
-        <div class="color-views" role="group" aria-label="配色方式">
-          <button type="button" data-colors="raw">取色与风格 <span></span></button>
-          <button type="button" data-colors="schemes">三色参考</button>
-        </div>
-        <p class="scheme-note">这里展示固定的三色样本。回到「取色与风格」可继续调整色数和锁色。</p>
         ${window.MuseumPalette.panel(photo)}
         ${palette.length ? `<details class="curated-swatches"><summary>馆内色签 · 人工选区</summary><div class="swatches">${palette.map((color, index) =>
           chip(color.hex, [color.label, color.view, color.location].filter(Boolean).join(" · "), index)).join("")}</div></details>` : ""}
@@ -395,34 +390,32 @@
 
   function setupTabs() {
     const tabs = [...main.querySelectorAll('[role="tab"]')];
-    const choices = main.querySelectorAll("[data-colors]");
     const params = new URLSearchParams(location.hash.split("?")[1]);
     const fromPalette = ["palette","point","added","print"].some(key => params.has(key));
     const start = params.get("tab") || (fromPalette ? "colors" : "info");
 
-    function activate(section, colorView, update = true) {
+    // An explicit catalogue or journal link opens that exact saved example.
+    // Ordinary visits always begin directly in the editable palette.
+    const key=route.record.photos[route.photoIndex]?.key;
+    main.dataset.colorView = key && params.get("colors")!=="raw" &&
+      window.MuseumInspiration.options(key).includes(params.get("palette")) ? "source" : "raw";
+    function activate(section, update = true) {
       main.dataset.section = section;
-      main.dataset.colorView = colorView;
       for (const tab of tabs) {
         const active = section === tab.dataset.tab;
         tab.setAttribute("aria-selected", active);
         tab.tabIndex = active ? 0 : -1;
         document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
       }
-      for (const b of choices) b.setAttribute("aria-pressed", colorView === b.dataset.colors);
       if (!update) return;
       window.MuseumPalette.sync();
       const args = new URLSearchParams(location.hash.split("?")[1]);
       args.set("tab", section);
-      if (choices.length) args.set("colors", colorView);
       history.replaceState({...history.state, y:scrollY}, "", "#study?" + args);
     }
-    const scheme = fromPalette && !["manual","sampled"].includes(params.get("palette"));
-    const colorView = params.get("colors") || (scheme ? "schemes" : "raw");
-    activate(tabs.some(t => t.dataset.tab === start) ? start : "info",
-      colorView === "schemes" ? "schemes" : "raw", false);
+    activate(tabs.some(t => t.dataset.tab === start) ? start : "info",false);
     tabs.forEach((tab, i) => {
-      tab.onclick = () => activate(tab.dataset.tab, main.dataset.colorView);
+      tab.onclick = () => activate(tab.dataset.tab);
       tab.onkeydown = event => {
         const next = {ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:tabs.length-1}[event.key];
         if (next === undefined) return;
@@ -432,12 +425,6 @@
         target.click();
       };
     });
-    for (const b of choices) b.onclick = () => {
-      if (main.dataset.colorView === b.dataset.colors) return;
-      main.querySelector("[data-reset-point]")?.click();
-      activate("colors", b.dataset.colors);
-      window.MuseumPalette.changeView();
-    };
   }
 
   const copyHex = window.MuseumPaletteFolder.copy;
@@ -785,13 +772,13 @@
   function viewOptions() {
     if (route.mode !== "study") return {};
     const tab = main.dataset.section;
-    const scheme = tab === "colors" && main.dataset.colorView === "schemes"
+    const scheme = tab === "colors" && main.dataset.colorView === "source"
       ? window.MuseumPalette.study()?.mode : undefined;
     const count = tab==="colors" && !scheme ? window.MuseumPalette.study()?.count : 0;
     // Stepping between photos can resume a draft. An explicit source or
     // share link always uses the selection encoded by the sender instead.
     const draft=window.MuseumPalette.snapshot();
-    if (draft) colorDrafts.set(route.record.photos[route.photoIndex].key,draft);
+    if (draft && !scheme) colorDrafts.set(route.record.photos[route.photoIndex].key,draft);
     return {tab,scheme,count,style:tab==="colors" && !scheme && draft?.get("style"),resume:true};
   }
 

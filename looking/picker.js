@@ -14,12 +14,18 @@
 
   function html() {
     return `<section class="all-samples original-picker" aria-label="原图取色">
+      <div class="pick-range" role="group" aria-label="取色范围" hidden>
+        <span>取色范围</span>
+        <button type="button" data-scope="subject">主体</button>
+        <button type="button" data-scope="detail">局部</button>
+        <small></small>
+      </div>
       <div class="pick-count" role="group" aria-label="取色数量">
         <span>取色数量</span>
         <button type="button" data-count="0" aria-label="自动决定取色数量">自动</button>
         ${Array.from({length:8},(_,i)=>`<button type="button" data-count="${i+1}" aria-label="取 ${i+1} 色">${i+1}</button>`).join("")}
       </div>
-      <div class="pick-heading"><h3>原图色块</h3><span class="lock-total"></span>
+      <div class="pick-heading"><h3>原图取色</h3><span class="lock-total"></span>
         <button type="button" data-release hidden>全部解锁</button>
       </div>
       <div class="pick-locks" role="group" aria-label="锁定或解锁原色"></div>
@@ -53,10 +59,15 @@
     const el=sel=>root.querySelector(sel);
     const params=new URLSearchParams(location.hash.split("?")[1]);
     const enabled=()=>panel.closest(".study").dataset.colorView==="raw";
-    const argsCount=Number(params.get("n"));
+    const detail=engine.detail(photo.key);
+    const source=!enabled() && params.get("palette");
+    let scope=detail && (params.get("scope")==="detail" || source==="detail") ? "detail" : "subject";
+    el(".pick-range").hidden=!detail;
+    const argsCount=Number(params.get("n") || (source?3:0));
     let n=Number.isInteger(argsCount) && argsCount>=1 && argsCount<=8 ? argsCount : 0;
     let pins=[], active=0, colors=[], share=[], revision=0, choices, output;
-    let style=styles.keys.includes(params.get("style"))?params.get("style"):"original";
+    const requested=params.get("style") || source;
+    let style=styles.keys.includes(requested)?requested:"original";
     const locks=el(".pick-locks");
     const button=el("[data-pin]");
     const strip=el(".pick-strip");
@@ -68,8 +79,10 @@
     thumb.style.width=photo.displayWidth*scale+"px";
     thumb.style.height=photo.displayHeight*scale+"px";
     thumb.querySelector("img").src=photo.src;
+    let inView=true;
     const observer=new IntersectionObserver(([entry])=>{
-      jump.hidden=entry.intersectionRatio>=.5;
+      inView=entry.intersectionRatio>=.5;
+      jump.hidden=inView || !!output?.colors[active]?.added;
     },{rootMargin:"-70px 0px 0px",threshold:.5});
     observer.observe(imageButton);
 
@@ -83,7 +96,7 @@
       extra.setAttribute("aria-label",(chosen ? "取消选择 " : "加入已选 ")+color.hex);
     }
     function write(params) {
-      engine.encode(params,n,colors);
+      engine.encode(params,n,colors,scope);
       if(style!=="original")params.set("style",style);
       else params.delete("style");
       if (enabled()) {
@@ -91,7 +104,15 @@
         params.set("palette","sampled");
         params.set("colors","raw");
         params.delete("scheme");
-        params.set("point",[colors[active].x,colors[active].y].join(","));
+        // A composed colour has no source pixel. Restore the result by slot,
+        // without ever interpreting a reference point as a new manual pin.
+        if(output.style==="original"){
+          params.set("point",[colors[active].x,colors[active].y].join(","));
+          params.delete("slot");
+        }else{
+          params.set("slot",active);
+          params.delete("point");
+        }
         params.delete("added");
       }
     }
@@ -110,26 +131,32 @@
       const result=output.colors[i];
       const changed=output.style!=="original";
       const marker=thumb.querySelector("i");
-      marker.style.left=(c.x+.5)*100/photo.displayWidth+"%";
-      marker.style.top=(c.y+.5)*100/photo.displayHeight+"%";
-      marker.style.background=c.hex;
+      const reference=result.referenceHex || result.hex;
+      jump.hidden=inView || !!result.added;
+      if(!result.added){
+        marker.style.left=(result.x+.5)*100/photo.displayWidth+"%";
+        marker.style.top=(result.y+.5)*100/photo.displayHeight+"%";
+        marker.style.background=reference;
+      }
       jump.lastElementChild.textContent="看原图";
       Array.from(strip.children).forEach((b,j)=>{
         b.setAttribute("aria-pressed",j===i);
         b.tabIndex=j===i ? 0 : -1;
       });
-      el(".pick-change").innerHTML=c.pin?locked+" 已锁定 "+c.hex:changed?
-        `<i style="background:${c.hex}"></i>${c.hex} → <i style="background:${result.hex}"></i>${result.hex}`:
+      el(".pick-change").innerHTML=result.added?"创作色 · 原图中无取色点":c.pin?locked+" 已锁定 "+c.hex:changed?
+        `<i style="background:${reference}"></i>${reference} → <i style="background:${result.hex}"></i>${result.hex}`:
         "点色块查看取色位置";
       el("[data-hex] code").textContent=result.hex;
       el("[data-hex] i").style.background=result.hex;
       el("[data-hex]").setAttribute("aria-label","复制 "+result.hex);
+      button.hidden=!!result.added || reference!==c.hex;
       button.innerHTML=c.pin ? locked+"解锁原色" : unlocked+"锁定原色";
       button.setAttribute("aria-label",(c.pin?"解锁":"锁定")+"原色 "+c.hex);
       button.setAttribute("aria-pressed",!!c.pin);
       el("[data-release]").hidden=!pins.length;
       status.textContent=pins.length>1 ? "至少取 "+pins.length+" 色，解锁后可减少" : "点图取色 · 点色块锁定";
-      el(".pick-bars").innerHTML=bar(changed?"原色占比":"取色区占比",colors,share,"≈ "+pct(share[i]))+
+      const creative=output.colors.some(v=>v.added);
+      el(".pick-bars").innerHTML=(creative?"":bar(changed?"原色占比":"取色区占比",colors,share,"≈ "+pct(share[i])))+
         bar("建议用量",output.colors,output.colors.map(v=>v.weight),result.weight+"%");
       el(".pick-table").querySelectorAll("[data-show]").forEach(b=>{
         const here=+b.dataset.show===i;
@@ -137,15 +164,16 @@
         b.tabIndex=here ? 0 : -1;
       });
       sync();
-      if(enabled()) locate(c);
+      if(enabled()) locate(result.added?null:result,scope==="detail"?detail.bounds:null);
       if(commit)persist();
     }
     function renderStyle(index,commit,refresh=false) {
       const size=colors.length;
       const full=pins.length===size;
       output=choices.get(style);
+      const creative=output.colors.some(c=>c.added);
       el(".style-summary").textContent=full ? "已全锁，解锁后可调色" : output.style==="original" ? "保留原图色值" :
-        (pins.length?"保留 "+pins.length+" 色 · ":"")+"调整 "+(size-pins.length)+" 色";
+        (pins.length?"保留 "+pins.length+" 色 · ":"")+(creative?"含 1 个创作色":"调整 "+(size-pins.length)+" 色");
       el(".pick-result h3").textContent=output.name+" · "+size+" 色";
       for(const b of root.querySelectorAll("[data-style]")){
         b.setAttribute("aria-pressed",b.dataset.style===output.style);
@@ -157,12 +185,19 @@
         b.innerHTML=folder.strip(option.colors)+"<span>"+name+"</span>";
       }
       const changed=output.style!=="original";
-      strip.innerHTML=output.colors.map((c,i)=>`<button type="button" data-sample="${i}" aria-label="${c.hex}${c.pin?" 已锁定":""}，建议用量 ${c.weight}%，查看取色位置" style="background:${c.hex};color:${window.MuseumColors.ink(c.hex)}">
-        <span>${c.pin?locked:""}</span><strong>${c.weight}%</strong><code aria-hidden="true">${c.hex}</code></button>`).join("");
-      el(".pick-table").innerHTML=`<table><thead><tr><th>原图色值</th>${changed?"<th>配色</th>":""}<th>取色区占比</th><th>建议用量</th></tr></thead>
+      strip.innerHTML=output.colors.map((c,i)=>`<button type="button" data-sample="${i}" aria-label="${c.hex}${c.pin?" 已锁定":""}，建议用量 ${c.weight}%，${c.added?"创作色，无取色点":"查看取色位置"}" style="background:${c.hex};color:${window.MuseumColors.ink(c.hex)}">
+        <span>${c.pin?locked:c.added?"创作色":""}</span><strong>${c.weight}%</strong><code aria-hidden="true">${c.hex}</code></button>`).join("");
+      // With an introduced hue there is no one-to-one area correspondence.
+      // Keep measured amounts separate from the suggested usage table.
+      el(".pick-table").innerHTML=creative ? `<table><thead><tr><th>配色</th><th>来源</th><th>建议用量</th></tr></thead>
+        <tbody>${output.colors.map((c,i)=>`<tr><td><button type="button" data-show="${i}"><i style="background:${c.hex}"></i><code>${c.hex}</code></button></td>
+          <td>${c.added?"创作色":c.pin?"锁定原色":`<code>${c.referenceHex}</code>`}</td><td>${c.weight}%</td></tr>`).join("")}</tbody></table>
+        <h4>原图取色区占比</h4><div class="measured-list">${colors.map((c,i)=>`<span><i style="background:${c.hex}"></i><code>${c.hex}</code> ${pct(share[i])}</span>`).join("")}</div>` :
+        `<table><thead><tr><th>原图色值</th>${changed?"<th>配色</th>":""}<th>取色区占比</th><th>建议用量</th></tr></thead>
         <tbody>${colors.map((c,i)=>`<tr><td><button type="button" data-show="${i}"><i style="background:${c.hex}"></i><code>${c.hex}</code></button></td>
           ${changed?`<td><code>${output.colors[i].hex}</code></td>`:""}<td>${pct(share[i])}</td><td>${output.colors[i].weight}%</td></tr>`).join("")}</tbody></table>`;
-      el(".pick-breakdown p").textContent=changed ?
+      el(".pick-breakdown p").textContent=creative ?
+        "创作色用来增加反差，不对应原图像素。建议用量根据取色区的颜色分布和整组配色的明暗、鲜艳程度与对比度计算。" : changed ?
         "取色区占比估算原色面积。建议用量结合原色面积和调色后的明暗、鲜艳程度、对比度计算。锁定只保留色值，用量随整组颜色调整。":
         "取色区内的样本按最相近的颜色分组，换一组颜色，占比也会变。建议用量给细节色多留一些空间。";
       select(index,commit);
@@ -170,7 +205,7 @@
     }
     function draw(focus,commit=true) {
       ++revision;
-      const result=engine.extract(photo.key,n,pins);
+      const result=engine.extract(photo.key,n,pins,scope);
       colors=result.colors; share=result.share;
       if(n && n<pins.length)n=pins.length;
       const index=focus?colors.findIndex(c=>samePoint(c,focus)):-1;
@@ -187,7 +222,9 @@
         b.disabled=value!==0 && value<pins.length;
         if(!value)b.setAttribute("aria-label","自动决定取色数量，推荐 "+result.ideal+" 色");
       }
-      panel.closest(".study").querySelector("[data-colors=raw] span").textContent=size+" 色";
+      for(const b of root.querySelectorAll("[data-scope]"))b.setAttribute("aria-pressed",b.dataset.scope===scope);
+      el(".pick-range small").textContent=scope==="detail" ? (pins.length?"框内取色，保留锁色":"取自图中框选区域") : "";
+      el(".pick-heading h3").textContent="原图取色 · "+size+" 色";
       renderStyle(index<0 ? Math.min(active,size-1) : index,commit,true);
     }
     function toggle(i=active) {
@@ -235,7 +272,12 @@
       if(!b)return;
       const d=b.dataset, c=colors[active];
       const top=window.scrollY;
-      if("count" in d) {
+      if("scope" in d) {
+        if(scope===d.scope)return;
+        scope=d.scope;
+        active=0;
+        draw(c.pin?c:null);
+      } else if("count" in d) {
         const before=colors.length;
         n=+d.count;
         draw(c);
@@ -271,7 +313,9 @@
         const p=position(item.slice(1));
         if(p)coords.push({...p,manual:item[0]==="m",anchor:item[0]!=="p"});
       }
-      const target=params.get("palette")==="sampled" && position(params.get("point")||"");
+      const slot=Number(params.get("slot"));
+      const bySlot=params.has("slot") && Number.isInteger(slot) && slot>=0 && slot<8;
+      const target=!bySlot && params.get("palette")==="sampled" && position(params.get("point")||"");
       const valid=()=>root.isConnected && revision===token;
       const saved=[];
       for(const p of coords){
@@ -281,6 +325,7 @@
       }
       if(!valid())return;
       pins=saved;
+      if(bySlot)active=slot;
       draw(target,false);
       if(target&&!colors.some(c=>samePoint(c,target))){
         const pending=revision;
@@ -295,7 +340,6 @@
     function snapshot(){
       const args=new URLSearchParams();
       write(args);
-      args.set("point",[colors[active].x,colors[active].y].join(","));
       return args;
     }
     return {sync,pick,write,snapshot,ready,show:()=>select(active),current:()=>colors[active],count:()=>n,

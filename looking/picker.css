@@ -6,25 +6,22 @@
   #museum.study[data-section=colors][data-color-view=raw] .sample-hint em {display:inline}
   #museum.study[data-section=colors][data-color-view=raw] .sample {-webkit-touch-callout:none;user-select:none}
 }
-#museum.study[data-color-view=raw] .scheme-note {display:none}
 #museum.study[data-section=colors][data-color-view=raw] {overflow-anchor:none}
-#museum.study .scheme-note {font:14px/1.6 var(--ui);color:var(--soft);margin:-6px 0 14px}
 #museum.study .palette-actions {grid-template-columns:1.4fr 1fr .8fr .8fr}
-#museum.study .color-views {
-  width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;
-  border:1px solid var(--rule);padding:3px;margin:0 0 12px
+#museum .source-heading {
+  display:flex;justify-content:space-between;align-items:center;margin:0 0 12px
 }
-#museum.study .color-views button {
-  display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;
-  color:var(--soft);font:500 16px var(--ui);padding:0;white-space:nowrap
+#museum .source-heading h3 {margin:0;font:600 20px var(--serif)}
+#museum .source-heading button {display:flex;align-items:center;gap:5px;color:var(--gold);font:15px var(--ui);min-height:40px}
+#museum .pick-region {
+  position:absolute;outline:1.5px solid white;border-radius:2px;box-shadow:inset 0 0 0 1px #0009,0 0 0 2.5px #0008;pointer-events:none
 }
-#museum.study .color-views button[aria-pressed=true] {
-  font-weight:650;background:var(--highlight);color:var(--pressed);cursor:default
-}
-#museum.study .color-views button span {font:14px var(--ui);margin:0}
-#museum.study .color-views button[aria-pressed=false]:hover {
-  color:var(--gold);background:color-mix(in srgb,var(--gold) 7%,transparent)
-}
+#museum .pick-range {display:grid;align-items:center;grid-template-columns:5.6em 4.5em 4.5em 1fr;gap:2px;margin-bottom:5px}
+#museum .pick-range small {justify-self:end;color:var(--soft);font:13px/1.4 var(--ui)}
+#museum .pick-table h4 {font:500 14px var(--ui);margin:18px 0 9px}
+#museum .measured-list {display:flex;gap:8px 20px;flex-wrap:wrap;color:var(--soft);font:13px var(--ui)}
+#museum .measured-list span {display:inline-flex;align-items:center;gap:5px}
+#museum .measured-list i {width:15px;height:15px;border-radius:2px;outline:1px solid var(--hair)}
 .with-locator .reference-chip {
   display:inline-block;width:16px;height:16px;outline:1px solid var(--hair);
   vertical-align:middle;border-radius:2px
@@ -48,17 +45,17 @@
   display:grid;grid-template-columns:5.6em 1.55fr repeat(8,1fr);
   align-items:center;gap:2px
 }
-#museum .pick-count span {color:var(--soft);font:14px var(--ui)}
-#museum .pick-count button {
+#museum :is(.pick-count,.pick-range) span {color:var(--soft);font:14px var(--ui)}
+#museum :is(.pick-count,.pick-range) button {
   padding:0;min-width:0;min-height:40px;display:block;font:500 15px var(--ui);
   border:1px solid transparent;border-radius:4px;color:inherit
 }
-#museum .pick-count button:hover {color:var(--gold);background:color-mix(in srgb,var(--gold) 6%,transparent)}
-#museum .pick-count button[aria-pressed=true] {
+#museum :is(.pick-count,.pick-range) button:hover {color:var(--gold);background:color-mix(in srgb,var(--gold) 6%,transparent)}
+#museum :is(.pick-count,.pick-range) button[aria-pressed=true] {
   color:var(--gold);border-color:currentColor;font-weight:650;
   background:color-mix(in srgb,var(--gold) 9%,transparent)
 }
-#museum .pick-count button:disabled {opacity:.34;cursor:default}
+#museum :is(.pick-count,.pick-range) button:disabled {opacity:.34;cursor:default}
 #museum .pick-heading {display:flex;align-items:center;min-height:32px;gap:10px;margin:8px 0 5px}
 #museum .pick-heading h3 {font:600 17px/1.4 var(--serif);margin:0;color:inherit;letter-spacing:.025em;white-space:nowrap}
 #museum .pick-heading :is(span,button) {font:13px/1.4 var(--ui);color:var(--soft);letter-spacing:0}
@@ -92,7 +89,7 @@
 #museum .style-list button:disabled[aria-pressed=false] {opacity:.55}
 #museum .pick-strip {margin-bottom:6px}
 #museum .pick-strip button {flex-direction:column;gap:2px;height:88px}
-#museum .pick-strip button>span {display:flex;align-items:center;height:16px}
+#museum .pick-strip button>span {display:flex;align-items:center;height:16px;font:500 12px/1.3 var(--ui)}
 #museum .pick-strip strong {font:500 17px/1.3 var(--serif);letter-spacing:.015em}
 #museum .original-picker .pick-strip button code {font:500 12px/1.4 var(--mono);letter-spacing:-.025em;color:inherit}
 #museum .pick-strip button[aria-pressed=true]::after {
@@ -154,24 +151,20 @@
 #museum.study[data-color-view=raw] .palette-more {padding-top:7px}
 #museum.study[data-color-view=raw] .palette-actions {margin-top:14px}
 #museum.study .try-bar {gap:8px 16px;flex-wrap:wrap}
-#museum.study .scheme-options {grid-template-columns:1fr;gap:13px}
-#museum.study .scheme-group {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:6px}
-#museum.study .scheme-group>div {grid-area:1 / 1 / 2 / span 1;white-space:nowrap;font:14px var(--ui);color:var(--soft)}
-#museum.study .scheme-group>button {grid-row:2}
 #museum.study .palette-more button {border:0;padding-inline:0;font-weight:500;color:var(--soft)}
 #museum.study .palette-more button:hover {color:var(--gold)}
 @container palette (max-width:472px) {
-  #museum .pick-count {grid-template-columns:1.8fr repeat(8,1fr);gap:0}
+  #museum .pick-count {grid-template-columns:4.25em 1.65fr repeat(8,1fr);gap:0}
+  #museum .pick-count span {font-size:13px}
+}
+@container palette (max-width:350px) {
+  #museum .pick-count {grid-template-columns:1.65fr repeat(8,1fr)}
   #museum .pick-count span {display:none}
 }
 @container palette (max-width:440px) {
   #museum.study .palette-actions {gap:4px;font-size:14px}
   #museum.study .palette-actions .palette-save svg {display:none}
-  #museum.study .scheme-group button {font-size:12px;padding:3px 2px}
-  #museum.study .scheme-group button[aria-pressed=true]>span::before {display:none}
-  #museum.study .scheme-group {gap:5px}
-  #museum.study .scheme-group>div {font-size:13px}
-  #museum .pick-count button {font-size:14px;min-height:42px}
+  #museum :is(.pick-count,.pick-range) button {font-size:14px;min-height:42px}
   #museum .pick-strip {margin:8px 0 6px}
   #museum .pick-strip button {height:78px}
   #museum .pick-line button {font-size:14px;min-height:42px;gap:6px}
@@ -186,18 +179,16 @@
 @container palette (max-width:350px) {
   #museum.study .palette-actions {font-size:13px}
   #museum.study .palette-actions [data-tools] svg {display:none}
-  #museum.study .scheme-group {gap:4px}
-  #museum.study .scheme-group button {letter-spacing:0}
   #museum.study .palette-more button {font-size:13px}
   #museum .pick-line {gap:5px}
   #museum .pick-line button {gap:4px;font-size:13px}
   #museum .pick-line [data-pin] {padding:0 6px}
   #museum .pick-line [data-hex] i {width:16px;height:16px}
   #museum .pick-line [data-pin] svg {display:none}
-  #museum .pick-count button {min-height:40px;font-size:13px}
+  #museum :is(.pick-count,.pick-range) button {min-height:40px;font-size:13px}
 }
-@media(max-width:700px) {
-  #museum.study .color-views {margin:8px 0 11px}
-  #museum.study .color-views button {font-size:15px;gap:5px}
-  #museum.study .color-views button span {font-size:13px}
+@container palette (max-width:420px) {
+  #museum .pick-range {grid-template-columns:auto 3.4em 3.4em minmax(0,1fr);gap:4px}
+  #museum .pick-range span {margin-right:4px}
+  #museum .pick-range small {font-size:12px;text-align:right}
 }

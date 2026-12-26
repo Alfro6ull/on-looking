@@ -106,9 +106,8 @@ def exercise(browser, base, width, out):
         assert p.locator(".pick-bars b").all_inner_texts()==["≈ 100%", "100%"]
         act('[data-count="5"]')
         assert p.inner_text(".pick-line code")==five[2]
-        act("[data-colors=schemes]")
-        act("[data-mode=subject]")
-        act("[data-colors=raw]")
+        act("[data-style=neon]")
+        act("[data-style=original]")
         assert js("MuseumPalette.study().colors.filter(c=>c.pin).map(c=>c.hex)")==[five[2]]
         assert p.inner_text(".pick-line code")==five[2]
         act("[data-pin]")
@@ -127,13 +126,9 @@ def exercise(browser, base, width, out):
         p.wait_for_selector(".print-studio[open]")
         snap("studio")
         act(".print-studio [data-dismiss]")
-        act("[data-colors=schemes]")
-        reference_modes = "MuseumInspiration.options(MuseumPalette.study().key).filter(m=>!MuseumInspiration.art.includes(m))"
-        assert p.locator(".scheme-options [data-mode]:visible").count() == len(js(reference_modes))
-        assert p.locator(".scheme-options [data-mode=subject]").count() == 1
-        assert p.locator("[data-colors=raw]").bounding_box()["x"] < p.locator("[data-colors=schemes]").bounding_box()["x"]
-        assert p.locator(".scheme-group").all_text_contents()[0].strip().startswith("原图三色")
-        act("[data-colors=raw]")
+        assert not p.locator(".study .scheme-options, .study [data-colors]").count()
+        assert p.locator(".style-list [data-style]").count()==6
+        assert p.locator(".style-list [data-style=original]").get_attribute("aria-pressed")=="true"
         act("[data-style=vintage]")
         reference = js("MuseumPalette.study().colors[0]")
         act('[data-sample="0"]')
@@ -213,12 +208,11 @@ def exercise(browser, base, width, out):
         assert "矿物标本" in p.inner_text(".object-info")
         assert "#study?id=si1105408" in p.url
         act("#itemTab-colors")
-        act("[data-colors=schemes]")
-        p.wait_for_selector(".study .palette-scheme")
+        p.wait_for_selector(".study .pick-strip")
         p.wait_for_function("document.querySelector('.sample img')?.naturalWidth")
         assert js("window.MuseumCollection.byId.get('si1105408').photos[0].key===MuseumPalette.study().key")
         snap("study")
-        act(".palette-row [data-add]")
+        act(".pick-line [data-extra]")
         act(".palette-more [data-folder]")
         p.wait_for_selector("#main.palettes #palette-folder")
         assert p.locator(".mix-row").count() == 4
@@ -264,8 +258,14 @@ def exercise(browser, base, width, out):
         p.wait_for_selector(".color-finder[open] .folio-open")
         assert "100 件藏品" in p.inner_text(".finder-summary")
         assert not p.locator(".folio-plate .colour-print, [data-subject=蝴蝶]").count()
+        first = p.locator(".color-finder li[data-rank='0']")
+        first.locator("select").select_option(label=first.locator("option").all_text_contents()[-1])
+        preview = first.locator(".finder-samples button").evaluate_all("bs=>bs.map(b=>b.title.split(' ')[0])")
         act(".folio-open")
         p.wait_for_selector(".study [data-return-finder]")
+        assert p.locator(".pick-strip code").all_text_contents()==preview
+        act('[data-count="7"]')
+        assert p.locator(".pick-strip code").count()==7
         act('.study [data-act=stepRead][data-id="1"]')
         assert js("DB[readingKey].cat") == "绘画"
         assert p.locator(".return-links > *").count() == 1
@@ -504,23 +504,20 @@ def exercise(browser, base, width, out):
         act('.saved-set [data-action=load]')
         assert p.locator(".mix-row").count() == 2
         snap("saved-colors")
-        view("#study?id=si1154106&photo=1&hall=cabinet&type=矿物&tab=colors&colors=schemes",
-             ".scheme-options [data-mode]")
+        view("#study?id=si1154106&photo=1&hall=cabinet&type=矿物&tab=colors&n=3", ".style-list")
         p.wait_for_function("document.querySelector('.sample img')?.naturalWidth>0")
-        assert p.locator(".scheme-options [data-mode]:visible").count() == len(js(reference_modes))
-        assert p.locator(".scheme-options [data-mode=subject]").count() == 1
-        assert not p.locator(".scheme-options select").count()
+        assert not p.locator(".study .scheme-options, .study [data-colors]").count()
         snap("azurite")
-        for mode in js(reference_modes):
-            act(f".scheme-options [data-mode={mode}]")
-            assert p.locator(".scheme-options [aria-pressed=true]").get_attribute("data-mode") == mode
-            assert p.locator(".palette-row code").all_text_contents() == js(
-                "mode=>MuseumInspiration.palette(MuseumPalette.study().key,mode).colors.map(c=>c.hex)", mode
+        for mode in js("MuseumStyles.keys.slice(1)"):
+            act(f".style-list [data-style={mode}]")
+            assert p.locator(".style-list [aria-pressed=true]").get_attribute("data-style") == mode
+            assert p.locator(".pick-strip code").all_text_contents() == js(
+                "mode=>MuseumStyles.derive(MuseumPicker.extract(MuseumPalette.study().key,3),mode,3).colors.map(c=>c.hex)", mode
             )
-            assert ("palette=" + mode) in p.url
-        act('[data-add="0"]')
+            assert ("style=" + mode) in p.url
+        act('.pick-line [data-extra]')
         assert js("MuseumPaletteFolder.snapshot().mix.length") == 3
-        act('[data-add="0"]')
+        act('.pick-line [data-extra]')
         assert js("MuseumPaletteFolder.snapshot().mix.length") == 2
         act("[data-add-set]")
         p.wait_for_selector(".mix-row")
@@ -530,9 +527,9 @@ def exercise(browser, base, width, out):
         act(".folder-status button")
         assert p.locator(".mix-row").count() == 2
         act(".back-wall")
-        p.wait_for_selector(f'.scheme-options [data-mode={mode}][aria-pressed=true]')
-        assert "palette="+mode in p.url and js("category") == "矿物"
-        act('[data-colors="raw"]')
+        p.wait_for_selector(f'.style-list [data-style={mode}][aria-pressed=true]')
+        assert "style="+mode in p.url and js("category") == "矿物"
+        act('[data-style="original"]')
         act('[data-count="5"]')
         act("[data-add-set]")
         assert p.locator(".mix-row").count() == 7
@@ -570,7 +567,7 @@ def exercise(browser, base, width, out):
         act('.mix-row[data-index="3"] [data-source]')
         p.wait_for_function('hex=>document.querySelector(".pick-line code")?.textContent===hex',arg=original[3])
         assert p.locator(".sample-overlay.isolated").is_visible()
-        assert p.locator('[data-colors="raw"]').get_attribute("aria-pressed") == "true"
+        assert p.locator('.original-picker').is_visible()
         act('[data-act=returnToList]')
         act('.mix-row[data-index="5"] [data-source]')
         p.wait_for_selector(".photo-locator")
