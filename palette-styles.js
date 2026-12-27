@@ -207,7 +207,7 @@
     // Individual swatches may leave the set. Keep enough context to reconstruct
     // the source even after mixing photos, saving a subset or changing weights.
     const pins=raw.colors.filter(c=>c.pin).sort((a,b)=>a.pin-b.pin);
-    return JSON.stringify([mode,n,pins.map(p=>[p.x,p.y,p.hex,p.manual?"m":p.anchor?"a":"p"]),raw.scope?.bounds || raw.scope]);
+    return JSON.stringify([mode,n,pins.map(p=>[p.x,p.y,p.hex,p.manual?"m":p.anchor?"a":"p"]),raw.scope?.path || raw.scope?.bounds || raw.scope]);
   }
   function derive(raw,mode,n) {
     const tonal=gray(raw);
@@ -232,7 +232,7 @@
     return {colors,style:mode,name};
   }
   function read(plan,photo) {
-    if (typeof plan!=="string" || plan.length>400) return null;
+    if (typeof plan!=="string" || plan.length>3600) return null;
     try {
       const [style,n,items,scope="subject"]=JSON.parse(plan);
       if(scope!=="subject" && !(scope==="detail" && window.MuseumPicker.detail(photo.key))
@@ -259,7 +259,7 @@
     else params.delete("style");
   }
   function replay(photo,setup,region) {
-    if(Array.isArray(setup.scope) && region?.bounds.join()!==setup.scope.join())throw Error("取色范围不符");
+    if(Array.isArray(setup.scope) && (region?.path || region?.bounds)?.join()!==setup.scope.join())throw Error("取色范围不符");
     const raw=window.MuseumPicker.extract(photo.key,setup.n,setup.pins,region || setup.scope);
     return derive(raw,setup.style,setup.n);
   }

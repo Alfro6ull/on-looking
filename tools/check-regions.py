@@ -34,7 +34,7 @@ def check(browser,base,width,out):
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         assert p.evaluate("""Array.from(document.querySelectorAll('#viewer,.crop-palette,.pick-range,.crop-actions'))
              .every(e=>e.clientWidth===0||e.scrollWidth<=e.clientWidth+1)""")
-    def draw(start,end):
+    def draw(start,end,via=(),preview=True):
         r=p.locator("#photo").evaluate("c=>{const r=c.getBoundingClientRect();return {...lens.geo,left:r.left,top:r.top}}")
         def point(x,y):
             return r['left']+r["ix"]+r["iw"]*x,r['top']+r["iy"]+r["ih"]*y
@@ -48,15 +48,18 @@ def check(browser,base,width,out):
         else:
             p.mouse.move(*a)
             p.mouse.down()
-        for n in range(1,8):
-            pos=[x+(y-x)*n/7 for x,y in zip(a,b)]
-            if touch:send("touchMove",pos)
-            else:p.mouse.move(*pos)
+        steps=2 if via else 7
+        for stop in [point(*v) for v in via]+[b]:
+            for n in range(1,steps+1):
+                pos=[x+(y-x)*n/steps for x,y in zip(a,stop)]
+                if touch:send("touchMove",pos)
+                else:p.mouse.move(*pos)
+            a=stop
         if touch:
             send("touchEnd")
             client.detach()
         else:p.mouse.up()
-        return ready()
+        if preview:return ready()
     def ready():
         p.wait_for_selector("[data-act=useCrop]:enabled")
         return p.evaluate("lens.selection.bounds")
@@ -65,6 +68,15 @@ def check(browser,base,width,out):
         p.wait_for_function("!!lens?.geo")
     def apply():
         shown=p.evaluate("lens.picker.preview(lens.selection).colors")
+        if p.evaluate("!!lens.selection.path"):
+            code=p.evaluate("MuseumRegion.encodePath(lens.selection.path)")
+            act("[data-act=useCrop]")
+            p.wait_for_function("code=>!viewer.open && new URLSearchParams(location.hash.split('?')[1]).get('lasso')===code",arg=code)
+            p.wait_for_selector('[data-act=lassoColors][aria-pressed=true]')
+            p.wait_for_selector(".pick-lasso polygon")
+            assert "scope=custom" in p.url and "lasso=" in p.url and "rect=" not in p.url
+            assert sig(colors())==sig(shown)
+            return
         rect=p.evaluate("lens.selection.bounds.join(',')")
         act("[data-act=useCrop]")
         p.wait_for_function("rect=>!viewer.open && new URLSearchParams(location.hash.split('?')[1]).get('rect')===rect",arg=rect)
@@ -82,6 +94,18 @@ def check(browser,base,width,out):
             return colors.every(c=>c.added || sample(im,(c.x+.5)/im.naturalWidth,(c.y+.5)/im.naturalHeight)===(c.referenceHex||c.hex));
         }""")
         assert sum(c["weight"] for c in colors())==100
+    def path_points():
+        return p.evaluate("lens.selection.path")
+    def inside(path,x,y):
+        pairs=list(zip(path[::2],path[1::2]))
+        return sum((y1>y)!=(y2>y) and x<x1+(x2-x1)*(y-y1)/(y2-y1)
+                   for (x1,y1),(x2,y2) in zip(pairs,pairs[1:]+pairs[:1]))%2==1
+    def check_path(path):
+        assert len(path)>=6
+        assert p.evaluate("document.querySelector('.pick-lasso polygon').getAttribute('points').split(' ').map(Number)")==path
+        for c in colors():
+            if not c.get("pin") and not c.get("added"):
+                assert inside(path,c["x"]+.5,c["y"]+.5),c
     try:
         root=base.rstrip("/")+"/#study?id="
         page=root+"ornithoptera-priamus-nhmuk013603364&tab=colors&n=5"
@@ -200,7 +224,113 @@ def check(browser,base,width,out):
         check_pixels(rect)
         view(page+"&scope=custom&rect=1,2,30000,99")
         assert sig(colors())==original and "scope=custom" not in p.url
+        # Freehand selection of the right wing, including the notch between wings.
+        p.goto("about:blank")
+        view(page)
+        act("[data-act=lassoColors]")
+        opened()
+        assert p.locator("[data-act=useCrop]").is_disabled()
+        assert p.locator("#take").is_hidden()
+        draw((.12,.18),(.73,.18),preview=False)
+        assert p.locator("[data-act=useCrop]").is_disabled()
+        wing=[(.533,.356),(.555,.313),(.584,.268),(.62,.228),(.67,.186),(.72,.154),
+              (.78,.13),(.838,.114),(.887,.111),(.927,.12),(.952,.139),(.957,.156),
+              (.952,.183),(.938,.222),(.918,.266),(.893,.304),(.861,.361),(.837,.396),
+              (.815,.429),(.798,.456),(.78,.477),(.755,.49),(.723,.485),(.65,.46),
+              (.705,.497),(.726,.522),(.728,.543),(.715,.57),(.707,.60),(.688,.627),
+              (.679,.652),(.66,.674),(.649,.697),(.633,.712),(.61,.726),(.585,.724),
+              (.572,.71),(.565,.69),(.56,.632),(.545,.529),(.528,.424),(.533,.368)]
+        rect=draw(wing[0],wing[-1],wing[1:-1])
+        path=path_points()
+        assert len(path)>12 and p.evaluate("lens.selection.bins.every(b=>lens.lasso.contains(b.x+.5,b.y+.5))")
+        assert p.evaluate("lens.selection.area<(lens.selection.bounds[2]-lens.selection.bounds[0])*(lens.selection.bounds[3]-lens.selection.bounds[1])*.8")
+        shot("lasso")
+        apply()
+        check_pixels(rect)
+        check_path(path)
+        shot("wing")
+        original_wing=sig(colors())
+        url=p.url
+        print("LASSO",url,flush=True)
+        act("[data-act=lassoColors]")
+        opened()
+        assert ready()==rect and path_points()==path
+        act("#viewer [data-act=refocus]")
+        assert path_points()==path
+        act("#viewer [data-act=fit]")
+        assert path_points()==path
+        moved=draw((.75,.33),(.69,.27))
+        assert moved[0]<rect[0] and moved[1]<rect[1]
+        act("[data-act=redrawCrop]")
+        assert p.locator("[data-act=useCrop]").is_disabled()
+        act("[data-act=redrawCrop]")
+        assert ready()==moved
+        act("[data-act=closeViewer]")
+        p.wait_for_selector("#viewer",state="hidden")
+        assert p.url==url and sig(colors())==original_wing
+        act('[data-view="1"]')
+        assert "lasso=" not in p.url and not p.locator(".pick-lasso").count()
+        act('[data-view="0"]')
+        p.wait_for_selector(".pick-lasso")
+        assert sig(colors())==original_wing
+        check_path(path)
+        act('[data-lock="0"]')
+        pin=colors()[0]["hex"]
+        act('[data-count="8"]')
+        act('[data-style=mist]')
+        act("[data-act=lassoColors]")
+        opened()
+        ready()
+        act("[data-act=redrawCrop]")
+        rect=draw((.07,.15),(.10,.21),[(.26,.19),(.43,.32),(.30,.42),(.19,.36)])
+        path=path_points()
+        assert "圈外锁定色" in p.inner_text("#hint")
+        apply()
+        assert "圈外锁定色" in p.inner_text(".sample-method")
+        check_pixels(rect)
+        check_path(path)
+        styled=colors()
+        assert len(styled)==8 and [c["hex"] for c in styled if c.get("pin")]==[pin]
+        act(".study [data-tools]")
+        act(".study [data-share]")
+        share=p.evaluate("shared")
+        p.goto("about:blank")
+        view(share)
+        check_path(path)
+        assert sig(colors())==sig(styled)
+        act(".study .palette-save")
+        act(".study [data-try]")
+        act(".print-studio [data-share-print]")
+        printurl=p.evaluate("shared")
+        act(".print-studio [data-dismiss]")
+        p.goto("about:blank")
+        view(printurl)
+        p.wait_for_selector(".print-studio[open]")
+        trial=p.locator(".studio-swatches [data-ink]").evaluate_all("buttons=>buttons.map(b=>[b.title,parseFloat(b.textContent)])")
+        assert trial==[[c["hex"],c["weight"]] for c in styled]
+        act(".print-studio [data-dismiss]")
+        act(".site-tools [data-id=favorites]")
+        act('.saved-set .saved-title a[href*="lasso="]')
+        p.wait_for_selector(".pick-lasso")
+        check_path(path)
+        assert sig(colors())==sig(styled)
+        act("[data-scope=subject]")
+        assert not p.locator(".pick-lasso").count() and "lasso=" not in p.url
+        act("[data-act=zoom]")
+        act("#viewer [data-id=lasso]")
+        opened()
+        ready()
+        act("[data-act=redrawCrop]")
+        for key in ("Space","Shift+ArrowUp","Space","Shift+ArrowRight","Space","Backspace","Space","Enter"):
+            p.locator("#photo").press(key)
+        ready()
+        assert len(path_points())==6
+        p.locator("#photo").press("Enter")
+        p.wait_for_selector(".pick-lasso")
+        view(page+"&scope=custom&lasso=invalid")
+        assert sig(colors())==original and "lasso=" not in p.url
         assert not errors,errors
+        print("PASS",width,"freehand mask, redraw, move, actual pixels, locks, URLs, saved sets, trials, photo drafts and keyboard")
         print("PASS",width,"draw, drag, resize, cancel, raw pixels, locks, share, save, print, keyboard, zoom and invalid crop",flush=True)
     except Exception:
         print("FAIL",p.url[:190],errors,flush=True)

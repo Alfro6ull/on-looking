@@ -16,11 +16,14 @@
 #museum .pick-region {
   position:absolute;outline:1.5px solid white;border-radius:2px;box-shadow:inset 0 0 0 1px #0009,0 0 0 2.5px #0008;pointer-events:none
 }
+#museum .sample-overlay .pick-lasso {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#museum .pick-lasso polygon {fill:none;stroke:#1e1615bf;stroke-width:3px;stroke-linejoin:round}
+#museum .pick-lasso polygon+polygon {stroke:white;stroke-width:1.4px}
 #museum .pick-range {display:flex;align-items:center;gap:2px;margin-bottom:5px}
 #museum .pick-range>span {width:6em}
-#museum .original-picker .pick-range button {padding-inline:1em;white-space:nowrap}
-#museum .pick-range [data-act=frameColors] {display:inline-flex;align-items:center;justify-content:center;gap:6px}
-#museum .pick-range [data-act=frameColors] span {font:inherit;color:inherit}
+#museum .original-picker .pick-range button {padding-inline:.85em;white-space:nowrap}
+#museum .pick-range [aria-haspopup=dialog] {display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#museum .pick-range [aria-haspopup=dialog] span {font:inherit;color:inherit}
 #museum .pick-range svg {width:17px;height:17px;stroke:currentColor;stroke-width:1.7;fill:none}
 #museum .pick-table h4 {font:500 14px var(--ui);margin:18px 0 9px}
 #museum .measured-list {display:flex;gap:8px 20px;flex-wrap:wrap;color:var(--soft);font:13px var(--ui)}
@@ -193,11 +196,13 @@
 }
 @container palette (max-width:472px) {
   #museum .pick-range>span {width:4.75em;font-size:13px}
-  #museum .original-picker .pick-range button {padding-inline:.7em}
+  #museum .original-picker .pick-range button {padding-inline:.35em}
+  #museum .pick-range [aria-haspopup=dialog] {gap:4px}
 }
 @container palette (max-width:350px) {
-  #museum .pick-range>span {width:auto;margin-right:4px}
-  #museum .original-picker .pick-range button {padding-inline:.42em}
+  #museum .pick-range>span {display:none}
+  #museum .original-picker .pick-range button {flex:auto;padding-inline:3px}
+  #museum .pick-range svg {width:15px;height:15px}
 }
 
 #viewer .lensHead .plain {flex:none;min-width:44px}
@@ -210,6 +215,13 @@
 #viewer #cropSwatches:empty {background:#ebe9e3;outline:1px dashed var(--hair)}
 #viewer .crop-actions {display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
 #viewer .crop-actions .plain {padding-inline:4px}
+#viewer .crop-actions:has(.plain[hidden]) {grid-template-columns:1fr}
+#viewer .tools:has([data-id=lasso]) {justify-content:space-between;gap:4px}
+#viewer .tools:has([data-id=lasso]) button {gap:.3em}
+@media(max-width:360px) {
+  #viewer .tools:has([data-id=lasso]) button {font-size:14px}
+  #viewer .tools:has([data-id=lasso]) svg {width:16px;height:16px}
+}
 #viewer .crop-actions button[disabled] {opacity:.45;cursor:default}
 @media(max-width:850px) {
   #viewer .crop-palette:not([hidden]) + .addTools #take {border:0;padding:0;color:var(--muted)}

@@ -19,7 +19,10 @@
         <button type="button" data-scope="subject">主体</button>
         <button type="button" data-scope="detail">推荐局部</button>
         <button type="button" data-act="frameColors" aria-haspopup="dialog">
-          ${icon("M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M8 8h8v8H8z")}<span>自己框选</span>
+          ${icon("M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M8 8h8v8H8z")}<span>矩形框选</span>
+        </button>
+        <button type="button" data-act="lassoColors" aria-haspopup="dialog">
+          ${icon("M7 16C1 14 1 6 8 4c5-2 13 0 13 6 0 5-6 8-11 7M10 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm-2 2.5c1 3 7 2.5 8-1")}<span>自由圈选</span>
         </button>
       </div>
       <div class="pick-count" role="group" aria-label="取色数量">
@@ -66,14 +69,21 @@
     let scope=detail && (params.get("scope")==="detail" || source==="detail") ? "detail" : "subject";
     el("[data-scope=detail]").hidden=!detail;
     const frame=el("[data-act=frameColors]");
-    frame.dataset.id=panel.closest(".study").querySelector("[data-act=zoom]").dataset.id;
+    const lasso=el("[data-act=lassoColors]");
+    lasso.dataset.id=frame.dataset.id=panel.closest(".study").querySelector("[data-act=zoom]").dataset.id;
     const wantsCrop=params.get("scope")==="custom";
-    let lastRegion;
+    let lastRect, lastPath;
+    function useRegion(selection) {
+      scope=selection;
+      if(selection.path) lastPath=selection.path;
+      else lastRect=selection.bounds;
+    }
     const bounds=()=>scope.bounds || (scope==="detail"?detail.bounds:null);
     const argsCount=Number(params.get("n") || (source?3:0));
     let n=Number.isInteger(argsCount) && argsCount>=1 && argsCount<=8 ? argsCount : 0;
     let limit=8;
     let pins=[], active=0, colors=[], share=[], revision=0, choices, output;
+    const outsidePins=path=>path ? pins.filter(c=>!window.MuseumRegion.contains(path,c.x+.5,c.y+.5)).length : 0;
     const requested=params.get("style") || source;
     let style=styles.keys.includes(requested)?requested:"original";
     const locks=el(".pick-locks");
@@ -162,7 +172,8 @@
       button.setAttribute("aria-label",(c.pin?"解锁":"锁定")+"原色 "+c.hex);
       button.setAttribute("aria-pressed",!!c.pin);
       el("[data-release]").hidden=!pins.length;
-      status.textContent=n>limit ? "选区内颜色较少，当前可取 "+limit+" 色" :
+      const outside=outsidePins(scope.path);
+      status.textContent=outside ? "保留了 "+outside+" 个圈外锁定色" : n>limit ? "选区内颜色较少，当前可取 "+limit+" 色" :
         scope.bounds && pins.length ? "已保留 "+pins.length+" 个锁定色" : pins.length>1 ? "至少取 "+pins.length+" 色，解锁后可减少" : "点图取色 · 点色块锁定";
       const creative=output.colors.some(v=>v.added);
       el(".pick-bars").innerHTML=(creative?"":bar(changed?"原色占比":"取色区占比",colors,share,"≈ "+pct(share[i])))+
@@ -173,7 +184,7 @@
         b.tabIndex=here ? 0 : -1;
       });
       sync();
-      if(enabled()) locate(result.added?null:result,bounds());
+      if(enabled()) locate(result.added?null:result,bounds(),scope.path);
       if(commit)persist();
     }
     function renderStyle(index,commit,refresh=false) {
@@ -232,8 +243,11 @@
         if(!value)b.setAttribute("aria-label","自动决定取色数量，推荐 "+result.ideal+" 色");
       }
       for(const b of root.querySelectorAll("[data-scope]"))b.setAttribute("aria-pressed",b.dataset.scope===scope);
-      frame.setAttribute("aria-pressed",!!scope.bounds);
-      frame.querySelector("span").textContent=scope.bounds ? "调整选区" : "自己框选";
+      const framed=!!scope.bounds && !scope.path;
+      frame.setAttribute("aria-pressed",framed);
+      frame.querySelector("span").textContent=framed ? "调整框选" : "矩形框选";
+      lasso.setAttribute("aria-pressed",!!scope.path);
+      lasso.querySelector("span").textContent=scope.path ? "调整圈选" : "自由圈选";
       el(".pick-heading h3").textContent="原图取色 · "+size+" 色";
       renderStyle(index<0 ? Math.min(active,size-1) : index,commit,true);
     }
@@ -249,7 +263,7 @@
       const known=colors.findIndex(c=>c.hex===p.hex && samePoint(p,c));
       if(known>=0 && colors[known].pin){select(known,commit);return true}
       if(pins.length>=colors.length && !pins.some(c=>c.hex===p.hex)){
-        locate(colors[active],bounds());
+        locate(colors[active],bounds(),scope.path);
         folder.message(colors.length<8?"已全部锁定，增加色数或先解锁一色":"已锁定八色，请先解锁一色");
         return false;
       }
@@ -327,12 +341,10 @@
       const bySlot=params.has("slot") && Number.isInteger(slot) && slot>=0 && slot<8;
       const target=!bySlot && params.get("palette")==="sampled" && position(params.get("point")||"");
       const valid=()=>root.isConnected && revision===token;
-      const rect=params.get("rect")||"";
       if(wantsCrop){
-        if(!/^\d+,\d+,\d+,\d+$/.test(rect))throw Error();
-        const region=await window.MuseumRegion.load(photo,rect.split(",").map(Number));
+        const region=await window.MuseumRegion.load(photo,window.MuseumRegion.readShape(photo,params));
         if(!valid())return;
-        scope=lastRegion=region;
+        useRegion(region);
       }
       const saved=[];
       for(const p of coords){
@@ -344,7 +356,7 @@
       pins=saved;
       if(bySlot)active=slot;
       draw(target,false);
-      if(target&&!colors.some(c=>samePoint(c,target))){
+      if(target&&!scope.path&&!colors.some(c=>samePoint(c,target))){
         const pending=revision;
         const hex=await readPixel(target.x,target.y);
         if(hex&&root.isConnected&&revision===pending)pick({...target,hex},false);
@@ -366,17 +378,17 @@
       panel.removeAttribute("aria-busy");
     });
     const region={
-      initial:()=>bounds() || lastRegion?.bounds,
+      initial:mode=>mode==="lasso" ? lastPath : scope==="detail" ? detail.bounds : lastRect,
       preview(selection) {
         const raw=engine.extract(photo.key,n,pins,selection);
-        return {...styles.derive(raw,style,n),pins:pins.length,short:n>raw.limit};
+        return {...styles.derive(raw,style,n),pins:pins.length,short:n>raw.limit,outside:outsidePins(selection.path)};
       },
       apply(selection) {
         if(!root.isConnected || selection.key!==photo.key)return;
-        scope=lastRegion=selection;
+        useRegion(selection);
         active=0;
         draw(null);
-        frame.focus({preventScroll:true});
+        (selection.path ? lasso : frame).focus({preventScroll:true});
         panel.closest(".study").querySelector('[role="tablist"]')?.scrollIntoView({block:"nearest"});
       }
     };
@@ -385,7 +397,7 @@
       write(args);
       return args;
     }
-    return {sync,pick,write,snapshot,ready,region,bounds:()=>scope.bounds,show:()=>select(active),current:()=>colors[active],count:()=>n,
+    return {sync,pick,write,snapshot,ready,region,shape:()=>scope.path || scope.bounds,show:()=>select(active),current:()=>colors[active],count:()=>n,
       style:()=>output,trial:()=>({active,share:output.share,recommended:true}),
       close:()=>observer.disconnect()};
   }

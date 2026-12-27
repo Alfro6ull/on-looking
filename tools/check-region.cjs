@@ -65,3 +65,61 @@ assert.equal(query.get("rect"),rect.join(","));
 picker.encode(query,8,raw.colors,"subject");
 assert(!query.has("scope") && !query.has("rect"));
 console.log("PASS",cases,"region styles, clipping, flat patches, outside locks, real pixels, ratios and replay");
+
+// Red and green form a U. Magenta fills the notch, inside the bounding
+// rectangle but outside the freehand path. Many rows have two spans.
+const path=[120,20,136,20,136,52,168,52,168,20,184,20,184,68,120,68];
+for(let y=0;y<48;y++)for(let x=0;x<64;x++) {
+  const background=x>=16 && x<48 && y<32;
+  data.set(background?[255,0,255,255]:x<32?[255,0,0,255]:[0,255,0,255],(y*64+x)*4);
+}
+const lasso=crop.measure(photo,path,data);
+assert.deepEqual(lasso.bounds,rect);
+assert.deepEqual(lasso.path,path);
+assert.equal(lasso.area,2048);
+assert.equal(lasso.total,2048);
+assert(!lasso.bins.some(c=>c.hex==="#FF00FF"));
+assert(crop.measure(photo,rect,data).bins.some(c=>c.hex==="#FF00FF"));
+const duo=picker.extract(photo.key,8,[],lasso);
+assert.deepEqual(duo.share,[.5,.5]);
+assert.deepEqual(duo.colors.map(c=>c.hex).sort(),["#00FF00","#FF0000"]);
+for(const c of duo.colors)assert(c.x<136 || c.x>=168 || c.y>=52);
+const triangle=crop.measure(photo,[120,20,184,20,120,68],data);
+assert(triangle.bins.every(c=>(c.x-119.5)/64+(c.y-19.5)/48<1));
+assert.equal(triangle.area,1536);
+assert.throws(()=>crop.measure(photo,[120,20,152,44,184,68],data));
+assert(!crop.valid(photo,[120,20,184,20,120,68,10]));
+assert(!crop.valid(photo,[120,20,184,20,120,801]));
+assert(!crop.valid(photo,Array(258).fill([120,20]).flat()));
+// Trace the same outline with more vertices to exercise the full path limit.
+const detailed=[];
+for(let i=0;i<path.length;i+=2) {
+  const x=path[i], y=path[i+1], dx=path[(i+2)%path.length]-x, dy=path[(i+3)%path.length]-y;
+  const step=Math.abs(dx)===64?2:1;
+  for(let j=0;j<Math.abs(dx)+Math.abs(dy);j+=step)detailed.push(x+j*Math.sign(dx),y+j*Math.sign(dy));
+}
+assert.equal(detailed.length,2*crop.maxVertices);
+for(const points of [path,detailed]) {
+  const selection=crop.measure(photo,points,data);
+  assert.equal(selection.area,lasso.area);
+  assert.deepEqual(selection.bins,lasso.bins);
+  const r=picker.extract(photo.key,8,[outside],selection);
+  for(const style of styles.keys) {
+    const out=styles.derive(r,style,8);
+    const plan=styles.read(out.colors[0].plan,photo);
+    assert.deepEqual(plan.scope,points);
+    assert.deepEqual(styles.replay(photo,plan,selection),out);
+    assert.throws(()=>styles.replay(photo,plan,triangle));
+    assert.throws(()=>styles.replay(photo,plan,crop.measure(photo,rect,data)));
+    styles.write(query,plan);
+    assert(!query.has("rect"));
+    assert.deepEqual(crop.readShape(photo,query),points);
+  }
+}
+picker.encode(query,8,raw.colors,rect);
+assert(!query.has("lasso"));
+assert.deepEqual(crop.readShape(photo,query),rect);
+for(const value of ["","_","ab","abc!","AAAA","AAAA".repeat(400),crop.encodePath(rect)]) {
+  assert.throws(()=>crop.readShape(photo,new URLSearchParams({lasso:value})));
+}
+console.log("PASS lasso mask, concave gaps, proportions, missing pixels, invalid shapes and replay");

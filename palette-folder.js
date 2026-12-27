@@ -248,17 +248,20 @@
     else if (pinpoint || color.mode === "manual") params.set("point", color.x + "," + color.y);
     return "#study?" + esc(params);
   }
+  const selectionName=scope=>scope.length===4?"框选":"圈选";
   function provenance(color) {
     if (color.mode === "styled") {
       const photo=photos.get(color.photoKey).photo;
       const setup=styles.read(color.plan,photo);
-      const name=Array.isArray(setup.scope) ? "框选配色" : styles.replay(photo,setup).name;
+      const name=Array.isArray(setup.scope) ? selectionName(setup.scope)+"配色" : styles.replay(photo,setup).name;
       return name+" · "+(color.added?"创作色":color.pin?"锁定原色":"原色 "+color.referenceHex);
     }
     if (color.mode === "manual") return "自由取色";
-    if (color.mode==="sampled" && Array.isArray(styles.read(color.plan,photos.get(color.photoKey).photo)?.scope))
-      return color.pin?"框选取色 · 已锁定":"框选取色";
-    if (color.mode === "sampled") return color.manual ? "原图取色 · 手动选点" : color.pin ? "原图取色 · 已锁定" : "原图取色";
+    if (color.mode==="sampled") {
+      const scope=styles.read(color.plan,photos.get(color.photoKey).photo)?.scope;
+      if(Array.isArray(scope))return selectionName(scope)+"取色"+(color.pin?" · 已锁定":"");
+      return color.manual ? "原图取色 · 手动选点" : color.pin ? "原图取色 · 已锁定" : "原图取色";
+    }
     if (color.mode === "detail" || color.mode === "subject") return modes[color.mode];
     if (color.raw) return color.trio ? "原图取色 · 推荐" : "手账取色";
     const scheme = window.MuseumInspiration.palette(color.photoKey, color.mode);
