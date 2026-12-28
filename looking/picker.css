@@ -213,9 +213,11 @@
 #viewer #cropSize {color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 #viewer #cropSwatches {display:flex;overflow:hidden;height:50px;margin:7px 0 14px;outline:1px solid #0002;outline-offset:-1px}
 #viewer #cropSwatches:empty {background:#ebe9e3;outline:1px dashed var(--hair)}
-#viewer .crop-actions {display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
-#viewer .crop-actions .plain {padding-inline:4px}
-#viewer .crop-actions:has(.plain[hidden]) {grid-template-columns:1fr}
+#viewer .crop-actions {display:flex;gap:12px;align-items:center}
+#viewer .crop-actions .action {flex:1;padding-inline:6px;white-space:nowrap}
+#viewer .crop-actions .plain {padding-inline:4px;white-space:nowrap}
+#viewer .crop-actions:has([data-act=undoLoop]:not([hidden])) {gap:8px}
+#viewer .crop-actions:has([data-act=undoLoop]:not([hidden])) button {font-size:14px}
 #viewer .tools:has([data-id=lasso]) {justify-content:space-between;gap:4px}
 #viewer .tools:has([data-id=lasso]) button {gap:.3em}
 @media(max-width:360px) {

@@ -248,7 +248,7 @@
     else if (pinpoint || color.mode === "manual") params.set("point", color.x + "," + color.y);
     return "#study?" + esc(params);
   }
-  const selectionName=scope=>scope.length===4?"框选":"圈选";
+  const selectionName=scope=>window.MuseumRegion.isRect(scope)?"框选":"圈选";
   function provenance(color) {
     if (color.mode === "styled") {
       const photo=photos.get(color.photoKey).photo;

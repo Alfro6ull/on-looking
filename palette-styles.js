@@ -232,7 +232,8 @@
     return {colors,style:mode,name};
   }
   function read(plan,photo) {
-    if (typeof plan!=="string" || plan.length>3600) return null;
+    // A full contour can hold 256 pairs of 16-bit pixel coordinates.
+    if (typeof plan!=="string" || plan.length>3600*(window.MuseumRegion?.maxPaths || 1)) return null;
     try {
       const [style,n,items,scope="subject"]=JSON.parse(plan);
       if(scope!=="subject" && !(scope==="detail" && window.MuseumPicker.detail(photo.key))
@@ -259,7 +260,7 @@
     else params.delete("style");
   }
   function replay(photo,setup,region) {
-    if(Array.isArray(setup.scope) && (region?.path || region?.bounds)?.join()!==setup.scope.join())throw Error("取色范围不符");
+    if(Array.isArray(setup.scope) && JSON.stringify(region?.path || region?.bounds)!==JSON.stringify(setup.scope))throw Error("取色范围不符");
     const raw=window.MuseumPicker.extract(photo.key,setup.n,setup.pins,region || setup.scope);
     return derive(raw,setup.style,setup.n);
   }

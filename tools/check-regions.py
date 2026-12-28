@@ -101,11 +101,13 @@ def check(browser,base,width,out):
         return sum((y1>y)!=(y2>y) and x<x1+(x2-x1)*(y-y1)/(y2-y1)
                    for (x1,y1),(x2,y2) in zip(pairs,pairs[1:]+pairs[:1]))%2==1
     def check_path(path):
-        assert len(path)>=6
-        assert p.evaluate("document.querySelector('.pick-lasso polygon').getAttribute('points').split(' ').map(Number)")==path
+        paths=path if isinstance(path[0],list) else [path]
+        assert all(len(part)>=6 for part in paths)
+        assert p.locator('.pick-lasso polygon:first-child').evaluate_all(
+            "els=>els.map(el=>el.getAttribute('points').split(' ').map(Number))")==paths
         for c in colors():
             if not c.get("pin") and not c.get("added"):
-                assert inside(path,c["x"]+.5,c["y"]+.5),c
+                assert any(inside(part,c["x"]+.5,c["y"]+.5) for part in paths),c
     try:
         root=base.rstrip("/")+"/#study?id="
         page=root+"ornithoptera-priamus-nhmuk013603364&tab=colors&n=5"
@@ -274,6 +276,69 @@ def check(browser,base,width,out):
         p.wait_for_selector(".pick-lasso")
         assert sig(colors())==original_wing
         check_path(path)
+
+        # Draw independently on the left, with a gap for the body and background.
+        act("[data-act=lassoColors]")
+        opened()
+        ready()
+        area=p.evaluate("lens.selection.area")
+        assert "下一圈" in p.inner_text("#hint")
+        left=[((x-63)/938,(y-162)/625) for x,y in [
+            (486,380),(452,348),(424,327),(383,303),(329,277),(282,258),
+            (215,238),(166,234),(120,239),(99,248),(94,262),(109,299),
+            (140,345),(179,390),(218,429),(252,458),(281,470),(307,470),
+            (376,450),(337,473),(319,487),(311,504),(325,524),(329,539),
+            (350,563),(367,586),(387,604),(418,616),(446,609),(460,597),
+            (469,556),(482,493),(492,438),(489,402)]]
+        both_rect=draw(left[0],left[-1],left[1:-1])
+        wings=path_points()
+        assert len(wings)==2 and wings[0]==path
+        assert "2 处" in p.inner_text("#cropSize")
+        assert "合并取色" in p.inner_text("[data-act=useCrop]")
+        assert p.evaluate("""async area=>{
+            const {selection:s,photo,lasso}=lens;
+            const left=await MuseumRegion.load(photo,s.path[1]);
+            return s.area===area+left.area && s.bins.every(b=>lasso.contains(b.x+.5,b.y+.5))
+               && !lasso.contains(photo.displayWidth*.495,photo.displayHeight*.61)
+               && s.bins.some(b=>b.x<photo.displayWidth*.46) && s.bins.some(b=>b.x>photo.displayWidth*.54);
+        }""",area)
+        shot("both")
+        # An accidental extra loop can be removed without moving either wing.
+        draw((.46,.80),(.46,.90),[(.58,.80),(.58,.90)])
+        assert len(path_points())==3
+        act("#viewer [data-act=undoLoop]")
+        assert ready()==both_rect and path_points()==wings
+        act("#viewer [data-act=redrawCrop]")
+        assert p.locator("[data-act=useCrop]").is_disabled()
+        act("#viewer [data-act=redrawCrop]")
+        assert ready()==both_rect and path_points()==wings
+        apply()
+        check_pixels(both_rect)
+        check_path(wings)
+        assert "2 处" in p.inner_text(".pick-heading h3")
+        both_url=p.url
+        both=sig(colors())
+        print("WINGS",both_url,flush=True)
+        shot("two-wings")
+        p.goto("about:blank")
+        view(both_url)
+        check_path(wings)
+        assert sig(colors())==both
+        act("[data-act=lassoColors]")
+        opened()
+        assert ready()==both_rect
+        draw((.24,.32),(.27,.37))
+        assert path_points()[0]==path and path_points()[1]!=wings[1]
+        act("#viewer [data-act=undoLoop]")
+        assert ready()==rect and path_points()==path
+        assert "用选区取色" in p.inner_text("[data-act=useCrop]")
+        act("[data-act=closeViewer]")
+        p.wait_for_selector("#viewer",state="hidden")
+        check_path(wings)
+        assert p.url==both_url and sig(colors())==both
+        p.goto("about:blank")
+        view(url)
+        assert sig(colors())==original_wing
         act('[data-lock="0"]')
         pin=colors()[0]["hex"]
         act('[data-count="8"]')
@@ -282,8 +347,10 @@ def check(browser,base,width,out):
         opened()
         ready()
         act("[data-act=redrawCrop]")
-        rect=draw((.07,.15),(.10,.21),[(.26,.19),(.43,.32),(.30,.42),(.19,.36)])
+        draw((.07,.15),(.10,.21),[(.26,.19),(.43,.32),(.30,.42),(.19,.36)])
+        rect=draw((.30,.54),(.34,.62),[(.43,.46),(.40,.66),(.37,.68)])
         path=path_points()
+        assert len(path)==2
         assert "圈外锁定色" in p.inner_text("#hint")
         apply()
         assert "圈外锁定色" in p.inner_text(".sample-method")
@@ -325,12 +392,19 @@ def check(browser,base,width,out):
             p.locator("#photo").press(key)
         ready()
         assert len(path_points())==6
+        for key in ("Shift+ArrowLeft","Shift+ArrowLeft","Space","Shift+ArrowUp","Space","Shift+ArrowLeft","Space","Enter"):
+            p.locator("#photo").press(key)
+        ready()
+        assert len(path_points())==2
+        p.locator("#photo").press("Backspace")
+        ready()
+        assert len(path_points())==6
         p.locator("#photo").press("Enter")
         p.wait_for_selector(".pick-lasso")
         view(page+"&scope=custom&lasso=invalid")
         assert sig(colors())==original and "lasso=" not in p.url
         assert not errors,errors
-        print("PASS",width,"freehand mask, redraw, move, actual pixels, locks, URLs, saved sets, trials, photo drafts and keyboard")
+        print("PASS",width,"single and multiple loops, union, undo, independent move, actual pixels, locks, URLs, saved sets, trials, photo drafts and keyboard")
         print("PASS",width,"draw, drag, resize, cancel, raw pixels, locks, share, save, print, keyboard, zoom and invalid crop",flush=True)
     except Exception:
         print("FAIL",p.url[:190],errors,flush=True)

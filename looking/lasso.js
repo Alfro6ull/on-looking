@@ -1,12 +1,13 @@
-// The viewer, saved palette and sampler all use the same closed path in
-// image pixels. Zooming changes only its projection on the canvas.
+// Keep each outline in image pixels. Replace arrays on edits so the applied
+// selection stays untouched if the user cancels this draft.
 class Lasso {
   constructor(photo, path) {
     this.photo = photo;
-    this.path = path;
+    this.paths = MuseumRegion.paths(path);
   }
   get shape() {
-    return this.stroke ? null : this.path;
+    if (this.stroke || !this.paths.length) return null;
+    return this.paths.length === 1 ? this.paths[0] : this.paths;
   }
   point(x, y, {ix, iy, iw, ih}) {
     return [
@@ -15,14 +16,15 @@ class Lasso {
     ];
   }
   contains(x, y) {
-    return !!this.path && MuseumRegion.contains(this.path,x,y);
+    return this.paths.some(path => MuseumRegion.contains(path,x,y));
   }
   down(d, geo) {
     this.cancel();
     d.origin = this.point(d.x, d.y, geo);
-    if (this.contains(...d.origin)) {
+    d.index = this.paths.findLastIndex(path => MuseumRegion.contains(path,...d.origin));
+    if (d.index >= 0) {
       d.kind = 'slide';
-      d.path = this.path;
+      d.path = this.paths[d.index];
       d.box = MuseumRegion.box(d.path);
     } else {
       d.kind = 'trace';
@@ -35,7 +37,8 @@ class Lasso {
       const [a, b, r, t] = d.box;
       const dx = cut(u - d.origin[0], -a, this.photo.displayWidth - r);
       const dy = cut(v - d.origin[1], -b, this.photo.displayHeight - t);
-      this.path = d.path.map((n, i) => n + (i % 2 ? dy : dx));
+      const moved = d.path.map((n, i) => n + (i % 2 ? dy : dx));
+      this.paths = this.paths.map((p,i) => i === d.index ? moved : p);
     } else {
       const p = this.stroke;
       if (p.at(-2) !== u || p.at(-1) !== v) p.push(u, v);
@@ -43,7 +46,7 @@ class Lasso {
     }
   }
   cancel(d) {
-    if (d?.path) this.path = d.path;
+    if (d?.path) this.paths = this.paths.map((p,i) => i === d.index ? d.path : p);
     this.stroke = this.cursor = this.error = null;
   }
   redraw() {
@@ -52,7 +55,12 @@ class Lasso {
       return;
     }
     this.cancel();
-    [this.previous, this.path] = this.path ? [this.path, null] : [null, this.previous];
+    [this.previous, this.paths] = this.paths.length ? [this.paths, []] : [null, this.previous || []];
+  }
+  undo() {
+    this.cancel();
+    if (this.paths.length === 1) this.redraw();
+    else this.paths = this.paths.slice(0, -1);
   }
   // Douglas–Peucker in display units. Keep sharp notches in the silhouette
   // and bound the amount of data stored in a share link.
@@ -88,8 +96,11 @@ class Lasso {
     const path = this.simplify(geo);
     if (path[0] === path.at(-2) && path[1] === path.at(-1)) path.splice(-2);
     this.cancel();
-    if (path.length >= 6 && MuseumRegion.valid(this.photo, path)) {
-      this.path = path;
+    if (this.paths.length >= MuseumRegion.maxPaths) {
+      this.error = '最多可圈选 ' + MuseumRegion.maxPaths + ' 处。';
+    } else if (path.length >= 6 && MuseumRegion.valid(this.photo, path)) {
+      this.paths = [...this.paths, path];
+      this.previous = null;
     } else {
       this.error = '请沿轮廓画一圈，圈出一块区域。';
     }
@@ -110,13 +121,14 @@ class Lasso {
     } else if (e.key === 'Backspace' && this.stroke) {
       this.stroke.splice(-2);
       if (!this.stroke.length) this.cancel();
+    } else if (e.key === 'Backspace' && !e.repeat) {
+      this.undo();
     } else if (e.key === 'Enter' && !e.repeat) {
       if (this.stroke) this.finish(geo);
       else $('[data-act=useCrop]').click();
     }
   }
   paint(ctx, {ix,iy,iw,ih,w,h}) {
-    const p = this.stroke || this.path;
     const sx = iw / this.photo.displayWidth, sy = ih / this.photo.displayHeight;
     ctx.save();
     const outline = line => {
@@ -127,34 +139,45 @@ class Lasso {
       ctx.lineWidth = 1.6;
       ctx.stroke(line);
     };
-    if (p) {
+    const lineFor = p => {
       const line = new Path2D();
       line.moveTo(ix + p[0]*sx, iy + p[1]*sy);
       for (let i=2; i<p.length; i+=2) line.lineTo(ix + p[i]*sx, iy + p[i+1]*sy);
-      if (!this.stroke) {
-        line.closePath();
+      return line;
+    };
+    const lines = this.paths.map(lineFor);
+    ctx.lineJoin = 'round';
+    for (const line of lines) line.closePath();
+    if (lines.length && !this.stroke) {
+      // Shade only the part outside every contour. One even-odd fill over
+      // all outlines would darken the intersection of overlapping selections.
+      ctx.save();
+      for (const line of lines) {
         const shade = new Path2D(line);
         shade.rect(0,0,w,h);
-        ctx.fillStyle = 'rgba(15,14,10,.5)';
-        ctx.fill(shade, 'evenodd');
+        ctx.clip(shade, 'evenodd');
       }
-      ctx.lineJoin = 'round';
-      outline(line);
-      if (this.stroke) {
-        const close = new Path2D();
-        close.moveTo(ix + p.at(-2)*sx, iy + p.at(-1)*sy);
-        if (this.cursor) close.lineTo(...this.cursor);
-        close.lineTo(ix + p[0]*sx, iy + p[1]*sy);
-        ctx.setLineDash([4,5]);
-        outline(close);
-        ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.arc(ix + p[0]*sx, iy + p[1]*sy, 4, 0, 2*Math.PI);
-        ctx.fillStyle = 'white';
-        ctx.fill();
-        ctx.strokeStyle = '#221e1a';
-        ctx.stroke();
-      }
+      ctx.fillStyle = 'rgba(15,14,10,.42)';
+      ctx.fillRect(0,0,w,h);
+      ctx.restore();
+    }
+    lines.forEach(outline);
+    if (this.stroke) {
+      const p = this.stroke;
+      outline(lineFor(p));
+      const close = new Path2D();
+      close.moveTo(ix + p.at(-2)*sx, iy + p.at(-1)*sy);
+      if (this.cursor) close.lineTo(...this.cursor);
+      close.lineTo(ix + p[0]*sx, iy + p[1]*sy);
+      ctx.setLineDash([4,5]);
+      outline(close);
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(ix + p[0]*sx, iy + p[1]*sy, 4, 0, 2*Math.PI);
+      ctx.fillStyle = 'white';
+      ctx.fill();
+      ctx.strokeStyle = '#221e1a';
+      ctx.stroke();
     }
     if (this.cursor) {
       const dot = new Path2D();

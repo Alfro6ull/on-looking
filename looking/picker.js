@@ -248,7 +248,8 @@
       frame.querySelector("span").textContent=framed ? "调整框选" : "矩形框选";
       lasso.setAttribute("aria-pressed",!!scope.path);
       lasso.querySelector("span").textContent=scope.path ? "调整圈选" : "自由圈选";
-      el(".pick-heading h3").textContent="原图取色 · "+size+" 色";
+      const count=window.MuseumRegion.paths(scope.path).length;
+      el(".pick-heading h3").textContent=(count>1 ? "合并 "+count+" 处" : "原图取色")+" · "+size+" 色";
       renderStyle(index<0 ? Math.min(active,size-1) : index,commit,true);
     }
     function toggle(i=active) {

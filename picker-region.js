@@ -1,39 +1,57 @@
 // Coordinates are full-image pixel edges. Four values describe a rectangle
-// (right/bottom exclusive), six or more are the x,y pairs of a closed lasso.
+// (right/bottom exclusive). A lasso is a flat list of x,y pairs, or a list
+// of such contours when there is more than one. Never connect their ends.
 // Always sample the display file at 1:1, never the scaled or annotated viewer.
 (() => {
   "use strict";
-  const maxVertices=256;
+  const maxVertices=256, maxPaths=16;
+  const paths=shape=>!shape ? [] : Array.isArray(shape[0]) ? shape : [shape];
+  const isRect=shape=>shape?.length===4 && !Array.isArray(shape[0]);
   function box(shape) {
-    if(shape.length===4)return shape.slice();
+    if(isRect(shape))return shape.slice();
     let left=Infinity, top=Infinity, right=0, bottom=0;
-    for(let i=0;i<shape.length;i+=2) {
-      left=Math.min(left,shape[i]); right=Math.max(right,shape[i]);
-      top=Math.min(top,shape[i+1]); bottom=Math.max(bottom,shape[i+1]);
+    for(const path of paths(shape))for(let i=0;i<path.length;i+=2) {
+      left=Math.min(left,path[i]); right=Math.max(right,path[i]);
+      top=Math.min(top,path[i+1]); bottom=Math.max(bottom,path[i+1]);
     }
     return [left,top,right,bottom];
   }
-  function valid(photo,shape) {
-    if(!Array.isArray(shape) || shape.length<4 || shape.length%2 || shape.length>2*maxVertices ||
+  function validPart(photo,shape,minimum) {
+    if(!Array.isArray(shape) || shape.length<minimum || shape.length%2 || shape.length>2*maxVertices ||
         !shape.every(n=>Number.isInteger(n) && n>=0 && n<=65535))return false;
     const [x,y,r,b]=box(shape);
     return x<r && y<b && r<=photo.displayWidth && b<=photo.displayHeight;
   }
+  function valid(photo,shape) {
+    if(!Array.isArray(shape))return false;
+    if(!Array.isArray(shape[0]))return validPart(photo,shape,4);
+    return shape.length>=2 && shape.length<=maxPaths && shape.every(p=>validPart(photo,p,6));
+  }
   // Share a bounded path as URL-safe 16-bit coordinates. A damaged path
   // must never be interpreted as the enclosing rectangle.
-  function encodePath(path) {
-    const bytes=path.flatMap(n=>[n>>>8,n&255]);
-    return btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+  function encodePath(shape) {
+    return paths(shape).map(path=>{
+      const bytes=path.flatMap(n=>[n>>>8,n&255]);
+      return btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+    }).join(".");
+  }
+  const maxCode=Math.ceil(maxVertices*16/3);
+  function decodePath(code) {
+    if(code.length>maxCode || !/^[\w-]+$/.test(code))throw Error();
+    const bytes=atob(code.replaceAll("-","+").replaceAll("_","/"));
+    if(bytes.length<12 || bytes.length%4)throw Error();
+    const path=[];
+    for(let i=0;i<bytes.length;i+=2)path.push(bytes.charCodeAt(i)*256+bytes.charCodeAt(i+1));
+    return path;
   }
   function readShape(photo,params) {
     let shape;
     if(params.has("lasso")) {
       const code=params.get("lasso");
-      if(params.has("rect") || code.length>Math.ceil(maxVertices*16/3) || !/^[\w-]+$/.test(code))throw Error();
-      const bytes=atob(code.replaceAll("-","+").replaceAll("_","/"));
-      if(bytes.length<12 || bytes.length%4)throw Error();
-      shape=[];
-      for(let i=0;i<bytes.length;i+=2)shape.push(bytes.charCodeAt(i)*256+bytes.charCodeAt(i+1));
+      if(params.has("rect") || code.length>maxPaths*(maxCode+1)-1)throw Error();
+      const parts=code.split(".");
+      if(parts.length>maxPaths)throw Error();
+      shape=parts.length===1 ? decodePath(code) : parts.map(decodePath);
     }else{
       const rect=params.get("rect") || "";
       if(!/^\d+,\d+,\d+,\d+$/.test(rect))throw Error();
@@ -103,23 +121,33 @@
     }
     return cuts.sort((a,b)=>a-b);
   }
-  function contains(path,x,y) {
-    const cuts=intersections(path,y);
-    for(let i=0;i<cuts.length;i+=2)if(x>cuts[i] && x<cuts[i+1])return true;
-    return false;
+  function contains(shape,x,y) {
+    return paths(shape).some(path=>{
+      const cuts=intersections(path,y);
+      for(let i=0;i<cuts.length;i+=2)if(x>cuts[i] && x<cuts[i+1])return true;
+      return false;
+    });
   }
-  function mask(path,[left,top,,bottom]) {
-    const rows=[];
+  // Apply even-odd filling to each contour separately. Merge its spans with
+  // the others before sampling so overlap counts exactly once, in either direction.
+  function mask(shape,[left,top,,bottom]) {
+    const rows=[], contours=paths(shape);
     let area=0;
     for(let row=top;row<bottom;row++) {
-      const cuts=intersections(path,row+.5);
-      const spans=[];
-      for(let k=0;k<cuts.length;k+=2) {
-        const x=Math.floor(cuts[k]+.5), end=Math.ceil(cuts[k+1]-.5);
-        if(end<=x)continue;
-        spans.push(x-left,end-left);
-        area+=end-x;
+      const runs=[], spans=[];
+      for(const path of contours) {
+        const cuts=intersections(path,row+.5);
+        for(let k=0;k<cuts.length;k+=2) {
+          const x=Math.floor(cuts[k]+.5), end=Math.ceil(cuts[k+1]-.5);
+          if(end>x)runs.push([x-left,end-left]);
+        }
       }
+      if(contours.length>1)runs.sort((a,b)=>a[0]-b[0]);
+      for(const [x,end] of runs) {
+        if(spans.length && x<=spans.at(-1))spans[spans.length-1]=Math.max(end,spans.at(-1));
+        else spans.push(x,end);
+      }
+      for(let i=0;i<spans.length;i+=2)area+=spans[i+1]-spans[i];
       rows.push(spans);
     }
     if(!area)throw Error("圈选范围太小");
@@ -128,7 +156,7 @@
   function measure(photo,shape,data) {
     if(!valid(photo,shape))throw Error("选区超出图像");
     const rect=box(shape), [left,top,right,bottom]=rect, w=right-left,h=bottom-top;
-    const region=shape.length>4 ? mask(shape,rect) : null;
+    const region=isRect(shape) ? null : mask(shape,rect);
     if(data.length!==w*h*4)throw Error("选区像素不完整");
     // Roughly 12k equidistant pixels with support from their neighbours.
     const scale=Math.min(1,Math.sqrt(12288/(region?.area || w*h)));
@@ -186,5 +214,5 @@
       canvas.width=canvas.height=0;
     }
   }
-  window.MuseumRegion=Object.freeze({valid,bounds,normalized,measure,load,box,contains,maxVertices,encodePath,readShape});
+  window.MuseumRegion=Object.freeze({valid,bounds,normalized,measure,load,box,contains,paths,isRect,maxVertices,maxPaths,encodePath,readShape});
 })();

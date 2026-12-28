@@ -151,7 +151,7 @@
   function encode(params,n,colors,scope) {
     const shape=Array.isArray(scope)?scope:scope?.path || scope?.bounds;
     params.delete("rect"); params.delete("lasso");
-    if(shape?.length===4)params.set("rect",shape.join(","));
+    if(shape && window.MuseumRegion.isRect(shape))params.set("rect",shape.join(","));
     else if(shape)params.set("lasso",window.MuseumRegion.encodePath(shape));
     if(shape || scope==="detail") params.set("scope",shape?"custom":"detail"); else params.delete("scope");
     const pins = colors.filter(c=>c.pin).sort((a,b)=>a.pin-b.pin);

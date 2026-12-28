@@ -59,7 +59,7 @@ async function openViewer(k, el, r = null, restoring = false, initialMode = null
     : ib('closeViewer', '关闭近看', 'close', '', 'icon', 'autofocus');
   viewer.innerHTML = `<div class="lensHead"><div><h2 id="viewTitle">${initialMode ? '局部取色' : esc(d.title)}</h2><span>${esc(initialMode ? d.title : subtitle)}</span></div>${close}</div>
  <div class="lensLayout"><div class="field">
- <div class="photoBg"><canvas id="photo" tabindex="0" aria-label="作品细节，可用方向键平移，加减键缩放，框选时方向键移动选区，Shift 加方向键调整大小，圈选时用方向键移动光标，空格加点，退格撤销，回车闭合，再按回车应用，取色模式用方向键移动光标，按回车或空格取色"></canvas></div>
+ <div class="photoBg"><canvas id="photo" tabindex="0" aria-label="作品细节，可用方向键平移，加减键缩放，框选时方向键移动选区，Shift 加方向键调整大小，圈选时用方向键移动光标，空格加点，退格撤销上一个点或上一圈，回车闭合，可继续画下一圈，再按回车应用，取色模式用方向键移动光标，按回车或空格取色"></canvas></div>
  <div class="zoomBar">${ib('zminus', '缩小', 'minus')}<input type="range" id="range" aria-label="放大倍数" min="1" max="12" step=".01">${ib('zplus', '放大', 'plus')}<output id="multiple" for="range"></output>${btn('fit', '看全图', '', '', 'plain')}${btn('refocus', '看局部', '', '', 'plain')}</div></div>
  <aside class="inspector">
  <div class="tabs tools">${[
@@ -73,9 +73,13 @@ async function openViewer(k, el, r = null, restoring = false, initialMode = null
  <p id="hint" class="muted"></p>
  <div id="colorArea" hidden></div><div id="bridge" hidden></div>
  <section class="crop-palette" hidden aria-label="选区配色预览">
-   <div class="crop-caption"><strong role="status" id="cropLabel"></strong><span id="cropSize"></span></div>
+   <div class="crop-caption" role="status"><strong id="cropLabel"></strong><span id="cropSize"></span></div>
    <div id="cropSwatches" aria-hidden="true"></div>
-   <div class="crop-actions">${btn('useCrop','用选区取色','eyedrop','','action','disabled')}${btn('redrawCrop','重新框选','','','plain')}</div>
+   <div class="crop-actions">
+     ${btn('useCrop','<span>用选区取色</span>','eyedrop','','action','disabled')}
+     ${btn('undoLoop','撤销上一圈','','','plain','hidden')}
+     ${btn('redrawCrop','重新框选','','','plain')}
+   </div>
  </section>
  <div class="addTools">${btn('keepView', '记下这个局部', 'note', '', 'action', 'id="take"')}</div>
  <div class="info"><h3>${d.material}</h3>${d.year ? `<p>${d.year}</p>` : ''}${sourceInfo(d)}</div>
@@ -266,7 +270,7 @@ function lensMode(mode) {
 function previewCrop(l) {
   const loop = l.mode === 'lasso' ? l.lasso : null;
   const shape = loop ? loop.shape : l.redraw ? null : MuseumRegion.bounds(l.photo, l.sel);
-  const key = shape ? shape.join(',') : loop ? loop.error || (loop.stroke ? 'drawing' : 'lasso') : 'draw';
+  const key = JSON.stringify([l.mode,shape,loop?.error,!!loop?.stroke,!!loop?.cursor]);
   if (key === l.cropKey) return;
   clearTimeout(l.cropTimer);
   l.cropKey = key;
@@ -277,12 +281,17 @@ function previewCrop(l) {
   $('#take').disabled = !shape;
   $('[data-act=refocus]').disabled = !shape;
   const redraw = $('[data-act=redrawCrop]');
+  const count = loop?.paths.length || 0;
+  apply.querySelector('span').textContent = count > 1 ? '合并取色' : '用选区取色';
+  $('[data-act=undoLoop]').hidden = !shape || count < 2;
   redraw.hidden = !!loop && !shape && !loop.previous && !loop.cursor;
   if (loop) {
-    redraw.textContent = loop.stroke ? '取消绘制' : shape ? '重新圈选' : '恢复选区';
+    redraw.textContent = loop.stroke ? '取消绘制' : !shape ? '恢复选区' : count > 1 ? '全部重画' : '重新圈选';
     $('#hint').textContent = loop.error || (loop.cursor && loop.stroke
       ? '空格加点，退格撤销，回车闭合。'
-      : shape ? '拖动圈内可移动选区，也可以重新圈选。' : '沿轮廓拖动画一圈，松开自动闭合，只取圈内颜色。');
+      : count >= MuseumRegion.maxPaths ? '已圈选 ' + count + ' 处，撤销上一圈后可继续。'
+      : shape ? '在圈外画下一圈，或拖动已有选区。'
+      : '沿轮廓画一圈，松手自动闭合。可连续圈选多处。');
   } else {
     redraw.textContent = l.redraw ? (l.previous ? '恢复选区' : '居中框选') : '重新框选';
     $('#hint').textContent = l.redraw ? '在图上拖出一个框，松开后预览配色。' : '拖动选区移动位置，拖动角点调整大小。';
@@ -303,12 +312,14 @@ function previewCrop(l) {
       if (!current()) return;
       if (loop) {
         const pct = selection.area * 100 / (l.photo.displayWidth * l.photo.displayHeight);
-        size.textContent = pct < .1 ? '小于全图的 0.1%' : '占全图 ' + pct.toFixed(1) + '%';
+        size.textContent = (count > 1 ? count + ' 处 · ' : '') +
+          (pct < .1 ? '小于全图的 0.1%' : '占全图 ' + pct.toFixed(1) + '%');
       }
       const { colors, name, pins, short, outside } = l.picker.preview(selection);
       label.textContent = name + ' · ' + (short ? '仅 ' : '') + colors.length + ' 色'
         + (pins ? '（锁定 ' + pins + ' 色）' : '');
-      if (outside) $('#hint').textContent = '保留了 ' + outside + ' 个圈外锁定色。可在配色页解锁。';
+      if (loop?.error) $('#hint').textContent = loop.error;
+      else if (outside) $('#hint').textContent = '保留了 ' + outside + ' 个圈外锁定色。可在配色页解锁。';
       else if (pins === colors.length) $('#hint').textContent = '已锁定全部颜色。解锁后，颜色会随选区变化。';
       strip.innerHTML = colors.map(c => `<i style="background:${c.hex};flex:${c.weight}"></i>`).join('');
       l.selection = selection;
@@ -557,7 +568,14 @@ Object.assign(actions, {
   zoom: (k, el) => openViewer(k, el),
   frameColors: (k, el) => openViewer(k, el, null, false, 'crop'),
   lassoColors: (k, el) => openViewer(k, el, null, false, 'lasso'),
+  undoLoop: () => {
+    if (lens.drag || lens.mode !== 'lasso') return;
+    lens.lasso.undo();
+    drawViewer();
+    lens.canvas.focus({ preventScroll: true });
+  },
   redrawCrop: () => {
+    if (lens.drag) return;
     lens.canvas.style.cursor = 'crosshair';
     if (lens.mode === 'lasso') lens.lasso.redraw();
     else {

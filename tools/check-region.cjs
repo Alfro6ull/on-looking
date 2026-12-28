@@ -123,3 +123,48 @@ for(const value of ["","_","ab","abc!","AAAA","AAAA".repeat(400),crop.encodePath
   assert.throws(()=>crop.readShape(photo,new URLSearchParams({lasso:value})));
 }
 console.log("PASS lasso mask, concave gaps, proportions, missing pixels, invalid shapes and replay");
+
+// A magenta gap separates two colour fields. Two overlapping loops on
+// the left should give exactly the same samples as one loop covering it.
+const strip=(x,r)=>[x,20,r,20,r,68,x,68];
+for(let i=0;i<64*48;i++){
+  const x=i%64;
+  data.set(x<24?[255,0,0,255]:x>=56?[0,255,0,255]:[255,0,255,255],i*4);
+}
+const wings=[strip(120,144),strip(176,184)];
+const union=crop.measure(photo,wings,data);
+for(const shape of [wings,[strip(120,136),strip(128,144),wings[1]],
+    [wings[1],wings[0],wings[0],strip(125,130)],Array(crop.maxPaths/2).fill(wings).flat()]){
+  assert(!crop.isRect(shape));
+  const selected=crop.measure(photo,shape,data);
+  assert.deepEqual(selected.bounds,rect);
+  assert.equal(selected.total,32*48);
+  assert.equal(selected.area,32*48);
+  assert.deepEqual(selected.bins,union.bins);
+  assert(crop.contains(shape,130.5,34.5) && crop.contains(shape,179.5,34.5));
+  assert(!crop.contains(shape,150.5,34.5));
+  const pair=picker.extract(photo.key,8,[],selected);
+  assert.deepEqual(pair.colors.map(c=>c.hex),["#FF0000","#00FF00"]);
+  assert.deepEqual(pair.share,[.75,.25]);
+  for(const style of styles.keys) {
+    const result=styles.derive(pair,style,8);
+    const plan=styles.read(result.colors[0].plan,photo);
+    assert.deepEqual(plan.scope,shape);
+    assert.deepEqual(styles.replay(photo,plan,selected),result);
+    assert.throws(()=>styles.replay(photo,plan,{...selected,path:shape.flat()}));
+    styles.write(query,plan);
+    assert(!query.has("rect"));
+    assert.deepEqual(crop.readShape(photo,query),shape);
+  }
+}
+const code=crop.encodePath(wings[0]);
+for(const shape of [[path], [path,rect], [path,null], [path,[path]], [...Array(crop.maxPaths+1).fill(path)]])
+  assert(!crop.valid(photo,shape));
+for(const value of [code+".","."+code,code+".."+code,code+".invalid",Array(crop.maxPaths+1).fill(code).join(".")])
+  assert.throws(()=>crop.readShape(photo,new URLSearchParams({lasso:value})));
+// Multiple complex contours must survive the size checks on saved palettes.
+const dense=crop.measure(photo,[detailed,detailed,detailed],data);
+const longPlan=styles.derive(picker.extract(photo.key,8,[],dense),"original",8).colors[0].plan;
+assert(longPlan.length>3600);
+assert.deepEqual(styles.read(longPlan,photo).scope,dense.path);
+console.log("PASS multi-lasso union, overlap, area weighting, separate contours, saved plans and links");

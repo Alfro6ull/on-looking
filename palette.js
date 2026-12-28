@@ -296,8 +296,11 @@
           if (panel.querySelector(".palette-origin.with-locator")) reset();
           let region="";
           if (path) {
-            const polygon=`<polygon vector-effect="non-scaling-stroke" points="${path.join(' ')}"/>`;
-            region=`<svg class="pick-lasso" viewBox="0 0 ${photo.displayWidth} ${photo.displayHeight}" preserveAspectRatio="none" aria-hidden="true">${polygon}${polygon}</svg>`;
+            const outlines=window.MuseumRegion.paths(path).map(points=>{
+              const polygon=`<polygon vector-effect="non-scaling-stroke" points="${points.join(' ')}"/>`;
+              return `<g>${polygon}${polygon}</g>`;
+            }).join("");
+            region=`<svg class="pick-lasso" viewBox="0 0 ${photo.displayWidth} ${photo.displayHeight}" preserveAspectRatio="none" aria-hidden="true">${outlines}</svg>`;
           } else if (bounds) {
             const [x,y,endX,endY]=bounds;
             const w=photo.displayWidth/100, h=photo.displayHeight/100;
@@ -405,7 +408,7 @@
       }
       else if (button.matches(".palette-save")){
         const custom=raw && current.picker.shape();
-        const method=custom ? (custom.length>4?" · 圈选":" · 框选") : "";
+        const method=custom ? (window.MuseumRegion.isRect(custom)?" · 框选":" · 圈选") : "";
         const title=raw ? name+method+" · "+current.picker.style().name+" "+colors.length+" 色" : undefined;
         folder.save(colors,title,undefined,!!custom);
       }
