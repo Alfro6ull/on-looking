@@ -1,18 +1,23 @@
 // Coordinates are full-image pixel edges. Four values describe a rectangle
 // (right/bottom exclusive). A lasso is a flat list of x,y pairs, or a list
-// of such contours when there is more than one. Never connect their ends.
+// of contours in drawing order. A {subtract: points} step erases only
+// previously selected pixels. A later positive contour can paint them back.
 // Always sample the display file at 1:1, never the scaled or annotated viewer.
 (() => {
   "use strict";
   const maxVertices=256, maxPaths=16;
   const paths=shape=>!shape ? [] : Array.isArray(shape[0]) ? shape : [shape];
   const isRect=shape=>shape?.length===4 && !Array.isArray(shape[0]);
-  function box(shape) {
+  function box(shape,includeCuts=false) {
     if(isRect(shape))return shape.slice();
     let left=Infinity, top=Infinity, right=0, bottom=0;
-    for(const path of paths(shape))for(let i=0;i<path.length;i+=2) {
-      left=Math.min(left,path[i]); right=Math.max(right,path[i]);
-      top=Math.min(top,path[i+1]); bottom=Math.max(bottom,path[i+1]);
+    for(const step of paths(shape)) {
+      if(step.subtract && !includeCuts)continue;
+      const path=step.subtract || step;
+      for(let i=0;i<path.length;i+=2) {
+        left=Math.min(left,path[i]); right=Math.max(right,path[i]);
+        top=Math.min(top,path[i+1]); bottom=Math.max(bottom,path[i+1]);
+      }
     }
     return [left,top,right,bottom];
   }
@@ -25,14 +30,18 @@
   function valid(photo,shape) {
     if(!Array.isArray(shape))return false;
     if(!Array.isArray(shape[0]))return validPart(photo,shape,4);
-    return shape.length>=2 && shape.length<=maxPaths && shape.every(p=>validPart(photo,p,6));
+    return shape.length>=2 && shape.length<=maxPaths && shape.every(step=>{
+      if(Array.isArray(step))return validPart(photo,step,6);
+      return step!=null && Object.keys(step).length===1 && validPart(photo,step.subtract,6);
+    });
   }
   // Share a bounded path as URL-safe 16-bit coordinates. A damaged path
   // must never be interpreted as the enclosing rectangle.
   function encodePath(shape) {
-    return paths(shape).map(path=>{
+    return paths(shape).map(step=>{
+      const path=step.subtract || step;
       const bytes=path.flatMap(n=>[n>>>8,n&255]);
-      return btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+      return (step.subtract ? "~" : "")+btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
     }).join(".");
   }
   const maxCode=Math.ceil(maxVertices*16/3);
@@ -48,10 +57,11 @@
     let shape;
     if(params.has("lasso")) {
       const code=params.get("lasso");
-      if(params.has("rect") || code.length>maxPaths*(maxCode+1)-1)throw Error();
+      if(params.has("rect") || code.length>maxPaths*(maxCode+2)-1)throw Error();
       const parts=code.split(".");
-      if(parts.length>maxPaths)throw Error();
-      shape=parts.length===1 ? decodePath(code) : parts.map(decodePath);
+      if(parts.length>maxPaths || parts[0].startsWith("~"))throw Error();
+      shape=parts.length===1 ? decodePath(code) : parts.map(s=>
+        s.startsWith("~") ? {subtract:decodePath(s.slice(1))} : decodePath(s));
     }else{
       const rect=params.get("rect") || "";
       if(!/^\d+,\d+,\d+,\d+$/.test(rect))throw Error();
@@ -122,41 +132,63 @@
     return cuts.sort((a,b)=>a-b);
   }
   function contains(shape,x,y) {
-    return paths(shape).some(path=>{
-      const cuts=intersections(path,y);
-      for(let i=0;i<cuts.length;i+=2)if(x>cuts[i] && x<cuts[i+1])return true;
-      return false;
-    });
+    // Last covering stroke wins, including for lock indicators and hit testing.
+    const steps=paths(shape);
+    for(let j=steps.length-1;j>=0;j--){
+      const step=steps[j], cuts=intersections(step.subtract || step,y);
+      for(let i=0;i<cuts.length;i+=2)if(x>cuts[i] && x<cuts[i+1])return !step.subtract;
+    }
+    return false;
   }
-  // Apply even-odd filling to each contour separately. Merge its spans with
-  // the others before sampling so overlap counts exactly once, in either direction.
+  // Each pair of edges is a selected interval [start, end). Overwrite the
+  // interval and keep an edge only where the selected state changes.
+  function paintSpan(edges,x,end,selected) {
+    let a=0;
+    while(a<edges.length && edges[a]<x)a++;
+    let b=a;
+    while(b<edges.length && edges[b]<=end)b++;
+    const changes=[];
+    if(Boolean(a%2)!==selected)changes.push(x);
+    if(Boolean(b%2)!==selected)changes.push(end);
+    edges.splice(a,b-a,...changes);
+  }
+  function width(spans) {
+    let sum=0;
+    for(let i=0;i<spans.length;i+=2)sum+=spans[i+1]-spans[i];
+    return sum;
+  }
+  // Fill each contour with the even-odd rule, then compose in drawing order.
+  // A cut beyond the outline must not change the bounds or sampling grid.
   function mask(shape,[left,top,,bottom]) {
     const rows=[], contours=paths(shape);
-    let area=0;
+    let area=0,beforeLast=0;
     for(let row=top;row<bottom;row++) {
-      const runs=[], spans=[];
-      for(const path of contours) {
-        const cuts=intersections(path,row+.5);
+      const spans=[];
+      for(let j=0;j<contours.length;j++) {
+        const step=contours[j];
+        if(j===contours.length-1 && step.subtract)beforeLast+=width(spans);
+        const cuts=intersections(step.subtract || step,row+.5);
         for(let k=0;k<cuts.length;k+=2) {
           const x=Math.floor(cuts[k]+.5), end=Math.ceil(cuts[k+1]-.5);
-          if(end>x)runs.push([x-left,end-left]);
+          if(end>x)paintSpan(spans,x-left,end-left,!step.subtract);
         }
       }
-      if(contours.length>1)runs.sort((a,b)=>a[0]-b[0]);
-      for(const [x,end] of runs) {
-        if(spans.length && x<=spans.at(-1))spans[spans.length-1]=Math.max(end,spans.at(-1));
-        else spans.push(x,end);
-      }
-      for(let i=0;i<spans.length;i+=2)area+=spans[i+1]-spans[i];
+      area+=width(spans);
       rows.push(spans);
     }
-    if(!area)throw Error("圈选范围太小");
-    return {rows,area};
+    return {rows,area,beforeLast};
+  }
+  function checkCut(steps) {
+    const {area,beforeLast}=mask(steps,box(steps));
+    if(!area)return "这一圈会减掉全部选区，已保留原选区。";
+    if(area===beforeLast)return "没有圈到已选区域，请在亮处减选。";
+    return null;
   }
   function measure(photo,shape,data) {
     if(!valid(photo,shape))throw Error("选区超出图像");
     const rect=box(shape), [left,top,right,bottom]=rect, w=right-left,h=bottom-top;
     const region=isRect(shape) ? null : mask(shape,rect);
+    if(region && !region.area)throw Error("圈选范围太小");
     if(data.length!==w*h*4)throw Error("选区像素不完整");
     // Roughly 12k equidistant pixels with support from their neighbours.
     const scale=Math.min(1,Math.sqrt(12288/(region?.area || w*h)));
@@ -214,5 +246,5 @@
       canvas.width=canvas.height=0;
     }
   }
-  window.MuseumRegion=Object.freeze({valid,bounds,normalized,measure,load,box,contains,paths,isRect,maxVertices,maxPaths,encodePath,readShape});
+  window.MuseumRegion=Object.freeze({valid,bounds,normalized,measure,load,box,contains,checkCut,paths,isRect,maxVertices,maxPaths,encodePath,readShape});
 })();

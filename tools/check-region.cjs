@@ -168,3 +168,71 @@ const longPlan=styles.derive(picker.extract(photo.key,8,[],dense),"original",8).
 assert(longPlan.length>3600);
 assert.deepEqual(styles.read(longPlan,photo).scope,dense.path);
 console.log("PASS multi-lasso union, overlap, area weighting, separate contours, saved plans and links");
+
+// Circle everything first, then erase the magenta body. The result must be
+// identical to drawing just the two wings, including their relative area.
+const erase=subtract=>({subtract});
+const all=strip(120,184), body=strip(144,176);
+const hollow=[all,erase(body)];
+const clipped=[all,erase(strip(144,165)),erase(strip(160,176))];
+assert(!crop.checkCut(hollow));
+for(const shape of [hollow,clipped,[all,erase(body),erase(body)]]){
+  assert(!crop.contains(shape,160.5,42.5));
+  assert(crop.contains(shape,183.5,42.5));
+  const s=crop.measure(photo,shape,data);
+  assert.deepEqual(s.bounds,rect);
+  assert.equal(s.area,union.area);
+  assert.deepEqual(s.bins,union.bins);
+  const pair=picker.extract(photo.key,8,[],s);
+  assert.deepEqual(pair.share,[.75,.25]);
+  for(const style of styles.keys){
+    const result=styles.derive(pair,style,8);
+    const plan=styles.read(result.colors[0].plan,photo);
+    assert.deepEqual(plan.scope,shape);
+    styles.write(query,plan);
+    const restored=crop.readShape(photo,query);
+    assert.deepEqual(restored,shape);
+    assert.deepEqual(styles.replay(photo,plan,crop.measure(photo,restored,data)),result);
+    assert.throws(()=>styles.replay(photo,plan,union));
+  }
+}
+const edge=erase([114,12,128,12,128,79,114,79]);
+const trimmed=crop.measure(photo,[...clipped,edge],data);
+assert.deepEqual(trimmed.bounds,rect);
+assert.equal(trimmed.area,24*48);
+const addBack=[...hollow,strip(150,160)];
+assert.equal(crop.measure(photo,addBack,data).area,42*48);
+assert(crop.contains(addBack,156.5,20.5));
+assert(!crop.contains(addBack,164.5,20.5));
+assert(crop.checkCut([...hollow,erase(body)]));
+assert(crop.checkCut([all,erase(strip(210,222))]));
+assert(crop.checkCut([all,erase(all)]));
+assert.throws(()=>crop.measure(photo,[all,erase(all)],data));
+for(const shape of [[erase(body),all],[all,erase(rect)],[all,erase([body])],[all,erase(null)],[all,{subtract:body,extra:0}]]){
+  assert(!crop.valid(photo,shape));
+}
+for(const value of ["~"+code, "~"+code+"."+code,code+".~",code+".~~"+code]){
+  assert.throws(()=>crop.readShape(photo,new URLSearchParams({lasso:value})));
+}
+// Compare a sequence of overlapping add/subtract strokes with a direct
+// per-pixel reference. A later addition can restore part of an earlier hole.
+const sequence=[all];
+for(let i=1;i<crop.maxPaths;i++){
+  const a=114+i*13%59,b=12+i*11%54,r=a+7+i*17%28,t=b+9+i*5%20;
+  const loop=[a,b,r,b,r,t,a,t];
+  sequence.push(i%3?erase(loop):loop);
+}
+let expected=0;
+const box=crop.box(sequence);
+for(let y=box[1];y<box[3];y++)for(let x=box[0];x<box[2];x++){
+  let yes=false;
+  for(const step of sequence){
+    const [l,t,r,,,,,b]=step.subtract || step;
+    if(l<=x && x<r && t<=y && y<b)yes=!step.subtract;
+  }
+  assert.equal(crop.contains(sequence,x+.5,y+.5),yes);
+  if(yes)expected++;
+}
+const pixels=new Uint8ClampedArray((box[2]-box[0])*(box[3]-box[1])*4).fill(255);
+assert.equal(crop.measure(photo,sequence,pixels).area,expected);
+console.log("PASS subtraction, holes, partial overlap, re-add, no-op and full erasure, replay and pixel reference");

@@ -70,14 +70,20 @@ async function openViewer(k, el, r = null, restoring = false, initialMode = null
  ]
    .map(([mode, s, g]) => btn('mode', s, g, mode, 'tab'))
    .join('')}</div>
- <p id="hint" class="muted"></p>
+ <div class="loop-tools" hidden>
+   <div role="group" aria-label="圈选方式">
+     ${btn('loopTool','加选','plus','add','plain','aria-pressed="true"')}
+     ${btn('loopTool','减选','minus','subtract','plain','aria-pressed="false" disabled')}
+   </div>
+   ${btn('undoLoop','撤销上一圈','undo','','plain','hidden')}
+ </div>
+ <p id="hint" class="muted" aria-live="polite"></p>
  <div id="colorArea" hidden></div><div id="bridge" hidden></div>
  <section class="crop-palette" hidden aria-label="选区配色预览">
    <div class="crop-caption" role="status"><strong id="cropLabel"></strong><span id="cropSize"></span></div>
    <div id="cropSwatches" aria-hidden="true"></div>
    <div class="crop-actions">
      ${btn('useCrop','<span>用选区取色</span>','eyedrop','','action','disabled')}
-     ${btn('undoLoop','撤销上一圈','','','plain','hidden')}
      ${btn('redrawCrop','重新框选','','','plain')}
    </div>
  </section>
@@ -243,6 +249,7 @@ function lensMode(mode) {
         ? '在图上拖出一个框。拖角点调整大小，拖框内移动选区。'
         : '点图取 1 至 6 色，点色块移除。也可聚焦图像，用方向键移动，按回车取色。';
   const editing = (mode === 'crop' || mode === 'lasso') && !!l.picker;
+  $('.loop-tools').hidden = mode !== 'lasso';
   $('#take').hidden = mode === 'lasso';
   $('.crop-palette').hidden = !editing;
   $('#take').classList.toggle('line', editing);
@@ -270,7 +277,7 @@ function lensMode(mode) {
 function previewCrop(l) {
   const loop = l.mode === 'lasso' ? l.lasso : null;
   const shape = loop ? loop.shape : l.redraw ? null : MuseumRegion.bounds(l.photo, l.sel);
-  const key = JSON.stringify([l.mode,shape,loop?.error,!!loop?.stroke,!!loop?.cursor]);
+  const key = JSON.stringify([l.mode,shape,loop?.subtract,loop?.error,!!loop?.stroke,!!loop?.cursor]);
   if (key === l.cropKey) return;
   clearTimeout(l.cropTimer);
   l.cropKey = key;
@@ -282,22 +289,30 @@ function previewCrop(l) {
   $('[data-act=refocus]').disabled = !shape;
   const redraw = $('[data-act=redrawCrop]');
   const count = loop?.paths.length || 0;
-  apply.querySelector('span').textContent = count > 1 ? '合并取色' : '用选区取色';
+  const cuts = loop?.cuts || 0;
+  apply.querySelector('span').textContent = count - cuts > 1 ? '合并取色' : '用选区取色';
   $('[data-act=undoLoop]').hidden = !shape || count < 2;
   redraw.hidden = !!loop && !shape && !loop.previous && !loop.cursor;
   if (loop) {
+    for (const button of $$('.loop-tools [data-act=loopTool]')) {
+      const subtract = button.dataset.id === 'subtract';
+      button.setAttribute('aria-pressed', String(loop.subtract === subtract));
+      button.disabled = (subtract && !count) || !!loop.stroke;
+    }
     redraw.textContent = loop.stroke ? '取消绘制' : !shape ? '恢复选区' : count > 1 ? '全部重画' : '重新圈选';
     $('#hint').textContent = loop.error || (loop.cursor && loop.stroke
       ? '空格加点，退格撤销，回车闭合。'
-      : count >= MuseumRegion.maxPaths ? '已圈选 ' + count + ' 处，撤销上一圈后可继续。'
+      : count >= MuseumRegion.maxPaths ? '已画 ' + count + ' 圈，撤销上一圈后可继续。'
+      : loop.subtract ? '圈出要去掉的部分，松手后可继续减选。'
+      : cuts ? '在暗处画圈可加回，拖动亮处可整体移动。'
       : shape ? '在圈外画下一圈，或拖动已有选区。'
-      : '沿轮廓画一圈，松手自动闭合。可连续圈选多处。');
+      : '先圈住要保留的部分，再用减选去掉多余区域。');
   } else {
     redraw.textContent = l.redraw ? (l.previous ? '恢复选区' : '居中框选') : '重新框选';
     $('#hint').textContent = l.redraw ? '在图上拖出一个框，松开后预览配色。' : '拖动选区移动位置，拖动角点调整大小。';
   }
   if (!shape) {
-    label.textContent = loop ? (loop.stroke ? '正在圈选…' : '等待圈选') : '等待框选';
+    label.textContent = loop ? (loop.subtract ? '正在减选…' : loop.stroke ? '正在圈选…' : '等待圈选') : '等待框选';
     size.textContent = '';
     strip.replaceChildren();
     return;
@@ -312,7 +327,7 @@ function previewCrop(l) {
       if (!current()) return;
       if (loop) {
         const pct = selection.area * 100 / (l.photo.displayWidth * l.photo.displayHeight);
-        size.textContent = (count > 1 ? count + ' 处 · ' : '') +
+        size.textContent = (cuts ? '已减 ' + cuts + ' 圈 · ' : count > 1 ? count + ' 处 · ' : '') +
           (pct < .1 ? '小于全图的 0.1%' : '占全图 ' + pct.toFixed(1) + '%');
       }
       const { colors, name, pins, short, outside } = l.picker.preview(selection);
@@ -505,7 +520,7 @@ function lensMove(e) {
   if (l?.mode === 'lasso') {
     if (!d && e.pointerType === 'mouse') {
       const [x,y] = pointer(e, l.canvas);
-      l.canvas.style.cursor = l.lasso.contains(...l.lasso.point(x,y,l.geo)) ? 'move' : 'crosshair';
+      l.canvas.style.cursor = !l.lasso.subtract && l.lasso.contains(...l.lasso.point(x,y,l.geo)) ? 'move' : 'crosshair';
     }
     if (!d || d.id !== e.pointerId) return;
     for (const p of e.getCoalescedEvents?.() || []) l.lasso.move(d, ...pointer(p, l.canvas), l.geo);
@@ -568,6 +583,13 @@ Object.assign(actions, {
   zoom: (k, el) => openViewer(k, el),
   frameColors: (k, el) => openViewer(k, el, null, false, 'crop'),
   lassoColors: (k, el) => openViewer(k, el, null, false, 'lasso'),
+  loopTool: (tool, button) => {
+    if (lens.drag || lens.mode !== 'lasso') return;
+    lens.lasso.tool(tool === 'subtract');
+    lens.canvas.style.cursor = 'crosshair';
+    if (button.matches(':focus-visible')) lens.canvas.focus({ preventScroll: true });
+    drawViewer();
+  },
   undoLoop: () => {
     if (lens.drag || lens.mode !== 'lasso') return;
     lens.lasso.undo();

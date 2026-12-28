@@ -4,6 +4,7 @@ class Lasso {
   constructor(photo, path) {
     this.photo = photo;
     this.paths = MuseumRegion.paths(path);
+    this.subtract = false;
   }
   get shape() {
     if (this.stroke || !this.paths.length) return null;
@@ -16,16 +17,26 @@ class Lasso {
     ];
   }
   contains(x, y) {
-    return this.paths.some(path => MuseumRegion.contains(path,x,y));
+    return MuseumRegion.contains(this.paths,x,y);
+  }
+  get cuts() {
+    return this.paths.filter(step => step.subtract).length;
+  }
+  tool(subtract) {
+    if (this.stroke || (subtract && !this.paths.length)) return;
+    this.cancel();
+    this.subtract = subtract;
   }
   down(d, geo) {
     this.cancel();
     d.origin = this.point(d.x, d.y, geo);
-    d.index = this.paths.findLastIndex(path => MuseumRegion.contains(path,...d.origin));
-    if (d.index >= 0) {
+    if (!this.subtract && this.contains(...d.origin)) {
       d.kind = 'slide';
-      d.path = this.paths[d.index];
-      d.box = MuseumRegion.box(d.path);
+      // A cut can span several contours. Keep it aligned when moving the
+      // edited selection. Separate, uncut loops still move independently.
+      d.original = this.paths;
+      d.index = this.cuts ? -1 : this.paths.findLastIndex(path => MuseumRegion.contains(path,...d.origin));
+      d.box = MuseumRegion.box(d.index < 0 ? d.original : d.original[d.index], true);
     } else {
       d.kind = 'trace';
       this.stroke = d.origin.slice();
@@ -37,8 +48,11 @@ class Lasso {
       const [a, b, r, t] = d.box;
       const dx = cut(u - d.origin[0], -a, this.photo.displayWidth - r);
       const dy = cut(v - d.origin[1], -b, this.photo.displayHeight - t);
-      const moved = d.path.map((n, i) => n + (i % 2 ? dy : dx));
-      this.paths = this.paths.map((p,i) => i === d.index ? moved : p);
+      this.paths = d.original.map((step,i) => {
+        if (d.index >= 0 && i !== d.index) return step;
+        const moved = (step.subtract || step).map((n,j) => n + (j % 2 ? dy : dx));
+        return step.subtract ? {subtract:moved} : moved;
+      });
     } else {
       const p = this.stroke;
       if (p.at(-2) !== u || p.at(-1) !== v) p.push(u, v);
@@ -46,7 +60,7 @@ class Lasso {
     }
   }
   cancel(d) {
-    if (d?.path) this.paths = this.paths.map((p,i) => i === d.index ? d.path : p);
+    if (d?.original) this.paths = d.original;
     this.stroke = this.cursor = this.error = null;
   }
   redraw() {
@@ -56,6 +70,7 @@ class Lasso {
     }
     this.cancel();
     [this.previous, this.paths] = this.paths.length ? [this.paths, []] : [null, this.previous || []];
+    this.subtract = false;
   }
   undo() {
     this.cancel();
@@ -97,9 +112,14 @@ class Lasso {
     if (path[0] === path.at(-2) && path[1] === path.at(-1)) path.splice(-2);
     this.cancel();
     if (this.paths.length >= MuseumRegion.maxPaths) {
-      this.error = '最多可圈选 ' + MuseumRegion.maxPaths + ' 处。';
+      this.error = '加选和减选合计最多 ' + MuseumRegion.maxPaths + ' 圈。';
     } else if (path.length >= 6 && MuseumRegion.valid(this.photo, path)) {
-      this.paths = [...this.paths, path];
+      const next = [...this.paths, this.subtract ? {subtract:path} : path];
+      if (this.subtract) {
+        this.error = MuseumRegion.checkCut(next);
+        if (this.error) return;
+      }
+      this.paths = next;
       this.previous = null;
     } else {
       this.error = '请沿轮廓画一圈，圈出一块区域。';
@@ -131,13 +151,16 @@ class Lasso {
   paint(ctx, {ix,iy,iw,ih,w,h}) {
     const sx = iw / this.photo.displayWidth, sy = ih / this.photo.displayHeight;
     ctx.save();
-    const outline = line => {
+    const outline = (line, subtract = false) => {
+      ctx.save();
+      if (subtract) ctx.setLineDash([6,4]);
       ctx.strokeStyle = '#14120ee6';
       ctx.lineWidth = 3.5;
       ctx.stroke(line);
-      ctx.strokeStyle = 'white';
+      ctx.strokeStyle = subtract ? '#ffca8c' : 'white';
       ctx.lineWidth = 1.6;
       ctx.stroke(line);
+      ctx.restore();
     };
     const lineFor = p => {
       const line = new Path2D();
@@ -145,36 +168,43 @@ class Lasso {
       for (let i=2; i<p.length; i+=2) line.lineTo(ix + p[i]*sx, iy + p[i+1]*sy);
       return line;
     };
-    const lines = this.paths.map(lineFor);
+    const lines = this.paths.map(step => lineFor(step.subtract || step));
     ctx.lineJoin = 'round';
     for (const line of lines) line.closePath();
-    if (lines.length && !this.stroke) {
-      // Shade only the part outside every contour. One even-odd fill over
-      // all outlines would darken the intersection of overlapping selections.
+    if (lines.length) {
+      // Paint an opaque mask, then dim it once. Repeated cuts must not
+      // darken the same pixels twice, and adding a loop must clear the shade.
+      const layer = this.layer ||= document.createElement('canvas');
+      if (layer.width !== ctx.canvas.width) layer.width = ctx.canvas.width;
+      if (layer.height !== ctx.canvas.height) layer.height = ctx.canvas.height;
+      const shade = layer.getContext('2d');
+      shade.setTransform(ctx.getTransform());
+      shade.globalCompositeOperation = 'source-over';
+      shade.fillStyle = '#100e0b';
+      shade.fillRect(0,0,w,h);
+      lines.forEach((line,i) => {
+        shade.globalCompositeOperation = this.paths[i].subtract ? 'source-over' : 'destination-out';
+        shade.fill(line,'evenodd');
+      });
       ctx.save();
-      for (const line of lines) {
-        const shade = new Path2D(line);
-        shade.rect(0,0,w,h);
-        ctx.clip(shade, 'evenodd');
-      }
-      ctx.fillStyle = 'rgba(15,14,10,.42)';
-      ctx.fillRect(0,0,w,h);
+      ctx.globalAlpha = this.stroke && !this.subtract ? .18 : .48;
+      ctx.drawImage(layer,0,0,w,h);
       ctx.restore();
     }
-    lines.forEach(outline);
+    lines.forEach((line,i) => outline(line, !!this.paths[i].subtract));
     if (this.stroke) {
       const p = this.stroke;
-      outline(lineFor(p));
+      outline(lineFor(p), this.subtract);
       const close = new Path2D();
       close.moveTo(ix + p.at(-2)*sx, iy + p.at(-1)*sy);
       if (this.cursor) close.lineTo(...this.cursor);
       close.lineTo(ix + p[0]*sx, iy + p[1]*sy);
       ctx.setLineDash([4,5]);
-      outline(close);
+      outline(close, this.subtract);
       ctx.setLineDash([]);
       ctx.beginPath();
       ctx.arc(ix + p[0]*sx, iy + p[1]*sy, 4, 0, 2*Math.PI);
-      ctx.fillStyle = 'white';
+      ctx.fillStyle = this.subtract ? '#ffca8c' : 'white';
       ctx.fill();
       ctx.strokeStyle = '#221e1a';
       ctx.stroke();

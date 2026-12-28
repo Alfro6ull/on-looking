@@ -32,7 +32,7 @@ def check(browser,base,width,out):
         if out:p.screenshot(path=out/f"{width}-{name}.png")
         assert not errors,errors
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
-        assert p.evaluate("""Array.from(document.querySelectorAll('#viewer,.crop-palette,.pick-range,.crop-actions'))
+        assert p.evaluate("""Array.from(document.querySelectorAll('#viewer,.crop-palette,.pick-range,.crop-actions,.loop-tools'))
              .every(e=>e.clientWidth===0||e.scrollWidth<=e.clientWidth+1)""")
     def draw(start,end,via=(),preview=True):
         r=p.locator("#photo").evaluate("c=>{const r=c.getBoundingClientRect();return {...lens.geo,left:r.left,top:r.top}}")
@@ -101,13 +101,16 @@ def check(browser,base,width,out):
         return sum((y1>y)!=(y2>y) and x<x1+(x2-x1)*(y-y1)/(y2-y1)
                    for (x1,y1),(x2,y2) in zip(pairs,pairs[1:]+pairs[:1]))%2==1
     def check_path(path):
-        paths=path if isinstance(path[0],list) else [path]
+        steps=path if isinstance(path[0],list) else [path]
+        paths=[s["subtract"] if isinstance(s,dict) else s for s in steps]
         assert all(len(part)>=6 for part in paths)
+        assert p.locator('.pick-lasso .cut').count()==sum(isinstance(s,dict) for s in steps)
         assert p.locator('.pick-lasso polygon:first-child').evaluate_all(
             "els=>els.map(el=>el.getAttribute('points').split(' ').map(Number))")==paths
         for c in colors():
             if not c.get("pin") and not c.get("added"):
-                assert any(inside(part,c["x"]+.5,c["y"]+.5) for part in paths),c
+                hits=[s for s,part in zip(steps,paths) if inside(part,c["x"]+.5,c["y"]+.5)]
+                assert hits and not isinstance(hits[-1],dict),c
     try:
         root=base.rstrip("/")+"/#study?id="
         page=root+"ornithoptera-priamus-nhmuk013603364&tab=colors&n=5"
@@ -231,6 +234,9 @@ def check(browser,base,width,out):
         view(page)
         act("[data-act=lassoColors]")
         opened()
+        minus='#viewer [data-act=loopTool][data-id=subtract]'
+        plus='#viewer [data-act=loopTool][data-id=add]'
+        assert p.locator(minus).is_disabled()
         assert p.locator("[data-act=useCrop]").is_disabled()
         assert p.locator("#take").is_hidden()
         draw((.12,.18),(.73,.18),preview=False)
@@ -336,6 +342,87 @@ def check(browser,base,width,out):
         p.wait_for_selector("#viewer",state="hidden")
         check_path(wings)
         assert p.url==both_url and sig(colors())==both
+
+        # The first stroke covers both wings, the yellow abdomen and a patch
+        # of background above the body. Trace the body from INSIDE the selection.
+        act("[data-act=lassoColors]")
+        opened()
+        ready()
+        act("#viewer [data-act=redrawCrop]")
+        assert p.locator(minus).is_disabled()
+        whole=left[1:30]+[(.455,.726),(.492,.753),(.513,.749),(.574,.718)]+wing[35:0:-1]+[
+            (.524,.267),(.495,.236),(.464,.236),(.432,.268)]
+        full_rect=draw(whole[0],whole[-1],whole[1:-1])
+        outline=path_points()
+        def selected(x,y):
+            return p.evaluate("([x,y])=>lens.lasso.contains(lens.photo.displayWidth*x,lens.photo.displayHeight*y)",[x,y])
+        assert selected(.492,.612) and selected(.465,.278)
+        before=p.evaluate("lens.selection.area")
+        shot("before-cut")
+        act(minus)
+        assert p.locator(minus).get_attribute("aria-pressed")=="true"
+        # Missing the selection, or erasing all of it, keeps the draft intact.
+        draw((.10,.74),(.12,.85),[(.18,.76),(.18,.85)])
+        assert "没有圈到" in p.inner_text("#hint") and path_points()==outline
+        draw((.01,.02),(.01,.94),[(.99,.02),(.99,.94)])
+        assert "保留原选区" in p.inner_text("#hint") and path_points()==outline
+        body=[(.464,.353),(.459,.446),(.447,.53),(.431,.647),(.42,.724),(.465,.76),
+              (.5,.77),(.543,.757),(.575,.724),(.553,.585),(.543,.507),(.526,.412),
+              (.526,.355),(.508,.323),(.486,.321)]
+        assert selected(*body[0])
+        draw(body[0],body[-1],body[1:-1])
+        hole=path_points()
+        assert len(hole)==2 and hole[0]==outline and "subtract" in hole[1]
+        assert not selected(.492,.612) and selected(.465,.278)
+        after=p.evaluate("lens.selection.area")
+        assert 0<after<before
+        bg=[(.425,.303),(.451,.337),(.466,.367),(.503,.361),(.531,.364),(.556,.31),
+            (.573,.267),(.530,.224),(.472,.207),(.429,.227),(.407,.275)]
+        draw(bg[0],bg[-1],bg[1:-1])
+        edited=path_points()
+        assert len(edited)==3 and "已减 2 圈" in p.inner_text("#cropSize")
+        assert selected(.27,.34) and selected(.74,.34)
+        assert not selected(.492,.612) and not selected(.465,.278)
+        assert p.evaluate("lens.selection.area")<after
+        assert p.evaluate("lens.selection.bins.every(b=>lens.lasso.contains(b.x+.5,b.y+.5))")
+        shot("subtract")
+        act("#viewer [data-act=undoLoop]")
+        ready()
+        assert path_points()==hole and p.evaluate("lens.selection.area")==after
+        draw(bg[0],bg[-1],bg[1:-1])
+        assert path_points()==edited
+        act(plus)
+        draw((.487,.55),(.487,.64),[(.51,.55),(.51,.64)])
+        assert selected(.492,.612) and not selected(.465,.278)
+        act("#viewer [data-act=undoLoop]")
+        ready()
+        assert path_points()==edited and not selected(.492,.612)
+        apply()
+        check_pixels(full_rect)
+        check_path(edited)
+        assert "选区取色" in p.inner_text(".pick-heading h3")
+        shot("cut-result")
+        cut_url=p.url
+        print("CUTS",cut_url,flush=True)
+        cut_colors=sig(colors())
+        p.goto("about:blank")
+        view(cut_url)
+        check_path(edited)
+        assert sig(colors())==cut_colors
+        act("[data-act=lassoColors]")
+        opened()
+        ready()
+        assert path_points()==edited
+        act("#viewer [data-act=refocus]")
+        act("#viewer [data-act=fit]")
+        draw((.24,.32),(.26,.35))
+        moved_paths=path_points()
+        assert len(moved_paths)==3 and all(a!=b for a,b in zip(edited,moved_paths))
+        assert not selected(.512,.642)
+        act("#viewer [data-act=closeViewer]")
+        p.wait_for_selector("#viewer",state="hidden")
+        check_path(edited)
+        assert sig(colors())==cut_colors
         p.goto("about:blank")
         view(url)
         assert sig(colors())==original_wing
@@ -349,8 +436,10 @@ def check(browser,base,width,out):
         act("[data-act=redrawCrop]")
         draw((.07,.15),(.10,.21),[(.26,.19),(.43,.32),(.30,.42),(.19,.36)])
         rect=draw((.30,.54),(.34,.62),[(.43,.46),(.40,.66),(.37,.68)])
+        act(minus)
+        draw((.22,.25),(.22,.315),[(.32,.28),(.28,.345)])
         path=path_points()
-        assert len(path)==2
+        assert len(path)==3 and "subtract" in path[-1]
         assert "圈外锁定色" in p.inner_text("#hint")
         apply()
         assert "圈外锁定色" in p.inner_text(".sample-method")
@@ -404,6 +493,7 @@ def check(browser,base,width,out):
         view(page+"&scope=custom&lasso=invalid")
         assert sig(colors())==original and "lasso=" not in p.url
         assert not errors,errors
+        print("PASS",width,"subtract inside and across boundaries, no-op, undo, re-add, grouped move, restore and cancel")
         print("PASS",width,"single and multiple loops, union, undo, independent move, actual pixels, locks, URLs, saved sets, trials, photo drafts and keyboard")
         print("PASS",width,"draw, drag, resize, cancel, raw pixels, locks, share, save, print, keyboard, zoom and invalid crop",flush=True)
     except Exception:

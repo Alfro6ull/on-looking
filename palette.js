@@ -296,11 +296,21 @@
           if (panel.querySelector(".palette-origin.with-locator")) reset();
           let region="";
           if (path) {
-            const outlines=window.MuseumRegion.paths(path).map(points=>{
+            const steps=window.MuseumRegion.paths(path);
+            const outlines=steps.map(step=>{
+              const points=step.subtract || step;
               const polygon=`<polygon vector-effect="non-scaling-stroke" points="${points.join(' ')}"/>`;
-              return `<g>${polygon}${polygon}</g>`;
+              return `<g${step.subtract?' class="cut"':''}>${polygon}${polygon}</g>`;
             }).join("");
-            region=`<svg class="pick-lasso" viewBox="0 0 ${photo.displayWidth} ${photo.displayHeight}" preserveAspectRatio="none" aria-hidden="true">${outlines}</svg>`;
+            let shade="";
+            if (steps.some(step=>step.subtract)) {
+              const layers=steps.map(step=>
+                `<path d="M${(step.subtract || step).join(' ')}Z" fill-rule="evenodd" fill="${step.subtract?'white':'black'}"/>`
+              ).join("");
+              shade=`<mask id="lasso-shade"><rect width="100%" height="100%" fill="white"/>${layers}</mask>
+                <rect width="100%" height="100%" mask="url(#lasso-shade)" fill="#100e0b" opacity=".38"/>`;
+            }
+            region=`<svg class="pick-lasso" viewBox="0 0 ${photo.displayWidth} ${photo.displayHeight}" preserveAspectRatio="none" aria-hidden="true">${shade}${outlines}</svg>`;
           } else if (bounds) {
             const [x,y,endX,endY]=bounds;
             const w=photo.displayWidth/100, h=photo.displayHeight/100;

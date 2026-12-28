@@ -248,8 +248,9 @@
       frame.querySelector("span").textContent=framed ? "调整框选" : "矩形框选";
       lasso.setAttribute("aria-pressed",!!scope.path);
       lasso.querySelector("span").textContent=scope.path ? "调整圈选" : "自由圈选";
-      const count=window.MuseumRegion.paths(scope.path).length;
-      el(".pick-heading h3").textContent=(count>1 ? "合并 "+count+" 处" : "原图取色")+" · "+size+" 色";
+      const steps=window.MuseumRegion.paths(scope.path);
+      const title=steps.some(step=>step.subtract) ? "选区取色" : steps.length>1 ? "合并 "+steps.length+" 处" : "原图取色";
+      el(".pick-heading h3").textContent=title+" · "+size+" 色";
       renderStyle(index<0 ? Math.min(active,size-1) : index,commit,true);
     }
     function toggle(i=active) {

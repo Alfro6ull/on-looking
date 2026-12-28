@@ -19,6 +19,8 @@
 #museum .sample-overlay .pick-lasso {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 #museum .pick-lasso polygon {fill:none;stroke:#1e1615bf;stroke-width:3px;stroke-linejoin:round}
 #museum .pick-lasso polygon+polygon {stroke:white;stroke-width:1.4px}
+#museum .pick-lasso .cut polygon {stroke-dasharray:6 4}
+#museum .pick-lasso .cut polygon+polygon {stroke:#ffca8c}
 #museum .pick-range {display:flex;align-items:center;gap:2px;margin-bottom:5px}
 #museum .pick-range>span {width:6em}
 #museum .original-picker .pick-range button {padding-inline:.85em;white-space:nowrap}
@@ -216,8 +218,15 @@
 #viewer .crop-actions {display:flex;gap:12px;align-items:center}
 #viewer .crop-actions .action {flex:1;padding-inline:6px;white-space:nowrap}
 #viewer .crop-actions .plain {padding-inline:4px;white-space:nowrap}
-#viewer .crop-actions:has([data-act=undoLoop]:not([hidden])) {gap:8px}
-#viewer .crop-actions:has([data-act=undoLoop]:not([hidden])) button {font-size:14px}
+#viewer .loop-tools {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:14px}
+#viewer .loop-tools [role=group] {display:flex;border:1px solid var(--hair);border-radius:5px;padding:2px;gap:2px}
+#viewer .loop-tools .plain {padding:5px 9px;min-height:36px;gap:4px;font-size:14px;white-space:nowrap;border-radius:3px}
+#viewer .loop-tools svg {width:16px;height:16px}
+#viewer .loop-tools [aria-pressed=true] {background:var(--ink);color:var(--paper)}
+#viewer .loop-tools [data-id=subtract][aria-pressed=true] {background:#843c24}
+#viewer .loop-tools [data-act=undoLoop] {padding-inline:2px;min-height:42px}
+#viewer .loop-tools .plain:disabled {opacity:.5}
+#viewer .loop-tools:not([hidden]) + #hint {font-size:14px;margin:10px 0 15px}
 #viewer .tools:has([data-id=lasso]) {justify-content:space-between;gap:4px}
 #viewer .tools:has([data-id=lasso]) button {gap:.3em}
 @media(max-width:360px) {
@@ -231,6 +240,7 @@
   #viewer #cropSwatches {height:40px;margin:6px 0 12px}
 }
 @media(max-width:850px) and (max-height:700px) {
+  #viewer .loop-tools {margin-top:6px}
   #viewer:has(.crop-palette:not([hidden])) .field {height:42dvh;min-height:180px}
   #viewer:has(.crop-palette:not([hidden])) .lensHead {min-height:54px}
   #viewer:has(.crop-palette:not([hidden])) #hint {margin:7px 0;font-size:13px}
