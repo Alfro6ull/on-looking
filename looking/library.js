@@ -3,8 +3,10 @@ const storeName = 'onlooking.library.v2',
   copyState = (v) => JSON.parse(JSON.stringify(v)),
   same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const uniqueKey = () => Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');
-const emptyLibrary = () => ({ schema: 2, revision: 0, notes: {}, favorites: {} });
+const emptyLibrary = () => ({ schema: 2, revision: 0, notes: {}, favorites: {}, drafts: {} });
 let storeDB = null,
+  canCache = true,
+  draftTimer,
   writing = false,
   dirty = false,
   lastSaved,
@@ -13,6 +15,7 @@ let storeDB = null,
 function install(data) {
   saved = data;
   saved.favorites ??= {};
+  saved.drafts ??= {};
 }
 function openDB(name) {
   return new Promise((resolve) => {
@@ -48,8 +51,10 @@ function currentVersion(a, b) {
 function cache(data) {
   try {
     localStorage.setItem(storeName, JSON.stringify(data));
+    canCache = true;
     return true;
   } catch {
+    canCache = false;
     try {
       localStorage.setItem(storeName + '.ping', String(Date.now()));
     } catch {}
@@ -57,9 +62,15 @@ function cache(data) {
   }
 }
 function storageStatus(ok) {
+  const changed = persistOK !== ok;
   persistOK = ok;
   const bar = $('#saveNotice');
   if (bar) bar.hidden = ok;
+  finishNoteWrites(ok, changed);
+  if (changed) {
+    for (const el of $$('.saveOne[aria-pressed="true"]')) paintFavorite(el, el.dataset.id);
+    if (!ok && $('#live [data-act=savePickedPalette], #live [data-act=pinReason]')) toast('当前只能临时保存');
+  }
 }
 async function startLibrary() {
   storeDB = await openDB(storeName);
@@ -98,6 +109,15 @@ function reconcile(other) {
     refreshPins = true;
   }
   if (refreshPins) refreshFavorites();
+  // A tab writing an unrelated note or bookmark must not resurrect a cleared
+  // draft or replace an edit that hasn't been flushed in this tab yet.
+  const prior = lastSaved.drafts || {}, incoming = other.drafts || {};
+  for (const key of new Set([...Object.keys(prior), ...Object.keys(incoming)])) {
+    if (incoming[key] === prior[key] || saved.drafts[key] !== prior[key]) continue;
+    if (incoming[key]) saved.drafts[key] = incoming[key];
+    else delete saved.drafts[key];
+    refreshRemoteDraft(key);
+  }
   if (view === 'favorites' && !refreshPins) showFavorites();
   if (view === 'entry') refreshItemNotes();
 }
@@ -110,11 +130,20 @@ function commitLibrary(remote) {
   lastSaved = data;
   return data;
 }
+function saveDraft() {
+  // Mark dirty immediately so even a reload during the delay hits pagehide.
+  // Without the synchronous cache, start the IndexedDB transaction now.
+  dirty = true;
+  clearTimeout(draftTimer);
+  if (!canCache) flushLibrary();
+  else draftTimer = setTimeout(flushLibrary, 250);
+}
 function save() {
   dirty = true;
   flushLibrary();
 }
 function flushLibrary() {
+  clearTimeout(draftTimer);
   if (writing || !dirty) return;
   writing = true;
   const done = () => {
@@ -142,7 +171,7 @@ function flushLibrary() {
       s.put(data, 'current');
     };
     t.oncomplete = () => {
-      if (!dirty && data) {
+      if (!dirty && data === lastSaved) {
         cache(data);
         storageStatus(true);
       }
@@ -180,10 +209,13 @@ addEventListener('storage', (e) => {
 });
 addEventListener('focus', syncOtherTab);
 popup.addEventListener('close', syncOtherTab);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && dirty) flushLibrary();
+});
 addEventListener('pagehide', () => {
   if (!saved || (!writing && !dirty)) return;
   if (dirty) commitLibrary(null);
-  cache(lastSaved);
+  if (cache(lastSaved)) finishNoteWrites(true);
 });
 addEventListener('pageshow', (e) => {
   if (e.persisted) syncOtherTab();

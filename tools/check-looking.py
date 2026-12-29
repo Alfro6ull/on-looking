@@ -30,19 +30,80 @@ def storage(browser, url):
     a.wait_for_selector('.entry')
     assert sorted(a.evaluate('allNotes().map(t=>t.text)')) == ['first', 'second']
     assert a.locator('.entry').count() == 2 and not a.locator('.emptyPocket').is_visible()
+    # Concurrent drafts on two views of one object never count as notes.
+    photos = [(a, '  翅面蓝色\n靠近边缘变暗  '), (b, '翅背的眼斑')]
+    for index, (p, _) in enumerate(photos, 1):
+        p.goto(url + f'#study?id=morpho-didius-eo400046-dsp&photo={index}&tab=notes')
+        p.wait_for_selector('#itemNote')
+    for p, text in photos:
+        p.fill('#itemNote', text)
+    for p, _ in photos:
+        p.wait_for_function('!writing && !dirty')
+    for p, text in photos:
+        p.reload()
+        p.wait_for_selector('#itemNote')
+        assert p.input_value('#itemNote') == text
+        assert p.inner_text('#itemTab-notes small') == '草稿'
+        assert not p.locator('#itemHistory .item-note-row').count()
+        assert p.evaluate('allNotes().length') == 2
+    a.click('#saveItemNote')
+    a.wait_for_function('!writing && !dirty')
+    assert a.inner_text('#itemDraftStatus') == '笔记已保存'
+    b.wait_for_selector('#itemHistory .item-note-row')
+    assert b.input_value('#itemNote') == photos[1][1]
+    b.fill('#itemNote', '')
+    b.wait_for_function('!writing && !dirty')
+    assert b.inner_text('#itemDraftStatus') == '草稿已清除'
+    for p, _ in photos:
+        p.reload()
+        p.wait_for_selector('#itemNote')
+        assert not p.input_value('#itemNote')
+        assert p.locator('#itemHistory .item-note-row').count() == 1
+        assert p.evaluate('allNotes()[0].text') == photos[0][1].strip()
     ctx.close()
     ctx = browser.new_context()
     ctx.add_init_script("""Object.defineProperty(window,'indexedDB',{get(){throw Error('denied')}});
+        const write = Storage.prototype.setItem;
+        window.restoreWrites = () => {Storage.prototype.setItem = write};
         Storage.prototype.setItem=()=>{throw Error('quota')}""")
     tab = ctx.new_page()
     tab.goto(url + '#study?id=wave')
     tab.wait_for_selector('#saveNotice')
+    tab.click('.study-heading .saveOne')
+    assert tab.inner_text('.study-heading .saveOne') == '仅本页收藏'
+    tab.click('#itemTab-colors')
+    tab.click('.palette-save')
+    assert tab.inner_text('.palette-save') == '仅本页 · 重试'
+    assert '仅在本页有效' in tab.inner_text('.palette-notice')
     tab.evaluate("saveObservation({k:'wave',title:'临时',text:'仍可导出'})")
+    tab.click('#itemTab-notes')
+    tab.fill('#itemNote', '仅本页的草稿')
+    tab.wait_for_function('!writing && !dirty')
+    assert '刷新会丢失' in tab.inner_text('#itemDraftStatus')
+    assert tab.is_visible('#retryNote') and '草稿请单独复制' in tab.inner_text('#saveNotice')
+    leave_warning = "!window.dispatchEvent(new Event('beforeunload', {cancelable:true}))"
+    assert tab.evaluate(leave_warning)
     with tab.expect_download() as download:
         tab.locator('#saveNotice [data-act=backup]').click()
-    assert '仍可导出' in download.value.path().read_text()
+    backup = download.value.path().read_text()
+    assert '仍可导出' in backup and '仅本页的草稿' not in backup and 'drafts' not in json.loads(backup)
+    tab.evaluate("restoreWrites()")
+    tab.click('#retryNote')
+    tab.wait_for_selector('#saveNotice', state='hidden')
+    assert tab.is_hidden('#retryNote') and tab.inner_text('#itemDraftStatus') == '草稿已暂存在本机'
+    assert not tab.evaluate(leave_warning)
+    tab.click('#itemTab-colors')
+    assert tab.inner_text('.study-heading .saveOne') == '已收藏藏品'
+    assert tab.inner_text('.palette-save') == '仅本页 · 重试'
+    tab.click('.palette-save')
+    assert '已保存' in tab.inner_text('.palette-save')
+    tab.reload()
+    tab.wait_for_selector('.study-heading .saveOne[aria-pressed=true]')
+    assert tab.evaluate('MuseumPaletteFolder.count()') == 1
+    tab.click('#itemTab-notes')
+    assert tab.input_value('#itemNote') == '仅本页的草稿'
     ctx.close()
-    print('PASS new library, concurrent notes and denied storage', flush=True)
+    print('PASS new library, concurrent notes, photo drafts and denied storage', flush=True)
 
 
 def run(browser, url, width, height, out, quick):
@@ -97,13 +158,17 @@ def run(browser, url, width, height, out, quick):
         assert js('ids.filter(k=>DB[k].src).length') == 898
         assert js('new Set(ids.map(k=>DB[k].hall||k)).size') == 900
         assert js('ids.filter(k=>DB[k].hall && DB[k].cat!=="动物")') == []
-        assert js("ids.filter(k=>DB[k].src&&!colorIndex.pixels[k]&&!specimenColors.pixels[k])") == []
+        if not url.startswith('file:'):
+            assert js("typeof colorIndex==='undefined' && typeof specimenColors==='undefined'")
+        assert js("Object.keys(PICKER_PREVIEWS).length") == 985
         assert js("window.MUSEUM_DATA.records.every(r=>DB[specimenKeys.get(r.id)].archive===r)")
         assert p.inner_text('#total') == '900 件'
         order = js("matches()")
         assert sorted(order) == sorted(js("ids"))
         assert js("new Set(matches().slice(0,7).map(k=>DB[k].cat)).size===7 && matches().slice(0,7).every(k=>DB[k].src)")
-        act("#grid .cardThumb")
+        p.locator("#query").press("Enter")
+        assert js("document.activeElement.dataset.id") == order[0]
+        p.keyboard.press("Enter")
         act("[data-act=returnToList]")
         p.wait_for_selector('#grid .entryCard')
         assert js("matches()") == order
@@ -114,6 +179,12 @@ def run(browser, url, width, height, out, quick):
         assert js("MuseumCollection.records.every((r,i)=>r.category===DB[ids[i]].cat && r.id===holding(ids[i]).id)")
         assert not js("['逛展','创作室','对照看'].some(t=>document.body.innerText.includes(t))")
         p.wait_for_function('Array.from(document.querySelectorAll("#grid img")).slice(0,4).every(i=>i.complete && i.naturalWidth)')
+        assert js("""mobile => Array.from(document.querySelectorAll('#grid img')).slice(0,4).every(img=>{
+            const k = img.closest('button').dataset.id;
+            const cover = DB[k].cover || DB[k].thumb;
+            if (!mobile || cover.startsWith('blob:')) return img.currentSrc === new URL(cover, location.href).href;
+            return img.currentSrc.endsWith('/looking/grid/'+imageOf(k).key+'.webp');
+        })""", width <= 540)
         snap('home')
         assert js("new Set(matches().slice(0,16).map(k=>DB[k].cat)).size") == 7
         assert js("new Set(matches().slice(-24).map(k=>DB[k].cat)).size") >= 5
@@ -249,8 +320,12 @@ def run(browser, url, width, height, out, quick):
             act('#saveEntry')
             assert js("allNotes()[0].rect[2]<1")
             act('[data-act=mode][data-id=pickColor]')
+            if not url.startswith('file:'):
+                assert js("typeof colorIndex==='undefined' && typeof specimenColors==='undefined'")
             act('#bridge [data-act=findHue]')
             p.wait_for_selector('#popup .hueResult')
+            assert js("ids.filter(k=>DB[k].src&&!colorIndex.pixels[k]&&!specimenColors.pixels[k])") == []
+            assert js("Object.keys(specimenColors.pixels).every(k=>same(DB[k].fr,specimenColors.frame))")
             assert p.locator('.hueResult').count() == 3
             act('.hueResult')
             p.wait_for_function("view==='entry' && readingKey!=='wave' && !viewer.open && !popup.open")

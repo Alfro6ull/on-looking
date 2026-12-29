@@ -218,13 +218,16 @@
   }
   function save(colors, name, scene, fromPicker=false) {
     const saved = findSaved(colors, scene);
-    if (saved) return scene ? message("已保存这个版本") : showSaved(saved);
-    if (!validColors(colors)) return message("色样不完整，请重新选择");
-    state.saved.unshift({scene, ...(fromPicker?{fromPicker:true}:{}), name: uniqueName(name || titleFor(colors[0])), colors: colors.map(c => ({...c}))});
-    if (folder.isConnected && mode === "editor" && !scene) state.name = state.saved[0].name.slice(0, 80);
+    if (saved && persistent) return scene ? message("已保存这个版本") : showSaved(saved);
+    // A failed write leaves the set in memory. Retry it without adding a copy.
+    if (!saved) {
+      if (!validColors(colors)) return message("色样不完整，请重新选择");
+      state.saved.unshift({scene, ...(fromPicker?{fromPicker:true}:{}), name: uniqueName(name || titleFor(colors[0])), colors: colors.map(c => ({...c}))});
+    }
+    if (folder.isConnected && mode === "editor" && !scene) state.name = (saved || state.saved[0]).name.slice(0, 80);
     persist();
     if (folder.isConnected) draw();
-    message(persistent ? "已保存到「我的」" : warning);
+    message(persistent ? "配色已保存到「我的」" : warning);
   }
   function sourceLink(color, pinpoint = true, set, recommendation) {
     const {id, index} = photos.get(color.photoKey);
@@ -893,6 +896,7 @@
   sync();
   window.MuseumPaletteFolder = Object.freeze({
     mount, count: () => state.saved.length,
+    get persistent() { return persistent; },
     snapshot: () => JSON.parse(JSON.stringify(state)),
     selected: () => state.mix.map(c => ({...c})),
     add, toggle, addSet, mixAction, save, copy, copySet, open, modes, strip, contains, message, validColors, proportions, esc,

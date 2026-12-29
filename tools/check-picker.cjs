@@ -4,9 +4,11 @@ global.window={};
 require("../palette-colors.js");
 require("../looking/color-studies.js");
 require("../looking/picker-samples.js");
+require("../looking/picker-previews.js");
 require("../picker.js");
 const {extract}=window.MuseumPicker;
 const histograms=window.PICKER_SAMPLES;
+assert.deepEqual(Object.keys(window.PICKER_PREVIEWS).sort(),Object.keys(histograms).sort());
 assert.deepEqual(Object.keys(histograms).sort(),Object.keys(window.COLOR_STUDIES).sort());
 const counts={};
 const toLab = c => {
@@ -37,7 +39,10 @@ for (const key of Object.keys(histograms)) {
   let before=[];
   for (let n=1;n<=8;n++) {
     const {colors,share}=extract(key,n);
-    if (n===3) assert.deepEqual(window.MuseumPicker.trio(key),colors);
+    if (n===3) {
+      assert.deepEqual(window.MuseumPicker.trio(key),colors);
+      assert.deepEqual(window.MuseumPicker.trioShare(key),share);
+    }
     assert.equal(colors.length,n);
     assert.equal(new Set(colors.map(p=>p.hex)).size,n);
     assert.ok(Math.abs(share.reduce((a,b)=>a+b,0)-1)<1e-9);

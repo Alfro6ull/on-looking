@@ -10,15 +10,30 @@ function refreshFavorites() {
   if (view === 'favorites') return showFavorites();
   for (const el of $$('[data-act="pinItem"]')) paintFavorite(el, el.dataset.id);
 }
-function paintFavorite(el, k) {
+function favoriteState(k) {
   const on = pinned(k);
-  el.setAttribute('aria-pressed', String(on));
-  el.setAttribute('aria-label', (on ? '取消收藏' : '收藏') + DB[k].title);
-  el.title = on ? '取消收藏' : '收藏';
-  el.innerHTML =
-    icon(on ? 'check' : 'book') + (el.classList.contains('icon') ? '' : on ? '已收藏' : '收藏');
+  const title = on ? '取消收藏藏品' : '收藏藏品';
+  const label = on ? (persistOK ? '已收藏藏品' : '仅本页收藏') : '收藏藏品';
+  return {on, title, name: title + ' ' + DB[k].title, label, glyph: on ? 'check' : 'book'};
 }
-const visitNote = (k) => observations[k] || DB[k].observe;
+function paintFavorite(el, k) {
+  const {on, title, name, label, glyph} = favoriteState(k);
+  el.setAttribute('aria-pressed', String(on));
+  el.setAttribute('aria-label', name);
+  el.title = title;
+  el.innerHTML = icon(glyph) + (el.classList.contains('icon') ? '' : label);
+}
+const visitNote = (k, photoKey) => photoObservations[photoKey] || observations[k] || DB[k].observe;
+// On these specimens the second photograph shows a different pattern.
+const photoObservations = {
+  d50255879852a1f8d502: '找找前翅上的两个圆斑。它们外面各有几圈颜色？再和后翅上的圆斑比一比。',
+  a5f981f352ce73eeebb1: '沿后翅边缘找那一排浅色小斑。靠近细长的尾端时，哪两种颜色挨在一起？',
+  '2b605ee7a5802cd4a8dc': '看前翅靠外侧的浅褐色区域。那些细线到了翅尖，间隔有什么变化？',
+  '1714e0511e7674e7f79c': '沿着后翅的波浪边往下看。每个小圆斑落在凸起处，还是凹进去的地方？',
+  fa874f039663a29ff907: '从前翅尖往翅根看，浅褐色的细纹在哪儿突然停了下来？',
+  '418128a916642e79e337': '看看后翅边缘的小斑点。沿着翅缘数下去，哪一处的蓝色最明显？',
+  d37d62e3665b069f6feb: '从前翅最亮的浅褐色带往下看。到了后翅，还能接着这条色带走吗？',
+};
 const observations = {
   wave: '顺着浪尖朝右看，远处富士山的轮廓也在近处的白浪里出现了一次。',
   morpho: '找出一根从翅根伸向边缘的暗线，看看它两边的蓝有没有变化。',
@@ -33,12 +48,40 @@ const observations = {
   ink: '沿着尾羽向上看，试着分清哪一笔是羽毛，哪一笔是竹叶。',
   heron: '先看横向伸出的喙，再看向上长的芦苇。把其中一种方向遮住，画面会怎样？',
   silk: '找到白鹭之后拉远，看看它上面留了多少没有图案的黑。',
+  // Paintings
+  cma135310: '沿着两棵白杨的轮廓慢慢往上看。哪一缕白云又把视线带回树间？',
+  cma125249: '路灯和大树之间站着两个人。要几个人并肩，才有旁边的树干那么宽？',
+  cma136207: '看杯口那朵白花。哪片花瓣的尖端几乎和玻璃上的亮斑连在一起？',
+  // Decorative arts
+  cma165186: '看瓶口下方那一圈深绿。你从哪几道轮廓认出了蛙的后腿？',
+  cma150488: '沿着梳背上的金线一根根往下看。哪一串铃兰垂得最低？',
+  cma147576: '从左上方的凤鸟开始，沿着镜缘看一圈。四只鸟的喙都朝着镜心吗？',
+  // Textiles
+  cma164666: '顺着中央一条红色折线往下看。它的两端分别接到哪儿？',
+  cma151375: '沿一条深色横纹从左往右看。越过两条浅色竖带时，横纹还能对齐吗？',
+  cma124739: '在黑底上挑一个红色图案，看看它上下两排的图案。哪些是倒着的？',
+  // Photographs
+  cma160071: '看看河两岸的岩石。哪一边能看清石面的纹理，哪一边只剩下轮廓？',
+  cma164940: '挑一根树干，顺着它往下找到倒影。你从哪里看出了水岸的分界？',
+  cma156505: '从第二排左边开始，盯着桶口看。到第几格，水流伸得最远？',
+  // Animals
+  si10027492: '在巢的左下方找一根粗草茎。沿着它往上看，哪儿钻到了另一根草茎下面？',
+  si10009053: '从海星中央往最上面那条腕的尖端看。哪两排小突起越靠越近？',
+  si10841652: '从左数第三根羽毛，两侧的细丝在哪里开始分开？再看看旁边最长的那根。',
+  // Plants
+  si11270094: '从标本纸下方沿着一根茎往上数。到了第几个深色的小节，细枝开始向四周伸开？',
+  si11040960: '看右上方那串紫花。顺着花梗往下找，哪一朵朝向和旁边几朵不同？',
+  si16788453: '从一圈圈年轮的中心往左右两边看。哪边到树皮的距离更长？',
+  // Minerals
+  si1154106: '沿着最亮的蓝色斜线往右下方看。它在哪里分成了几条细线？',
+  si1130454: '看中间最高的绿色晶体。哪一道明暗交界线一直延伸到尖顶？',
+  si1060227: '找两块挨在一起的晶面。越过它们之间的棱，细密的条纹转向了哪里？',
 };
 const shorts = {
   wave: '葛饰北斋把富士山放在船与浪之间。这张木版画出自《富岳三十六景》。近处白浪翻起的形状，和远处的雪顶相互呼应。',
   fuji: '北斋让富士山占据了大片画面。山顶的细线、斜坡上的色块与横向的云，给了这幅木版画不同的方向。',
   morpho:
-    '这是欢乐女神闪蝶的一件馆藏标本。蓝色翅面上有一束束从翅根向外散开的暗线。放大看，蓝色被它们分成了许多小块。',
+    '这件欢乐女神闪蝶标本有两张照片。背面，暗线从翅根向外散开，把蓝色分成许多小块。翻到腹面，褐色的翅膀上排着一圈圈眼斑。',
   bird: '这是蓝孔雀的馆藏影像。头顶短短的冠羽和长尾上的眼状斑纹，分别把视线带向了两个方向。',
   fern: '这张标本纸上保存的是铁线蕨。沿细轴展开的小叶，外缘像一把把小扇子。看叶片之间留下的空隙，也能读出分枝的走向。',
   copper: '这是一件自然铜标本。照片里可以同时看到整块起伏的外轮廓，以及表面被光照亮的许多小平面。',
@@ -123,14 +166,14 @@ const shorts = {
   beauty: '这件日本江户时代的纸本立轴以水墨、设色和金彩画出人物。衣摆的长弧线牵着画面的重心。',
 };
 function favorite(k, small = false) {
-  const on = pinned(k);
+  const {on, title, name, label, glyph} = favoriteState(k);
   return btn(
     'pinItem',
-    small ? '' : on ? '已收藏' : '收藏',
-    on ? 'check' : 'book',
+    small ? '' : label,
+    glyph,
     k,
     small ? 'icon saveOne' : 'plain saveOne',
-    `title="${on ? '取消收藏' : '收藏'}" aria-pressed="${on}" aria-label="${on ? '取消收藏' : '收藏'}${esc(DB[k].title)}"`
+    `title="${title}" aria-pressed="${on}" aria-label="${esc(name)}"`
   );
 }
 function favoriteMemo(k) {
@@ -138,16 +181,22 @@ function favoriteMemo(k) {
   return btn('writeEntry', notes.length ? '查看笔记（' + notes.length + '）' : '写笔记', 'note', k, 'plain');
 }
 
-function entryCard(k, mode = 'catalog') {
+const phoneGrid = matchMedia('(max-width: 540px)');
+function cardCover(k, small) {
+  const cover = DB[k].cover || DB[k].thumb;
+  // The single-file edition already has local object URLs for all covers.
+  return small && !cover.startsWith('blob:') ? `looking/grid/${imageOf(k).key}.webp` : cover;
+}
+function entryCard(k, mode = 'catalog', first = false) {
   const d = DB[k],
     label = d.hall && !d.archive.name ? d.archive.familyZh : d.sub;
   const preview = d.src
-    ? `<img loading="lazy" decoding="async" alt="${esc(d.title)}" src="${esc(d.cover || d.thumb)}">`
+    ? `<img ${first ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(d.title)}" src="${esc(cardCover(k, mode === 'catalog' && phoneGrid.matches))}">`
     : `<span class="externalPlate">${esc(d.origin)}<strong>馆方看图 ↗</strong><small>${esc(d.number)}</small></span>`;
   return `<article class="entryCard">
-  <button class="cardThumb" data-act="read" data-id="${k}" aria-label="阅读${esc(d.title)}">${preview}</button>
+  <button class="cardThumb" id="thumb-${mode}-${k}" data-act="read" data-id="${k}" aria-label="阅读${esc(d.title)}">${preview}</button>
   ${d.src ? previewStrip(k) : ''}
-  <div class="cardFoot"><div>${btn('read', esc(d.title), '', k, 'objectName')}<small>${esc(label)}</small></div>${favorite(k, true)}</div>
+  <div class="cardFoot"><div><label class="objectName" for="thumb-${mode}-${k}">${esc(d.title)}</label><small>${esc(label)}</small></div>${favorite(k, true)}</div>
   ${repeatedTitles.has(d.title) ? `<small class="catalogNumber">${esc(d.number)}</small>` : ''}
   ${mode === 'favorites' ? favoriteMemo(k) : ''}</article>`;
 }
@@ -162,6 +211,7 @@ const repeatedTitles = new Set();
 }
 
 let browseLayout = 'grid';
+let showGridHint = true;
 function browseParams(args = new URLSearchParams()) {
   if (category !== '全部') args.set('type', category);
   if (query) args.set('q', query);
@@ -191,7 +241,44 @@ function syncCategories() {
   }
   return totals[category] || 0;
 }
+// Leave the first screen to native lazy loading. As the reader moves, look
+// ahead in four-row steps without listening for every scroll event.
+let gridObserver;
+function watchGrid() {
+  gridObserver?.disconnect();
+  gridObserver = null;
+  if (view !== 'catalog' || !phoneGrid.matches || navigator.connection?.saveData || !window.IntersectionObserver) return;
+  const images = [...main.querySelectorAll('#grid img')];
+  const firstCheck = 12;
+  if (images.length <= firstCheck || images[0].src.startsWith('blob:')) return;
+  gridObserver = new IntersectionObserver((entries, observer) => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting || !target.isConnected) continue;
+      observer.unobserve(target);
+      const i = images.indexOf(target);
+      // Keep the first batch small for short visits. On deep jumps also
+      // cover the rows immediately above the destination.
+      const ahead = i === firstCheck ? 24 : 48;
+      for (const img of images.slice(i - 12, i + ahead)) {
+        if (!img.complete && img.loading === 'lazy') img.loading = 'eager';
+      }
+    }
+  }, {rootMargin:'300px 0px'});
+  for (let i = firstCheck; i < images.length; i += 8) gridObserver.observe(images[i]);
+}
+// Change only the image URLs at the breakpoint. Return warmed cards to lazy
+// loading so rotation does not download every previously viewed cover again.
+phoneGrid.addEventListener('change', ({matches}) => {
+  if (view !== 'catalog') return;
+  for (const img of main.querySelectorAll('#grid img')) {
+    if (img.src.startsWith('blob:')) continue;
+    if (img.getAttribute('loading') === 'eager') img.loading = 'lazy';
+    img.src = cardCover(img.closest('.cardThumb').dataset.id, matches);
+  }
+  watchGrid();
+});
 function syncBrowse() {
+  watchGrid();
   const browsing = view === 'catalog' || view === 'gallery';
   $('#browse').hidden = $('.collection-search').hidden = !browsing;
   if (browsing) {
@@ -200,6 +287,7 @@ function syncBrowse() {
     if ($('#query').value !== query) $('#query').value = query;
     $('.collection-search button').hidden = !query;
     const count = syncCategories();
+    if (!count) MuseumFinder.suggest($('.emptySearch .color-alternatives'), query, category);
     $('#collectionTitle').textContent = query.trim() ? '搜索结果' : category === '全部' ? '全部藏品' : category + '藏品';
     $('#total').textContent = count + ' 件';
     $('.shuffle-item').disabled = !count;
@@ -210,19 +298,26 @@ function emptyResults() {
   const total = query.trim() && category !== '全部' && matches(query, '全部').length;
   if (total) return `<div class="emptySearch"><h2>“${esc(query)}”在${esc(category)}中没有结果</h2>
     ${btn('searchEverywhere', '在全部藏品中查看 ' + total + ' 件', 'right', '', 'plain')}</div>`;
-  return `<div class="emptySearch"><h2>没有符合条件的藏品</h2>${btn('resetFilters', '清空筛选', 'left', '', 'plain')}</div>`;
+  return `<div class="emptySearch"><h2>没有匹配的文字结果</h2>
+    <div class="color-alternatives" role="status"></div>
+    ${btn('resetFilters', '清空筛选', 'left', '', 'plain')}</div>`;
 }
 function showCatalog() {
   document.title = '全部藏品 · 观物';
   const keys = matches();
-  main.innerHTML = `<div class="entryGrid" id="grid">${keys.length
-    ? keys.map((k) => entryCard(k)).join('')
+  const hint = showGridHint && keys.some(k => DB[k].src)
+    ? '<p class="gridHint">点图看资料，点色条取色</p>' : '';
+  main.innerHTML = `${hint}<div class="entryGrid" id="grid">${keys.length
+    ? keys.map((k, i) => entryCard(k, 'catalog', i === 0)).join('')
     : emptyResults()}</div><div class="inline">${btn('rights', '图像来源与许可', 'arrow', '', 'plain')}</div>`;
 }
-function seekCard(k) {
+function seekCard(k, anchor) {
   const card = $(`.cardThumb[data-id="${k}"]`);
   if (!card) return;
-  if (card.getBoundingClientRect().top > innerHeight * .8) card.scrollIntoView({block:'center'});
+  const top = card.getBoundingClientRect().top;
+  if (anchor?.k === k && anchor.width === innerWidth && anchor.top < innerHeight) {
+    window.scrollBy(0, top - anchor.top);
+  } else if (top > innerHeight * .8 || top < 0) card.scrollIntoView({block:'center'});
   card.focus({preventScroll:true});
 }
 function searchCollection(value) {
@@ -243,7 +338,12 @@ $('#query').oncompositionend = e => {
 $('#query').onkeydown = e => {
   if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
-    if (matches().length === 1) actions.read(matches()[0]);
+    const keys = matches();
+    if (keys.length === 1) actions.read(keys[0]);
+    else if (keys.length && view === 'catalog') {
+      window.scrollTo(0, 0);
+      $('#grid .cardThumb').focus({preventScroll:true});
+    }
     else e.target.blur();
   }
 };
@@ -340,13 +440,23 @@ Object.assign(actions, {
   },
   returnToList: (target) => {
     if (history.state?.fromFolder && target === history.state.origin) return history.back();
+    const anchor = target === 'catalog' && history.state?.gridAnchor;
     showPage(target);
     if (target === 'favorites' && favoriteKeys().indexOf(readingKey) >= 4) {
       $('.shelf:has(.entryGrid) .expand-shelf')?.click();
     }
-    if (target !== 'palettes') seekCard(readingKey);
+    if (target !== 'palettes') seekCard(readingKey, anchor);
   },
-  read: (k, el) => openReading(k, {tab: el?.dataset.tab}),
+  read: (k, el) => {
+    const card = el?.closest('#grid .entryCard');
+    if (card) {
+      // Keep the card at its original height, even if the one-time hint disappears.
+      const gridAnchor = {k, top:card.getBoundingClientRect().top, width:innerWidth};
+      history.replaceState({...history.state, gridAnchor}, '');
+      if (el.matches('.previewStrip')) showGridHint = false;
+    }
+    openReading(k, {tab: el?.dataset.tab});
+  },
   stepRead: (n) => {
     if (MuseumFinder.returning) return MuseumFinder.step(n);
     let group = matches();
@@ -367,17 +477,29 @@ Object.assign(actions, {
     actions.writeEntry(k);
   },
   pinItem: (k, el) => {
+    $('.palette-notice:not(:has(button,input))')?.replaceChildren();
     const on = !pinned(k);
     saved.favorites[k] = on ? Date.now() : 0;
     save();
     refreshFavorites();
-    if (!persistOK || !on) return toast(!persistOK ? '当前只能临时保存' : '已取消收藏');
+    if (!persistOK || !on) return toast(!persistOK ? '当前只能临时保存' : '已取消收藏藏品');
     clearTimeout(toastId);
     const live = $('#live');
-    live.innerHTML = '已加入我的收藏　' + btn('pinReason', '写下原因', 'note', k, 'plain');
+    const pick = el.closest('.study[data-section="colors"]') && window.MuseumPalette.study();
+    const offer = pick?.customized && !window.MuseumPaletteFolder.contains(pick.colors);
+    live.innerHTML = '已收藏藏品　' + (offer
+      ? btn('savePickedPalette', `也保存这 ${pick.colors.length} 色`, '', k, 'plain')
+      : btn('pinReason', '写下原因', 'note', k, 'plain'));
     toastId = setTimeout(() => {
       live.textContent = '';
-    }, 5000);
+    }, offer ? 9000 : 5000);
+  },
+  savePickedPalette: k => {
+    if (view !== 'entry' || readingKey !== k) return;
+    const button = $('.study[data-section="colors"] .palette-save');
+    $('#live').textContent = '';
+    button?.focus({preventScroll:true});
+    button?.click();
   },
 });
 

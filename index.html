@@ -13,18 +13,19 @@
 <link rel="stylesheet" href="exhibition.css?v=loans1">
 <link rel="stylesheet" href="journal/journal.css?v=loans1">
 <link rel="stylesheet" href="palette.css?v=areas1">
-<link rel="stylesheet" href="inspiration.css?v=ink1">
+<link rel="stylesheet" href="inspiration.css?v=search1">
 <link rel="stylesheet" href="atelier.css?v=loom8">
-<link rel="stylesheet" href="looking/museum.css?v=contrast1">
+<link rel="stylesheet" href="looking/museum.css?v=scroll1">
 <link rel="stylesheet" href="looking/colors-workspace.css?v=contrast1">
-<link rel="stylesheet" href="looking/picker.css?v=lasso3">
+<link rel="stylesheet" href="looking/picker.css?v=save1">
 </head>
 <body data-hall="cabinet">
 <header class="topbar">
   <a class="museum-brand" href="#catalog" aria-label="观物，回到藏品">观物 <i lang="en">On Looking</i></a>
   <div class="collection-search" role="search" hidden>
     <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input id="query" type="search" placeholder="搜索藏品、作者、学名或馆藏号" aria-label="搜索全部藏品" maxlength="150" autocomplete="off">
+    <input id="query" type="search" placeholder="搜索藏品、作者、学名或馆藏号" aria-label="搜索全部藏品" aria-describedby="queryKeys" maxlength="150" autocomplete="off">
+    <span id="queryKeys" hidden>在网格中，按回车移到第一件藏品。只有一件时直接打开。</span>
     <button type="button" data-act="resetCatalog" aria-label="清空搜索" hidden>×</button>
   </div>
   <nav aria-label="主导航" class="site-tools">
@@ -34,7 +35,7 @@
     <button type="button" data-act="visit" data-id="palettes" hidden><span class="selected-inks" aria-hidden="true"></span>已选<span class="mix-count"></span>色</button>
   </nav>
 </header>
-<div id="saveNotice" class="wrap" role="alert" hidden>浏览器未能保存，请在关闭前导出。<button data-act="retrySave">重试保存</button>　<button data-act="backup">导出收藏 JSON</button></div>
+<div id="saveNotice" class="wrap" role="alert" hidden>浏览器未能保存。关闭前请导出收藏，草稿请单独复制。<button data-act="retrySave">重试保存</button>　<button data-act="backup">导出收藏 JSON</button></div>
 <section id="browse" aria-labelledby="collectionTitle" hidden>
   <div class="browse-line">
     <div class="collection-title"><h1 id="collectionTitle">全部藏品</h1><span id="total" role="status"></span></div>
@@ -55,8 +56,7 @@
 <noscript>请在开启 JavaScript 的浏览器中浏览展厅。</noscript>
 <script src="looking/catalog.js?v=loans1"></script>
 <script src="data/catalog.js?v=loans1"></script>
-<script src="looking/special.js?v=loans1"></script>
-<script src="looking/specimens.js?v=loom8"></script>
+<script src="looking/specimens.js?v=grid1"></script>
 <script src="data/photo-reader.js?v=loans1"></script>
 <script src="journal/profiles.js?v=loans1"></script>
 <script src="journal/layout.js?v=loans1"></script>
@@ -66,21 +66,22 @@
 <script src="looking/color-studies.js?v=areas1"></script>
 <script src="looking/picker-samples.js?v=sample1"></script>
 <script src="looking/detail-samples.js?v=contrast1"></script>
+<script src="looking/picker-previews.js?v=grid1"></script>
 <script src="picker-region.js?v=lasso3"></script>
-<script src="picker.js?v=lasso2"></script>
+<script src="picker.js?v=grid1"></script>
 <script src="palette-styles.js?v=lasso2"></script>
 <script src="inspiration.js?v=region1"></script>
 <script src="looking/collection-swatches.js?v=loans1"></script>
 <script src="looking/collection.js?v=loom8"></script>
-<script src="color-directory.js?v=loans1"></script>
+<script src="color-directory.js?v=search1"></script>
 <script src="prints.js?v=ink1"></script>
 <script src="color-loans.js?v=areas1"></script>
-<script src="palette-folder.js?v=lasso2"></script>
-<script src="looking/picker.js?v=lasso3"></script>
+<script src="palette-folder.js?v=save1"></script>
+<script src="looking/picker.js?v=save1"></script>
 <script src="looking/editor-layers.js?v=loom8"></script>
 <script src="studio.js?v=region1"></script>
-<script src="color-finder.js?v=contrast1"></script>
-<script src="palette.js?v=lasso3"></script>
+<script src="color-finder.js?v=search1"></script>
+<script src="palette.js?v=save1"></script>
 <script src="data/motifs.js?v=loans1"></script>
 <script src="looking/collection-motifs.js?v=loans1"></script>
 <script src="motif-library.js?v=areas1"></script>
@@ -89,14 +90,13 @@
 <script src="motif-export.js?v=loom8"></script>
 <script src="atelier.js?v=loom8"></script>
 <script src="looking/core.js?v=lasso1"></script>
-<script src="looking/library.js?v=loans1"></script>
+<script src="looking/library.js?v=draft1"></script>
 <script src="looking/lasso.js?v=lasso3"></script>
 <script src="looking/viewer.js?v=lasso3"></script>
 <script src="looking/archive.js?v=loans1"></script>
-<script src="looking/colors.js?v=loans1"></script>
-<script src="looking/works.js?v=loans1"></script>
-<script src="looking/reading.js?v=loom8"></script>
-<script src="looking/swatches.js?v=contrast1"></script>
-<script src="museum.js?v=lasso1"></script>
-<script src="looking/start.js?v=loans1"></script>
+<script src="looking/works.js?v=guide1"></script>
+<script src="looking/reading.js?v=scroll1"></script>
+<script src="looking/swatches.js?v=grid1"></script>
+<script src="museum.js?v=guide1"></script>
+<script src="looking/start.js?v=grid1"></script>
 </body></html>

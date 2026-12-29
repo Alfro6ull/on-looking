@@ -87,6 +87,7 @@
     const requested=params.get("style") || source;
     let style=styles.keys.includes(requested)?requested:"original";
     const locks=el(".pick-locks");
+    const save=panel.querySelector(".palette-save");
     const button=el("[data-pin]");
     const strip=el(".pick-strip");
     const status=el(".sample-method");
@@ -105,6 +106,12 @@
     observer.observe(imageButton);
 
     function sync() {
+      // The upper swatches always show source pixels. A derived palette
+      // belongs with the result strip below the style choices.
+      if(enabled()){
+        const heading=el(output.style==="original" ? ".pick-heading" : ".pick-result");
+        if(save.parentElement!==heading)heading.append(save);
+      }
       const color=output.colors[active];
       const chosen=folder.inMix(color);
       const extra=el("[data-extra]");
@@ -400,6 +407,7 @@
       return args;
     }
     return {sync,pick,write,snapshot,ready,region,shape:()=>scope.path || scope.bounds,show:()=>select(active),current:()=>colors[active],count:()=>n,
+      customized:()=>scope!=="subject" || !!n || !!pins.length || output.style!=="original",
       style:()=>output,trial:()=>({active,share:output.share,recommended:true}),
       close:()=>observer.disconnect()};
   }

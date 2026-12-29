@@ -31,7 +31,6 @@
     </button>`;
   }).join("");
   const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
-  const bookmark = icon("M5 3h14v18l-7-5-7 5Z");
   const duplicate = icon("M9 8h11v13H9zM6 16H4V3h11v2");
   const add = icon("M4 12h16M12 4v16");
   const check = icon("m4 12 5 5L20 6");
@@ -54,7 +53,7 @@
             <button type="button" data-extra="${i}"></button></div>`).join("")}
         </div>
         <div class="raw-actions">
-          <button type="button" data-save-raw>收藏五色</button>
+          <button type="button" data-save-raw>保存五色</button>
           <button type="button" data-copy-raw>复制五色</button>
           <button type="button" data-try-raw>五色试色</button>
         </div>
@@ -85,8 +84,14 @@
     </section>`;
   }
 
+  function dismissBookmarkNotice() {
+    const live=document.querySelector("#live");
+    if(live?.querySelector("[data-act=savePickedPalette],[data-act=pinReason]"))live.replaceChildren();
+  }
   function sync() {
     if (!current) return;
+    // A bookmark shortcut only applies to the selection it was offered for.
+    dismissBookmarkNotice();
     const {panel, colors, samples} = current;
     const raw = panel.closest(".study")?.dataset.colorView === "raw";
     const selection = raw ? samples : colors;
@@ -102,9 +107,10 @@
     desk.parentElement.hidden = desk.hidden && bulk.hidden;
     bulk.title = action?.replace ? "替换已选颜色和用量，可撤销" : "保留其他已选颜色，按建议用量加入这 " + selection.length + " 色";
     const rawSave = panel.querySelector("[data-save-raw]");
-    if (rawSave) rawSave.textContent = folder.contains(samples) ? "查看已收藏" : "收藏五色";
+    const savedLabel = folder.persistent ? "已保存 · 查看" : "仅本页 · 重试";
+    if (rawSave) rawSave.textContent = folder.contains(samples) ? savedLabel : "保存五色";
     const count=selection.length;
-    panel.querySelector(".palette-save").innerHTML = saved ? check + "查看已收藏" : bookmark + `收藏这 ${count} 色`;
+    panel.querySelector(".palette-save").innerHTML = saved ? (folder.persistent ? check : "") + savedLabel : `保存这 ${count} 色`;
     panel.querySelector(".palette-copy").textContent = `复制 ${count} 色`;
     panel.querySelector("[data-try]").textContent = count>3 ? `试 ${count} 色` : "试色";
     panel.querySelector("[data-akin]").hidden=raw;
@@ -437,6 +443,7 @@
       },0);
     }
     return () => {
+      dismissBookmarkNotice();
       if (right) {
         spread.removeEventListener("change",placeDetails);
         details.classList.remove("palette-panel");
@@ -472,6 +479,7 @@
     active:()=>mountedRaw()?current.picker?.current():null,
     snapshot:()=>mountedRaw()?current.picker?.snapshot():null,
     study: () => current?.route.mode==="study" ? {key:current.photo.key,colors:mountedRaw()?current.samples:current.colors,
+      customized:mountedRaw() && !current.panel.inert && current.picker?.customized(),
       mode:mountedRaw()?"sampled":mode,style:mountedRaw()?current.picker?.style().style:null,count:current.picker?.count()} : null
   });
 })();

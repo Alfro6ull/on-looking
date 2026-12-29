@@ -6,6 +6,113 @@ import os
 import argparse
 
 
+def check_observation(p):
+    # Exercise the first entry from the grid, before either hall has taken focus.
+    assert p.inner_text(".gridHint") == "点图看资料，点色条取色"
+    assert p.locator("#grid button").count() == 900 * 2 + 898
+    p.fill("#query", "圣雷米附近的两棵白杨")
+    thumb = p.locator("#grid .cardThumb")
+    assert thumb.count() == 1
+    assert p.locator("#grid .previewStrip").bounding_box()["height"] >= 30
+    thumb.press("Enter")
+    assert p.locator(".study-heading h1:focus").count() == 1
+    question = p.inner_text("#observationText")
+    assert "白杨" in question and p.inner_text("#museum").count(question) == 1
+    assert p.evaluate("""() => document.querySelector('.observation').getBoundingClientRect().bottom
+        <= document.querySelector('.object-info table').getBoundingClientRect().top""")
+    p.get_by_role("button", name="记下这一点").click()
+    assert p.locator("#itemNote:focus").count() == 1 and not p.input_value("#itemNote")
+    assert p.is_visible("#observationText") and p.is_disabled("#saveItemNote")
+    p.fill("#itemNote", "树间有一小片蓝")
+    p.click("#itemTab-info")
+    p.click(".observation button")
+    assert p.input_value("#itemNote") == "树间有一小片蓝" and not p.evaluate("allNotes().length")
+    p.fill("#itemNote", "")
+    p.click("[data-act=returnToList]")
+    assert thumb.evaluate("el => document.activeElement === el")
+    p.click("#grid .objectName")
+    assert p.is_visible("#itemPanel-info") and p.inner_text("#observationText") == question
+    p.click("[data-act=returnToList]")
+    p.click("#grid .previewStrip")
+    assert p.is_visible("#itemPanel-colors") and not p.is_visible(".observation")
+    p.click("[data-act=returnToList]")
+    assert not p.locator(".gridHint").count()
+    p.fill("#query", "路易十五王室纹章地毯")
+    p.click("#grid .cardThumb")
+    assert not p.locator(".observation").count() and p.is_visible(".object-info table")
+    p.click("[data-act=returnToList]")
+    p.fill("#query", "")
+
+
+def check_color_query(p, mobile):
+    def summary(objects, palettes):
+        assert f"{objects} 件藏品 · {palettes} 套" in p.inner_text(".finder-summary")
+        assert p.locator(".folio-open").count() > 0
+
+    # Colour is a suggested refinement only when the literal search fails.
+    for term, count in [("蓝宝石", 2), ("蓝铜矿", 1), ("蓝色 蝴蝶", 8)]:
+        p.fill("#query", term)
+        assert p.locator("#grid .entryCard").count() == count
+        assert not p.locator(".emptySearch").count()
+
+    p.fill("#query", "蓝色蝴蝶")
+    image = '.emptySearch [data-color-search="image"]'
+    card = '.emptySearch [data-color-search="card"]'
+    assert "35 件藏品" in p.inner_text(image) and "706 套配色" in p.inner_text(card)
+    original = p.url
+    p.click(image)
+    summary(35, 233)
+    assert p.input_value(".finder-search") == "蝴蝶"
+    if mobile:
+        p.click(".finder-tools [data-toggle]")
+    for label in ("图片含蓝", "色卡含蓝"):
+        button = p.locator(f'.by-color button[aria-label="{label}"]')
+        assert button.is_visible()
+        assert button.evaluate("b=>b.getBoundingClientRect().bottom < innerHeight")
+    p.click('.by-card [aria-label="色卡含蓝"]')
+    if mobile:
+        p.click(".color-finder [data-done]")
+    summary(32, 111)
+    assert p.locator(".selection-line button").all_inner_texts() == ["蝴蝶 ×","图片含蓝 ×","色卡含蓝 ×"]
+    p.click('.selection-line [aria-label="移除图片含蓝"]')
+    summary(322, 706)
+    p.click('.source-switch [data-source="real"]')
+    summary(28, 35)
+    assert p.evaluate("Array.from(document.querySelectorAll('.folio-open')).every(a => !a.hash.includes('style='))")
+    p.locator(".folio-open").first.click()
+    p.click("[data-return-finder]")
+    p.wait_for_selector(".color-finder[open]")
+    summary(28, 35)
+    p.click(".color-finder [data-close]")
+    assert p.input_value("#query") == "蓝色蝴蝶" and p.url == original
+    p.click(card)
+    summary(322, 706)
+    p.click(".selection-line [data-reset-search]")
+    assert not p.input_value(".finder-search") and "色卡含蓝" in p.inner_text(".selection-line")
+    p.click(".color-finder [data-close]")
+
+    # An empty wall must retain the suggested searches across breakpoints.
+    if not mobile:
+        p.click("[data-layout=cabinet]")
+        p.wait_for_selector("#museum .emptySearch [data-color-search]")
+        before = p.viewport_size
+        p.set_viewport_size({"width": 390, "height": 844})
+        p.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        assert p.locator("#museum .emptySearch [data-color-search]").count() == 2
+        p.set_viewport_size(before)
+        p.click("[data-layout=grid]")
+
+    # The regular finder also offers a way out of an inherited empty search.
+    p.fill("#query", "绿色蝴蝶")
+    p.click(".site-tools .find-colors")
+    p.click('.empty-guide [data-color-search="image"]')
+    assert p.input_value(".finder-search") == "蝴蝶" and "图片含绿" in p.inner_text(".selection-line")
+    assert not p.locator(".empty-guide").is_visible()
+    p.click(".finder-tools [data-clear]")
+    p.click(".color-finder [data-close]")
+    print("PASS keyword + image / palette colours, source, removal and return", flush=True)
+
+
 def exercise(browser, base, width, out):
     mobile = width < 700
     ctx = browser.new_context(
@@ -41,6 +148,7 @@ def exercise(browser, base, width, out):
         view("", "#grid .entryCard")
         assert js("matches().length===900 && matches().every((k,i)=>holding(k).id===MuseumCollection.galleryOrder[i])")
         assert p.locator('[data-layout][aria-pressed="true"]').get_attribute('data-layout') == 'grid'
+        check_observation(p)
         act('[data-layout="cabinet"]')
         p.wait_for_selector(".wall .main .frame-link")
         assert p.locator(".site-tools button:visible").all_text_contents() == ["藏品", "找配色", "我的"]
@@ -120,7 +228,10 @@ def exercise(browser, base, width, out):
         assert js("MuseumPalette.study().colors.reduce((s,c)=>s+c.weight,0)") == 100
         snap("trace")
         act("[data-extra='0']")
+        assert p.inner_text(".pick-heading .palette-save") == "保存这 5 色"
         act(".study .palette-save")
+        assert "已保存" in p.inner_text(".palette-save")
+        assert not js("pinned(readingKey)")
         assert p.evaluate("k=>JSON.parse(localStorage.getItem(k)).saved[0].colors.length", folder) == 5
         act(".study [data-try]")
         p.wait_for_selector(".print-studio[open]")
@@ -130,6 +241,7 @@ def exercise(browser, base, width, out):
         assert p.locator(".style-list [data-style]").count()==6
         assert p.locator(".style-list [data-style=original]").get_attribute("aria-pressed")=="true"
         act("[data-style=vintage]")
+        assert p.inner_text(".pick-result .palette-save") == "保存这 5 色"
         reference = js("MuseumPalette.study().colors[0]")
         act('[data-sample="0"]')
         for field in ["hex","referenceHex"]:
@@ -253,6 +365,7 @@ def exercise(browser, base, width, out):
             p.wait_for_selector("#viewer", state="hidden")
         # Keep the same mixed collection, order and text search in every layout.
         view("#catalog", "#grid .entryCard")
+        check_color_query(p, width <= 790)
         p.fill("#query", "绘画")
         act(".site-tools .find-colors")
         p.wait_for_selector(".color-finder[open] .folio-open")
@@ -307,6 +420,7 @@ def exercise(browser, base, width, out):
         act(".cardThumb[data-id=morpho]")
         act('.study [data-view="1"]')
         p.wait_for_function("MuseumPalette.study()?.key==='d50255879852a1f8d502'")
+        assert "圆斑" in p.inner_text("#observationText")
         act("[data-act=zoom]")
         p.wait_for_selector("#viewer[open]")
         assert js("lens.colorImage.src === document.querySelector('.study .sample img').src")
@@ -412,11 +526,20 @@ def exercise(browser, base, width, out):
         act("#itemTab-info")
         act("#itemTab-notes")
         assert p.input_value("#itemNote") == "玻璃的倒影"
+        p.fill("#itemNote", "玻璃的倒影和水面")
+        p.reload()  # Leave immediately, before the delayed draft write.
+        p.wait_for_selector("#itemNote")
+        assert p.input_value("#itemNote") == "玻璃的倒影和水面"
+        assert p.inner_text("#itemDraftStatus") == "已恢复本机草稿"
+        assert not p.locator("#itemHistory .item-note-row").count()
         act("#saveItemNote")
         p.wait_for_function("!writing && !dirty && allNotes()[0].k==='cma165186'")
+        assert js("allNotes()[0].question") == p.inner_text("#observationText")
         p.reload()
         p.wait_for_selector("#itemHistory .item-note-row")
         assert p.inner_text("#itemTab-notes span") == "1"
+        assert not p.input_value("#itemNote") and p.is_disabled("#saveItemNote")
+        assert p.locator("#itemTab-notes small").is_hidden()
         act("#itemHistory .item-note-row")
         act("#popup [data-act=noteSource]")
         act("[data-act=returnToList]")

@@ -1,6 +1,9 @@
 'use strict';
 // One record per holding, including both illustrated specimens already in the catalogue.
 const specimenKeys = new Map();
+// Same centre and width as tools/index-special.py. The viewer needs this
+// frame even when the user never loads the large similarity index.
+const specimenFrame = [.5, .5, .84];
 const originalKeys = Object.keys(DB);
 function registerSpecimens(records) {
   const extra = [];
@@ -45,7 +48,7 @@ function registerSpecimens(records) {
       cover: image ? p.wallSrc : null,
       width: p.displayWidth,
       height: p.displayHeight,
-      fr: typeof specimenColors === 'undefined' ? undefined : specimenColors.frame,
+      fr: specimenFrame,
     };
     specimenKeys.set(r.id, r.id);
     extra.push(r.id);

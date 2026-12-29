@@ -36,9 +36,12 @@ body.light {background:var(--paper)}
 #main .back-wall {display:inline-flex;margin:0;border:0;background:none;gap:.4em;align-items:center;text-decoration:none;font:500 15px/1.6 var(--ui);padding:6px 0}
 .back-wall svg {width:18px}
 .back-wall:hover {text-decoration:underline}
-#main .previewStrip {width:100%;height:20px;padding-top:3px;display:flex;gap:0}
-#main .previewStrip i {height:100%;flex:1;box-shadow:inset 0 0 0 1px #00000009}
-#main .previewStrip:hover {outline:1px solid currentColor;outline-offset:2px}
+#main .gridHint {margin:0;padding:8px 0 10px;font:14px/1.5 var(--ui);color:var(--muted)}
+#main .gridHint + #grid {margin-top:0}
+/* Include the space above the title in the colour target without pushing the next row down. */
+#main .previewStrip {width:100%;height:30px;padding:3px 0 8px;display:block;background-clip:content-box}
+#main .previewStrip + .cardFoot {padding-top:0}
+#main .previewStrip:is(:hover,:focus-visible) {outline:1px solid currentColor;outline-offset:1px}
 #bridge {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 14px}
 #main.records {display:block;overflow:visible;height:auto;max-height:none}
 #museum a.plaque {text-decoration:none}
@@ -103,7 +106,8 @@ dialog:is(.color-finder,.print-studio,.loom) button {white-space:normal}
  #museum.wall .gallery-single {padding-bottom:14px}
  #museum.wall > .wall-hint, #museum.wall > footer {position:static;text-align:center}
  #museum.wall > footer {margin:6px 0 32px}
- #main .previewStrip {height:24px}
+ #main .previewStrip {height:34px}
+ #main .gridHint {padding:5px 0 8px;font-size:13px}
  #bridge .plain {font-size:13px}
 }
 @media(max-width:355px) {
@@ -185,7 +189,13 @@ body.journal-open #browse {background:#334638}
 }
 #main.catalog {padding-top:0;width:89%}
 #main .cardThumb {background:#eeeae3}
+/* Decoding a cover must not trigger layout of the other grid rows. */
+#grid .cardThumb {position:relative}
+#grid .cardThumb:has(img) {contain:strict}
+#grid .cardThumb img {position:absolute;inset:0}
 #main .cardThumb:is(:hover,:focus-visible) {outline:1px solid #836c50;outline-offset:2px}
+#main .entryCard .objectName {display:block;cursor:pointer}
+#main .cardThumb:focus-visible ~ .cardFoot .objectName,#main .entryCard .objectName:hover {text-decoration:underline;text-underline-offset:4px}
 #main .entryCard .cardFoot small {line-height:1.45}
 #museum.wall {min-height:calc(100svh - 151px)}
 #museum.wall.no-results {align-items:center;padding-top:11vh}
@@ -248,12 +258,23 @@ body.journal-open #browse {background:#334638}
   color:var(--soft);min-height:46px;gap:5px
 }
 .item-tabs button span {font:14px var(--ui);letter-spacing:0}
-.item-tabs button span:empty {display:none}
+.item-tabs button span:empty,#itemTab-notes small:empty {display:none}
+#itemTab-notes small {
+  font:500 12px/1.4 var(--ui);letter-spacing:0;white-space:nowrap;
+  color:var(--gold);border:1px solid var(--rule);border-radius:3px;padding:1px 4px
+}
 .item-tabs button[aria-selected=true] {color:var(--gold);font-weight:650}
 .item-tabs button[aria-selected=true]::after {
   content:"";position:absolute;bottom:-1px;inset-inline:0;height:3px;background:currentColor
 }
-#museum .object-info .observation {max-width:none;color:inherit}
+#museum .observation {border-left:2px solid var(--gold);padding-left:14px;margin-bottom:18px;max-width:none;color:inherit}
+#museum .observation > div {display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--gold)}
+#museum .observation h2 {margin:0;font:600 16px/1.5 var(--ui);letter-spacing:.06em}
+#museum .observation .plain {font:500 15px/1.5 var(--ui);min-height:40px;padding:0;gap:.4em;color:inherit}
+#museum .observation p {margin:0;font:17px/1.7 var(--ui);text-wrap:balance}
+#museum[data-section="colors"] .observation,
+#museum[data-section="notes"] .observation .plain {display:none}
+#museum[data-section="notes"] .observation h2 {margin-bottom:4px}
 #museum .object-info .links {margin:14px 0 0}
 #museum .object-info .links a {font:14px/1.7 var(--ui)}
 #museum .object-info .image-sources {font:14px/1.7 var(--ui);color:var(--soft)}
@@ -275,9 +296,14 @@ body.journal-open #browse {background:#334638}
   border-radius:4px;margin:9px 0 12px;min-height:100px
 }
 #itemNote::placeholder {color:var(--soft);opacity:.85}
-.note-actions {display:flex;align-items:center;gap:8px;justify-content:space-between}
+#saveNotice {color:#402b1c;line-height:1.65}
+#saveNotice button {white-space:nowrap}
+.note-actions {display:flex;align-items:center;gap:8px}
 .note-actions small,#itemHistory small {color:var(--soft);font-size:13px}
-#saveItemNote {font:500 15px/1.3 var(--ui);padding:10px 18px;min-height:42px;white-space:nowrap;border-radius:4px}
+#itemDraftStatus.failed {color:var(--gold);font-weight:600;text-wrap:balance}
+#itemDraftStatus:not(.failed) + #retryNote {display:none}
+#retryNote {font:500 14px var(--ui);white-space:nowrap;min-width:40px;min-height:42px;text-decoration:underline}
+#saveItemNote {margin-left:auto;font:500 15px/1.3 var(--ui);padding:10px min(4vw,18px);min-height:42px;white-space:nowrap;border-radius:4px}
 #saveItemNote:disabled {opacity:.6}
 #itemHistory h2 {font:600 20px/1.5 var(--serif);margin-top:26px;border-bottom:1px solid var(--rule);padding-bottom:10px}
 #itemHistory button {display:block;width:100%;text-align:left;color:inherit;border-bottom:1px solid var(--hair);padding:12px 0}
@@ -297,6 +323,9 @@ body.journal-open #browse {background:#334638}
   #museum .item-tabs {gap:0;justify-content:space-around}
   #museum .item-tabs button {flex:1;font-size:17px}
   #museum .item-tabs button[aria-selected=true]::after {inset-inline:19%}
+  #museum .observation {margin:3px 0;padding-left:12px}
+  #museum .observation p {font-size:16px;line-height:1.6}
+  #museum[data-section="notes"] .observation > div {display:none}
   #museum .object-info table {margin-top:0}
   #museum .object-info th {width:6em}
   #museum .viewtabs button {padding:6px 9px;font-size:14px}

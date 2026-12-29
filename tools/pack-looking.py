@@ -36,6 +36,10 @@ def embed_script(match):
             entry['thumb'] = inline(entry['thumb'], 'image/webp').split(',', 1)[1]
         script = BLOB_HELPER + 'const DB = ' + json.dumps(data, separators=(',', ':')) + ';'
         script += 'for (const d of Object.values(DB)) d.thumb = localWebp(d.thumb);\n'
+    elif path == 'looking/start.js':
+        # A single-file copy must also be able to find related colours offline.
+        indexes = ['looking/colors.js', 'looking/special.js']
+        script = ''.join((ROOT / name).read_text(encoding='utf-8') + '\n' for name in indexes) + script
     elif path == 'journal/layout.js':
         files = {p.relative_to(ROOT).as_posix(): inline(p, 'image/webp').split(',', 1)[1]
                  for group in ('images', 'botanical')

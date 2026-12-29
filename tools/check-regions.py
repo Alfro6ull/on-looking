@@ -330,6 +330,29 @@ def check(browser,base,width,out):
         view(both_url)
         check_path(wings)
         assert sig(colors())==both
+        # A bookmark is independent of the current crop. The optional save
+        # must disappear if the user starts working on a different palette.
+        bookmark=".study-heading [data-act=pinItem]"
+        offer="#live [data-act=savePickedPalette]"
+        saved_before=p.evaluate("MuseumPaletteFolder.count()")
+        assert p.inner_text(bookmark)=="收藏藏品"
+        act(bookmark)
+        p.wait_for_function("!writing && !dirty")
+        assert p.inner_text(offer)==f"也保存这 {len(both)} 色"
+        p.reload()
+        p.wait_for_selector(".pick-lasso")
+        assert p.inner_text(bookmark)=="已收藏藏品"
+        assert p.evaluate("MuseumPaletteFolder.count()")==saved_before
+        act(bookmark)
+        act(bookmark)
+        assert p.locator(offer).is_visible()
+        act("#itemTab-info")
+        assert not p.locator(offer).count()
+        act("#itemTab-colors")
+        act(bookmark)
+        p.wait_for_function("!writing && !dirty")
+        # Restore the original URL (clicking a tab adds a tab parameter).
+        view(both_url)
         act("[data-act=lassoColors]")
         opened()
         assert ready()==both_rect
@@ -454,7 +477,16 @@ def check(browser,base,width,out):
         view(share)
         check_path(path)
         assert sig(colors())==sig(styled)
-        act(".study .palette-save")
+        assert p.locator(".study .palette-save").count()==1
+        assert p.inner_text(".pick-heading .palette-save")=="保存这 8 色"
+        act(bookmark)
+        assert p.evaluate("MuseumPaletteFolder.count()")==saved_before
+        act(offer)
+        assert "已保存" in p.inner_text(".study .palette-save")
+        assert p.evaluate("MuseumPaletteFolder.count()")==saved_before+1
+        act(bookmark)
+        p.wait_for_function("!writing && !dirty")
+        assert p.evaluate("MuseumPaletteFolder.count()")==saved_before+1
         act(".study [data-try]")
         act(".print-studio [data-share-print]")
         printurl=p.evaluate("shared")
@@ -466,10 +498,13 @@ def check(browser,base,width,out):
         assert trial==[[c["hex"],c["weight"]] for c in styled]
         act(".print-studio [data-dismiss]")
         act(".site-tools [data-id=favorites]")
+        p.reload()
         act('.saved-set .saved-title a[href*="lasso="]')
         p.wait_for_selector(".pick-lasso")
         check_path(path)
         assert sig(colors())==sig(styled)
+        assert "已保存" in p.inner_text(".study .palette-save")
+        assert p.inner_text(bookmark)=="收藏藏品"
         act("[data-scope=subject]")
         assert not p.locator(".pick-lasso").count() and "lasso=" not in p.url
         act("[data-act=zoom]")

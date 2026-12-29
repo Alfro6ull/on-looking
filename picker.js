@@ -6,7 +6,7 @@
   const lightnessScale = .84, chromaScale = 1.45;
   const cache = new Map();
   const selections = new WeakMap();
-  const summaries = new Map();
+  const summaries = new Map(Object.entries(window.PICKER_PREVIEWS || {}));
   const delta = (p,q) => Math.hypot(p.l-q.l, p.a-q.a, p.b-q.b);
   function sample(c, tonal) {
     const [L,C,h] = oklch(c.hex);
@@ -159,8 +159,8 @@
     if (pins.length) params.set("pins",pins.map(c=>(c.manual?"m":c.anchor?"a":"p")+c.x+","+c.y).join("."));
     else params.delete("pins");
   }
-  // Reuse the work done for the grid when opening the colour finder. Store
-  // only the strip and three source pixels, not the full histogram per image.
+  // Recompute only for missing previews or when building the cache. Editing
+  // still uses the full histogram, independent of the grid and search index.
   function summary(key) {
     if (!summaries.has(key)) {
       const {chosen,ideal}=analyze(key).base;

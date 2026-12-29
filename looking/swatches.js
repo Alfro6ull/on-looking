@@ -7,8 +7,10 @@ const imageOf = (k) => holding(k).photos[0];
 
 function previewStrip(k) {
   const colors = window.MuseumPicker.preview(imageOf(k).key);
-  return `<button class="previewStrip" data-act="read" data-tab="colors" data-id="${k}" aria-label="查看${esc(DB[k].title)}的原图取色，共 ${colors.length} 色">
-    ${colors.map(hex => `<i style="background:${hex}"></i>`).join('')}</button>`;
+  // Hard stops keep the exact sampled colours without an element per swatch.
+  const stops = colors.map((hex, i) => `${hex} ${100*i/colors.length}% ${100*(i+1)/colors.length}%`);
+  return `<button class="previewStrip" data-act="read" data-tab="colors" data-id="${k}" aria-label="查看${esc(DB[k].title)}的原图取色，共 ${colors.length} 色"
+    style="background-image:linear-gradient(to right,${stops.join(',')})"></button>`;
 }
 
 Object.assign(actions, {

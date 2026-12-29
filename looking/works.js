@@ -64,9 +64,54 @@ function saveObservation(info) {
   if (view === 'entry') refreshItemNotes();
   return n;
 }
-// Drafts stay in memory and belong to the current photo, even when the user
-// switches tabs or views. Saved observations belong to the whole object.
-const itemDrafts = new Map();
+// Only an explicit save turns a photo draft into an object-level observation.
+// Keep write feedback separate from the text stored in the library.
+const pendingNotes = new Map();
+const noteStatus = {
+  draft: { pending: '正在暂存草稿…', done: '草稿已暂存在本机', failed: '草稿未暂存，刷新会丢失' },
+  clear: { pending: '正在清除草稿…', done: '草稿已清除', failed: '未能清除本机草稿' },
+  note: { pending: '正在保存笔记…', done: '笔记已保存', failed: '笔记仅在本页，请重试保存' },
+};
+function warnAboutDrafts(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+function finishNoteWrites(ok, changed) {
+  if (!pendingNotes.size && !changed) return;
+  const field = $('#itemNote');
+  const edit = field && pendingNotes.get(field.dataset.draft);
+  if (edit) showDraftStatus(edit, ok ? 'done' : 'failed');
+  else if (field && changed) showDraftStatus();
+  if (!pendingNotes.size) return;
+  if (ok) {
+    pendingNotes.clear();
+    removeEventListener('beforeunload', warnAboutDrafts);
+  } else addEventListener('beforeunload', warnAboutDrafts);
+}
+function showDraftStatus(edit, state = persistOK ? 'pending' : 'failed') {
+  const status = $('#itemDraftStatus');
+  let text;
+  if (edit) text = noteStatus[edit][state];
+  else if (state === 'failed') text = '暂存不可用，刷新会丢失';
+  else text = $('#itemNote').value ? '已恢复本机草稿' : '输入后自动暂存到当前浏览器';
+  if (status.textContent !== text) status.textContent = text;
+  status.classList.toggle('failed', state === 'failed');
+}
+function updateDraftControls(input) {
+  const hasText = !!input.value.trim();
+  $('#saveItemNote').disabled = !hasText;
+  const badge = $('#itemTab-notes small');
+  if (!!badge.textContent !== hasText) badge.textContent = hasText ? '草稿' : '';
+}
+function refreshRemoteDraft(key) {
+  const input = $('#itemNote');
+  if (input?.dataset.draft !== key) return;
+  const text = saved.drafts[key] || '';
+  if (text === input.value) return;
+  input.value = text;
+  updateDraftControls(input);
+  showDraftStatus();
+}
 const itemNotes = k => allNotes().filter(n => n.k === k || n.keys?.includes(k));
 function refreshItemNotes() {
   const list = $('#itemHistory');
@@ -81,24 +126,35 @@ function refreshItemNotes() {
       '', n.id, 'item-note-row');
   }).join('')}` : '';
 }
-function bindItemNotes(k, photoKey) {
+function bindItemNotes(k, photoKey, question) {
   const input = $('#itemNote'), submit = $('#saveItemNote');
-  const draft = k + ':' + photoKey;
-  input.value = itemDrafts.get(draft) || '';
+  const draft = k + ':' + (photoKey || '');
+  input.dataset.draft = draft;
+  input.value = saved.drafts[draft] || '';
+  updateDraftControls(input);
+  showDraftStatus(pendingNotes.get(draft));
   input.oninput = () => {
-    if (input.value) itemDrafts.set(draft, input.value);
-    else itemDrafts.delete(draft);
-    submit.disabled = !input.value.trim();
+    updateDraftControls(input);
+    const text = input.value.trim() ? input.value : '';
+    if (text === (saved.drafts[draft] || '')) return;
+    if (text) saved.drafts[draft] = text;
+    else delete saved.drafts[draft];
+    const edit = text ? 'draft' : 'clear';
+    pendingNotes.set(draft, edit);
+    showDraftStatus(edit);
+    saveDraft();
   };
-  input.oninput();
   submit.onclick = () => {
     const text = input.value.trim();
     if (!text) return;
-    saveObservation({k, photoKey, title: DB[k].title, question: visitNote(k) || '',
-      rect: full, text, ...(pinned(k) ? {pin:k} : {})});
+    // Commit the new note and draft removal in the same library revision.
+    delete saved.drafts[draft];
+    pendingNotes.set(draft, 'note');
     input.value = '';
-    input.oninput();
-    toast(persistOK ? '笔记已保存' : '当前只能临时保存');
+    updateDraftControls(input);
+    showDraftStatus('note', 'pending');
+    saveObservation({k, photoKey, title: DB[k].title, question,
+      rect: full, text, ...(pinned(k) ? {pin:k} : {})});
   };
   refreshItemNotes();
 }

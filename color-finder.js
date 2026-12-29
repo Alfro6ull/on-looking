@@ -4,9 +4,13 @@
   const lib = window.MuseumInspiration;
   const folder = window.MuseumPaletteFolder;
   const {esc} = folder;
-  const groups = {place:"自然意境", mood:"情绪与气质", tone:"色彩特征", hue:"配色用色"};
-  const filters = Object.fromEntries(Object.keys(groups).map(key => [key,new Set()]));
+  const groups = {place:"自然意境", mood:"情绪与气质", tone:"色彩特征"};
+  const filters = Object.fromEntries(Object.keys(lib.groups).map(key => [key,new Set()]));
   const wingGroups = window.MuseumColorDirectory.groups;
+  const hues = new Map(wingGroups.map(([id,name,color]) => [name,{id,color}]));
+  // The three-colour previews distinguish orange-red from red and orange.
+  hues.set("橘红",{color:"#d65631"});
+  const colorNames = [...hues.keys()].sort((a,b) => b.length - a.length);
   const {records, categories} = window.MuseumCollection;
   const archive = document.createElement("dialog");
   archive.className = "color-finder";
@@ -32,6 +36,20 @@
     return rows.sort((a,b) => a.rank-b.rank);
   }
   const button = (data,value,label) => `<button type="button" data-${data}="${value}" aria-pressed="false">${label}</button>`;
+  function colorGroup(image) {
+    const label = image ? "图片" : "色卡";
+    const items = [...hues].map(([name,{id,color}]) => {
+      const i = lib.groups.hue.indexOf(name);
+      if (image ? !id : i < 0) return "";
+      const attr = image ? `data-wing="${id}"` : `data-filter="hue-${i}"`;
+      return `<button type="button" ${attr} aria-pressed="false" aria-label="${label}含${name}"><i style="background:${color}"></i>${name}</button>`;
+    }).join("");
+    return `<fieldset class="${image ? "by-wing" : "by-card"}">
+      <legend><span>${label}颜色</span><small>${image ? "看藏品原图" : "看三色预览"}</small>
+        <button type="button" data-relax="${image ? "image" : "hue"}" aria-label="清除${label}颜色" hidden>清除</button>
+      </legend>
+      <div>${items}</div></fieldset>`;
+  }
   archive.innerHTML = `<section class="finder-sheet">
     <header class="folio-bar">
       <h2 id="finder-title">找配色</h2>
@@ -41,30 +59,29 @@
     </header>
     <div class="finder-body">
       <aside class="finder-filters">
-        <div class="finder-tabs">
-          ${button("tab","moods","按灵感找")}${button("tab","wings","按原色找")}
-        </div>
         <div class="applied-filters" hidden></div>
-        <input class="finder-search" type="search" maxlength="150" autocomplete="off" aria-label="搜索配色来源" placeholder="搜索藏品、作者或馆藏号">
-        <fieldset><legend>藏品类别</legend><div>
-          ${categories.map(cat => button("subject",cat,cat)).join("")}
-        </div></fieldset>
+        <input class="finder-search" type="search" maxlength="150" autocomplete="off" aria-label="搜索藏品、作者或馆藏号" placeholder="搜索藏品、作者或馆藏号">
+        <div class="mobile-choices" hidden></div>
+        <div class="finder-tabs">
+          ${button("tab","wings","按颜色找")}${button("tab","moods","按灵感找")}
+        </div>
+        <div class="by-color">
+          ${colorGroup(true)}${colorGroup(false)}
+          <p>同组符合一种即可，两组须同时符合。</p>
+        </div>
         <div class="by-mood">
           <p>同类任选，跨类同时满足</p>
           ${Object.entries(groups).map(([g,label])=>`<fieldset><legend>${label}</legend><div>
             ${lib.groups[g].map((tag,i)=>button("filter",g+"-"+i,tag)).join("")}</div></fieldset>`).join("")}
         </div>
-        <div class="by-wing" hidden>
-          <p>可多选，图像原色符合其中一种即可。</p>
-          <fieldset><legend>图像原色</legend><div>
-            ${button("wing","all","全部")}${wingGroups.map(([id,label,color]) => button("wing",id,`<i style="background:${color}"></i>${label}`)).join("")}
-          </div></fieldset>
-        </div>
+        <fieldset class="finder-category"><legend>藏品类别</legend><div>
+          ${categories.map(cat => button("subject",cat,cat)).join("")}
+        </div></fieldset>
         <div class="filter-foot"><button data-clear>清空筛选</button><button data-done class="folio-primary">查看结果</button></div>
       </aside>
       <main class="finder-content">
         <div class="finder-tools"><button data-toggle>筛选</button>
-          <div class="source-switch" role="group" aria-label="配色来源">${button("source","all","全部")}${button("source","real","原图取色")}${button("source","art","艺术衍生")}</div>
+          <div class="source-switch" role="group" aria-label="配色来源"><span>配色来源</span>${button("source","all","全部")}${button("source","real","原图取色")}${button("source","art","艺术衍生")}</div>
           <button data-clear>清空</button>
         </div>
         <div class="selection-line"></div>
@@ -76,9 +93,9 @@
     </div>
     <div class="finder-status" role="status"></div>
   </section>`;
-  let tab = "moods", picking = false;
+  let tab = "wings", picking = false;
   const finderInput = q(".finder-search");
-  let lastScope, subject = "全部";
+  let lastScope, subject = "全部", fromColorQuery = false;
   function searchChanged() {
     trail.length = 0;
     special = lastOpened = null;
@@ -98,6 +115,7 @@
     else if (q("[data-toggle]").offsetWidth) q("[data-toggle]").focus();
   }
   function reset() {
+    fromColorQuery = false;
     for (const values of Object.values(filters)) values.clear();
     source = "all";
     imageHues.clear();
@@ -108,40 +126,124 @@
     chosen.clear();
   }
   function selectFilters() {
-    q(".by-wing").hidden = tab !== "wings";
+    q(".by-color").hidden = tab !== "wings";
     q(".by-mood").hidden = tab !== "moods";
+    for (const [key,values,label] of [["image",imageHues,"图片"],["hue",filters.hue,"色卡"]]) {
+      const clear = q(`.by-color [data-relax="${key}"]`);
+      clear.hidden = !values.size;
+      clear.parentElement.querySelector("span").textContent = values.size === 1 ? groupName(key) : label+"颜色";
+    }
     const tags = [];
     if (subject !== "全部") tags.push(`<button data-subject="全部" aria-label="移除${subject}筛选">${subject} ×</button>`);
-    for (const b of archive.querySelectorAll(".by-mood [data-filter]")) {
+    if (finderInput.value.trim()) tags.push(`<button data-reset-search aria-label="移除关键词${esc(finderInput.value)}">${esc(finderInput.value)} ×</button>`);
+    for (const b of archive.querySelectorAll(".by-wing [data-wing]")) {
+      const on = imageHues.has(b.dataset.wing);
+      b.setAttribute("aria-pressed",on);
+      if (on) tags.push(`<button data-wing="${b.dataset.wing}" aria-label="移除图片含${b.textContent}">图片含${b.textContent} ×</button>`);
+    }
+    for (const b of archive.querySelectorAll("fieldset [data-filter]")) {
       const [g,i] = b.dataset.filter.split("-");
       const active = filters[g].has(lib.groups[g][i]);
       b.setAttribute("aria-pressed",active);
-      if (active) tags.push(`<button data-filter="${g}-${i}" aria-label="移除${lib.groups[g][i]}">${lib.groups[g][i]} ×</button>`);
+      const label = b.getAttribute("aria-label") || b.textContent;
+      if (active) tags.push(`<button data-filter="${g}-${i}" aria-label="移除${label}">${label} ×</button>`);
     }
-    for (const b of archive.querySelectorAll(".by-wing [data-wing]")) {
-      const hue = b.dataset.wing;
-      const on = imageHues.has(hue);
-      b.setAttribute("aria-pressed", hue === "all" ? !imageHues.size : on);
-      if (on) tags.push(`<button data-wing="${hue}">原色 · ${b.textContent} ×</button>`);
-    }
-    if (finderInput.value.trim()) tags.push(`<button data-reset-search>${esc(finderInput.value)} ×</button>`);
     for (const [attr,value] of Object.entries({tab,source,subject})) {
-      archive.querySelectorAll(".finder-filters [data-"+attr+"], .source-switch [data-"+attr+"]").forEach(b => b.setAttribute("aria-pressed",b.dataset[attr]===value));
+      archive.querySelectorAll(".finder-tabs [data-"+attr+"], .finder-category [data-"+attr+"], .source-switch [data-"+attr+"]").forEach(b => b.setAttribute("aria-pressed",b.dataset[attr]===value));
     }
     const inside = q(".applied-filters");
-    inside.innerHTML = (source==="all"?"":`<button data-source="all">${source==="real"?"原图取色":"艺术衍生"} ×</button>`) + tags.join("");
+    inside.innerHTML = (source==="all"?"":`<button data-source="all" aria-label="移除配色来源">${source==="real"?"原图取色":"艺术衍生"} ×</button>`) + tags.join("");
     inside.hidden = !inside.childElementCount;
     q(".selection-line").innerHTML = tags.join("");
     q(".selection-line").hidden = !tags.length;
     q("[data-toggle]").textContent = tags.length ? "筛选 "+tags.length : "筛选";
     archive.querySelectorAll("[data-clear]").forEach(b => b.disabled = !tags.length && source==="all" && !special);
   }
+  function groupName(key) {
+    if (key === "image") return "图片含" + wingGroups.filter(([id]) => imageHues.has(id)).map(([,name]) => name).join("或");
+    if (key === "hue") return "色卡含" + [...filters.hue].join("或");
+    return groups[key];
+  }
+  function missingGroups({p,wings}) {
+    const missing = lib.missing(p,filters);
+    if (imageHues.size && !wings.some(hue => imageHues.has(hue))) missing.push("image");
+    return missing;
+  }
+  function matchesSource(p) {
+    return source === "all" || (source === "real") === p.original;
+  }
+  // Only offer a reinterpretation after text search has failed. A colour in a
+  // name (蓝宝石, 蓝铜矿) must never silently change the catalogue query.
+  function colorQuery(text,scope) {
+    const raw = text.trim();
+    const hue = colorNames.find(name => raw.startsWith(name) || raw.endsWith(name+"色"));
+    if (!hue) return null;
+    const keyword = (raw.startsWith(hue)
+      ? raw.slice(hue.length).replace(/^色?\s*的?/, "")
+      : raw.slice(0,-hue.length-1)).trim();
+    if (!keyword) return null;
+    const allowed = new Set(matches(keyword,scope).map(k => holding(k).id));
+    return allowed.size ? {hue,keyword,allowed} : null;
+  }
+  function choices({hue,keyword,allowed},inFinder) {
+    const {id,color} = hues.get(hue);
+    const objects = new Set();
+    let palettes = 0;
+    for (const row of catalog) {
+      if (!allowed.has(row.record.id) || (inFinder && !matchesSource(row.p))) continue;
+      // Applying a suggestion replaces only that colour group. Count the
+      // same photographs and palettes the remaining filters will admit.
+      const missing = inFinder ? missingGroups(row) : [];
+      if (id && row.wings.includes(id) && missing.every(g => g === "image")) objects.add(row.record.id);
+      if (row.p.tags.hue.includes(hue) && missing.every(g => g === "hue")) palettes++;
+    }
+    if (!objects.size && !palettes) return "";
+    const option = (target,label,count) => `<button type="button" data-color-search="${target}" data-keyword="${esc(keyword)}" data-hue="${hue}">
+      <i style="background:${color}"></i><strong>${label}含${hue}</strong><span>${count}</span>${icon("right")}</button>`;
+    return `<div class="color-choices"><p>试试在「${esc(keyword)}」中按颜色找</p><div>
+      ${objects.size ? option("image","图片",objects.size+" 件藏品") : ""}
+      ${palettes ? option("card","色卡",palettes+" 套配色") : ""}
+    </div></div>`;
+  }
+  function suggest(container,text,scope) {
+    if (!container) return;
+    const idea = colorQuery(text,scope);
+    if (!idea) return;
+    // Don't build the palette index on every partial or abandoned keystroke.
+    const display = () => {
+      if (!container.isConnected) return;
+      catalog ??= index();
+      container.innerHTML = choices(idea,false);
+      container.removeAttribute("aria-busy");
+    };
+    if (catalog) display();
+    else {
+      container.setAttribute("aria-busy","true");
+      setTimeout(display,150);
+    }
+  }
+  function applyChoice({colorSearch,hue,keyword}) {
+    fromColorQuery = true;
+    finderInput.value = keyword;
+    tab = "wings";
+    if (colorSearch === "image") {
+      imageHues.clear();
+      imageHues.add(hues.get(hue).id);
+    } else {
+      filters.hue.clear();
+      filters.hue.add(hue);
+    }
+    searchChanged();
+    q(".finder-filters").scrollTop = 0;
+    setFilterOpen(false);
+    if (archive.open && finderInput.offsetWidth) finderInput.focus({preventScroll:true});
+  }
   function matchesFor(p) {
     return Object.keys(filters).map(key =>
       p.tags[key].find(tag => filters[key].has(tag))).filter(Boolean);
   }
   function cardTags(p,title,missing) {
-    if (missing?.length) return "未满足 · "+missing.join("、");
+    if (missing?.length) return "未满足 · "+missing.map(groupName).join("、");
     const matches = matchesFor(p);
     const tags = new Set(matches);
     for (const tag of [p.tags.place[0],p.tags.mood[0]]) {
@@ -241,11 +343,9 @@
     const allowed = subject !== "全部" || finderInput.value.trim()
       ? new Set(matches(finderInput.value,subject).map(k => holding(k).id)) : null;
     for (const row of catalog) {
-      const {p,wings} = row;
       if (allowed && !allowed.has(row.record.id)) continue;
-      if (source !== "all" && (source==="real") !== p.original) continue;
-      const missing = lib.missing(p,filters).map(k=>groups[k]);
-      if (imageHues.size && !wings.some(hue => imageHues.has(hue))) missing.push("原色");
+      if (!matchesSource(row.p)) continue;
+      const missing = missingGroups(row);
       if (!missing.length) results.push(row);
       else {
         fewest = Math.min(fewest,missing.length);
@@ -254,14 +354,22 @@
     }
     let pool = results;
     let notice = "";
+    let suggestions = "";
     if (!results.length && !near.length) {
-      notice = '<strong>没有找到可取色的图像</strong><p>请换一个关键词，或清空搜索查看全部配色。</p>';
+      if (allowed?.size === 0 && (subject === "全部" || !matches(finderInput.value,"全部").length)) {
+        const idea = colorQuery(finderInput.value,subject);
+        if (idea) suggestions = choices(idea,true);
+      }
+      notice = suggestions ? '<strong>没有匹配的文字结果</strong>' + suggestions :
+        '<strong>没有找到可取色的图像</strong><p>请换一个关键词，或清空搜索查看全部配色。</p>';
     } else if (!results.length) {
       pool = near.filter(e => e.missing.length===fewest);
       const relax = new Set(pool.flatMap(e=>e.missing));
-      const links = [...relax].map(label => `<button data-relax="${label}">移除${label}</button>`).join("");
+      const links = [...relax].map(key => `<button data-relax="${key}">移除${groupName(key)}</button>`).join("");
       notice = `<strong>没有完全符合的配色</strong><p>试试减少${fewest}类条件。以下相近方案标出了差异。</p>${links}`;
     }
+    q(".mobile-choices").innerHTML = suggestions;
+    q(".mobile-choices").hidden = !suggestions;
     q(".empty-guide").innerHTML = notice;
     q(".empty-guide").hidden = !!results.length;
     q("[data-random]").disabled = !results.length;
@@ -317,7 +425,7 @@
     history.replaceState({...history.state,y:0}, "", resultLink(choice(cards[index])));
     restoreRoute();
   }
-  function show(pick = false) {
+  function show(pick = false, shortcut) {
     if (!catalog) catalog = index();
     if (!archive.isConnected) document.body.append(archive);
     if (archive.open) return;
@@ -330,7 +438,13 @@
     const browsing = view === "gallery" || view === "catalog";
     const scope = browsing ? [category,query] : ["全部",""];
     if (!history.state?.fromPaletteFinder) lastOpened = null;
-    if (!lastOpened && lastScope !== JSON.stringify(scope)) {
+    if (shortcut) {
+      reset();
+      lastScope = JSON.stringify(scope);
+      subject = scope[0];
+      applyChoice(shortcut);
+    } else if (!lastOpened && lastScope !== JSON.stringify(scope)) {
+      if (fromColorQuery) reset();
       lastScope = JSON.stringify(scope);
       [subject,finderInput.value] = scope;
       searchChanged();
@@ -352,6 +466,8 @@
     explore({similar:p});
   }
   document.addEventListener("click", e => {
+    const shortcut = e.target.closest(".emptySearch [data-color-search]");
+    if (shortcut) return show(false,shortcut.dataset);
     if (e.target.closest("[data-return-finder], .find-colors") && returning()) history.back();
     else if (e.target.closest(".find-colors, [data-return-finder]")) show(Boolean(e.target.closest(".pick-more")));
   });
@@ -382,6 +498,7 @@
     const b = e.target.closest("button");
     if (!b) return;
     const d = b.dataset;
+    if ("colorSearch" in d) return applyChoice(d);
     if ("folder" in d) return picking && view==="palettes" ? archive.close() : folder.open();
     if ("tab" in d) {tab=d.tab;selectFilters();return;}
     if ("toggle" in d || "done" in d) return setFilterOpen("toggle" in d);
@@ -418,23 +535,28 @@
       }
       return;
     }
+    const tagList = b.closest(".selection-line,.applied-filters");
+    const tagIndex = tagList && Array.from(tagList.children).indexOf(b);
     if ("filter" in d) {
       const [key,i] = d.filter.split("-");
       const set = filters[key], tag = lib.groups[key][i];
       if (!set.delete(tag)) set.add(tag);
     } else if ("relax" in d) {
-      const group = Object.keys(groups).find(k=>groups[k]===d.relax);
-      if (group) filters[group].clear(); else imageHues.clear();
+      if (d.relax === "image") imageHues.clear();
+      else filters[d.relax].clear();
     } else if ("clear" in d) reset();
     else if ("subject" in d) subject = d.subject;
     else if ("resetSearch" in d) finderInput.value = "";
     else if ("source" in d) source = d.source;
     else if ("wing" in d) {
-      if (d.wing === "all") imageHues.clear();
-      else if (!imageHues.delete(d.wing)) imageHues.add(d.wing);
+      if (!imageHues.delete(d.wing)) imageHues.add(d.wing);
     }
     else return;
     searchChanged();
+    if (tagList) {
+      const next = tagList.children[tagIndex] || tagList.lastElementChild;
+      (next || (finderInput.offsetWidth ? finderInput : q("[data-toggle]"))).focus();
+    }
   });
   archive.addEventListener("cancel",e=>{
     if (archive.classList.contains("show-filters")) {e.preventDefault();setFilterOpen(false);}
@@ -449,6 +571,6 @@
     },0);
     else if (archive.open) archive.close();
   });
-  window.MuseumFinder = Object.freeze({similar, show, matchesFor, step,
+  window.MuseumFinder = Object.freeze({similar, show, suggest, matchesFor, step,
     get returning(){return returning();}, get count(){return cards?.length || 0;}});
 })();

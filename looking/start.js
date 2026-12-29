@@ -110,6 +110,26 @@ function nearby(k, color) {
   return { k, x, y, score, hex, fr: [x, y, Math.min(0.34, DB[k].fr[2] * 0.72)] };
 }
 
+// Only "用最后一色找藏品" scans these full pixel grids. The offline
+// edition embeds both. Share in-flight requests and retry only failed files.
+const hueLoads = new Map();
+function loadHueIndex(src) {
+  if (hueLoads.has(src)) return hueLoads.get(src);
+  const script = document.createElement('script');
+  const pending = new Promise((resolve, reject) => {
+    script.onload = resolve;
+    script.onerror = () => {
+      hueLoads.delete(src);
+      script.remove();
+      reject(new Error(src));
+    };
+  });
+  hueLoads.set(src, pending);
+  script.src = src;
+  document.head.append(script);
+  return pending;
+}
+
 let hits = [];
 async function findHue() {
   const start = lens,
@@ -120,6 +140,22 @@ async function findHue() {
     candidates = ids.filter((x) => x !== k && DB[x].src);
   const me = $('[data-act=findHue]');
   me.disabled = true;
+  if (typeof colorIndex === 'undefined' || typeof specimenColors === 'undefined') {
+    me.textContent = '正在载入相似色数据…';
+    try {
+      await Promise.all([
+        typeof colorIndex === 'undefined' && loadHueIndex('looking/colors.js?v=loans1'),
+        typeof specimenColors === 'undefined' && loadHueIndex('looking/special.js?v=loans1'),
+      ]);
+    } catch {
+      if (lens === start && me.isConnected) {
+        colorList();
+        toast('相似色数据未能载入，请重试');
+      }
+      return;
+    }
+    if (lens !== start || !me.isConnected || p !== start.picks.at(-1)) return;
+  }
   me.textContent = '正在比对取景…';
   await new Promise((resolve) => requestAnimationFrame(resolve));
   if (lens !== start || p !== lens.picks.at(-1)) {
@@ -179,7 +215,7 @@ function routeState(y = 0) {
     y,
     entry: view === 'revisit' ? revisitId : null,
     browseLayout, query, category,
-    ...(view === 'entry' ? {origin: entryOrigin} : {}),
+    ...(view === 'entry' ? {origin: entryOrigin, gridAnchor:history.state?.gridAnchor} : {}),
   };
 }
 function storeRoute(replace = false, itemOptions) {
@@ -230,6 +266,7 @@ function restoreRoute() {
     }
   }
   const next = resolvePage(name, p, state);
+  const returningToGrid = view === 'entry' && next === 'catalog';
   const redirect = name && !['loom', 'study'].includes(name) && next !== name && next !== 'entry';
   routing = true;
   try {
@@ -242,6 +279,7 @@ function restoreRoute() {
     return;
   }
   if (state.y) window.scrollTo(0, state.y);
+  if (returningToGrid && state.gridAnchor) seekCard(state.gridAnchor.k, state.gridAnchor);
   if (state.preview && ids.includes(state.preview.k) && DB[state.preview.k].src) {
     const { k, rect, mode, picks } = state.preview;
     if (picks) colorMemory[imageKey(k, state.preview.photoKey)] = picks;

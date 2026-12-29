@@ -5,9 +5,9 @@
   const groups = [
     ["red", "红", "#a63b32"], ["orange", "橙", "#d77d2f"],
     ["yellow", "黄", "#d8bd42"], ["green", "绿", "#69894e"],
-    ["cyan", "青", "#208e92"], ["gray", "灰", "#858484"], ["blue", "蓝", "#547caa"], ["violet", "紫", "#80649a"],
+    ["cyan", "青", "#208e92"], ["blue", "蓝", "#547caa"], ["violet", "紫", "#80649a"],
     ["pink", "粉", "#c77c91"], ["brown", "褐", "#79563d"],
-    ["black", "黑", "#292725"], ["white", "白", "#f4f0e8"]
+    ["black", "黑", "#292725"], ["gray", "灰", "#858484"], ["white", "白", "#f4f0e8"]
   ];
   // ISO dates identify accessions independently of the wall order.
   const latest = (window.MUSEUM_DATA?.records || []).reduce(

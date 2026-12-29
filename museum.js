@@ -118,6 +118,12 @@
   }
 
   const itemKey = record => specimenKeys.get(record.id) || record.id;
+  function observationFor(record, photo) {
+    if (!photo?.hasImage || !photo.src) return "";
+    const k = itemKey(record);
+    const text = visitNote(k, photo.key) || record.observation;
+    return text && text !== shorts[k] ? text : "";
+  }
 
   function collectionTools(record) {
     const k = itemKey(record);
@@ -191,7 +197,8 @@
     const profiles = window.FIELD_PROFILES;
     const profile = profiles[record.binomial];
     return window.renderFieldJournal({
-      record, photo, photoIndex, page, total, profile, title: record.name || profile?.commonName || name(record),
+      record: {...record, observation: observationFor(record, photo)},
+      photo, photoIndex, page, total, profile, title: record.name || profile?.commonName || name(record),
       imageHTML: imageMarkup(photo, record, true), creditHTML: wallPhotoCredit(photo, record),
       navigationHTML, viewsHTML: views(record, photoIndex),
       studyHref: fragment("study", record.id, photoIndex), tools: collectionTools(record),
@@ -310,7 +317,7 @@
     const palette = record.palette || [];
     const isolated = window.MuseumFinder.returning ? window.MuseumFinder.count <= 1 : (["catalog","gallery"].includes(entryOrigin) && matches().length <= 1)
       || (history.state?.origin === "favorites" && favoriteKeys().length <= 1);
-    const question = visitNote(k) || record.observation;
+    const question = observationFor(record, photo);
     const via = entryOrigin;
     const filtered = category !== "全部" || query.trim();
     const prior = via === "catalog" ? (filtered ? "结果" : "全部藏品") : via === "favorites" ? "我的收藏" : via === "palettes" ? "搭配颜色" : "";
@@ -351,12 +358,16 @@
         <div class="item-tools">${favorite(k)}</div>
       </header>
       <div class="item-tabs" role="tablist" aria-label="藏品详情">
-        ${sections.map(([id, label]) => `<button type="button" role="tab" data-tab="${id}" id="itemTab-${id}" aria-controls="itemPanel-${id}">${label}${id === "notes" ? "<span></span>" : ""}</button>`).join("")}
+        ${sections.map(([id, label]) => `<button type="button" role="tab" data-tab="${id}" id="itemTab-${id}" aria-controls="itemPanel-${id}">${label}${id === "notes" ? "<span></span><small></small>" : ""}</button>`).join("")}
       </div>
+      ${question ? `<aside class="observation" aria-labelledby="observationTitle">
+        <div><h2 id="observationTitle">观察提示</h2>
+          ${btn("writeEntry","记下这一点","note",k,"plain",'aria-describedby="observationText"')}</div>
+        <p id="observationText">${escape(question)}</p>
+      </aside>` : ""}
       <section class="object-info" role="tabpanel" id="itemPanel-info" aria-labelledby="itemTab-info" tabindex="0">
         ${shorts[k] ? `<p>${escape(shorts[k])}</p>` : ""}
         <table aria-label="藏品资料"><tbody>${facts(record)}</tbody></table>
-        ${question && question !== shorts[k] ? `<p class="observation">${escape(question)}</p>` : ""}
         <div class="links">
           ${available ? `<a href="${photoSource(photo.src)}" target="_blank" rel="noopener">完整展示图</a>` : ""}
           ${sourceLink(photo?.source || photo?.evidence, "图片出处")}
@@ -378,12 +389,16 @@
       </section>` : ""}
       <section role="tabpanel" id="itemPanel-notes" aria-labelledby="itemTab-notes">
         <label for="itemNote">写笔记</label>
-        <textarea id="itemNote" maxlength="400" rows="5" placeholder="记下你注意到的细节或灵感…"></textarea>
-        <div class="note-actions"><small>仅保存在当前浏览器</small><button type="button" id="saveItemNote">保存笔记</button></div>
+        <textarea id="itemNote" aria-describedby="${question ? 'observationText ' : ''}itemDraftStatus" maxlength="400" rows="5" placeholder="记下你注意到的细节或灵感…"></textarea>
+        <div class="note-actions">
+          <small id="itemDraftStatus" role="status"></small>
+          <button type="button" id="retryNote" data-act="retrySave" aria-label="重试保存到本机">重试</button>
+          <button type="button" id="saveItemNote">保存笔记</button>
+        </div>
         <div id="itemHistory"></div>
       </section>
     </section>`;
-    bindItemNotes(k, photo?.key);
+    bindItemNotes(k, photo?.key, question);
     setupTabs();
     setupStudy(record, photo, available);
   }
@@ -752,7 +767,8 @@
       const cleanView = cleanup;
       cleanup = () => { cleanView(); release(); };
     }
-    if (!initialRender && restoreFocus) {
+    // On the first render a grid selection needs focus, a direct link can keep browser focus.
+    if (restoreFocus && (!initialRender || (!isGallery && !routing))) {
       let target;
       if (isGallery && previous?.mode === "gallery" && step) {
         target = main.querySelector(`[data-step="${step}"]:not(:disabled)`) || main.querySelector("[data-step]:not(:disabled)");
@@ -794,9 +810,11 @@
       return fragment("study",record.id,index,options);
     }
   };
-  // Only the gallery changes its markup at this breakpoint. Keep open
-  // proportion comparisons, manual points and notes in the detail view.
-  narrow.addEventListener("change", () => { if (!main.hidden && route?.mode==="gallery") render(false); });
+  // Only populated exhibition walls change layout here. Keep the colour
+  // suggestions in an empty gallery and the current tools in a detail view.
+  narrow.addEventListener("change", () => {
+    if (!main.hidden && route?.mode === "gallery" && gallery.length) render(false);
+  });
   main.addEventListener("click", event => {
     const button = event.target.closest("button[data-view]");
     if (!button) return;
