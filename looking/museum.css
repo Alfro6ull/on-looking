@@ -428,13 +428,17 @@ body.journal-open #browse {background:#334638}
 .ratio-option input {width:16px;height:16px;accent-color:var(--strong);margin:0}
 .saved-actions [data-action=delete] {color:var(--dim);font-size:14px}
 .palette-empty {border-top:1px solid var(--hair);padding-top:22px}
+.starter-heading {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.starter-heading button {display:inline-flex;align-items:center;gap:6px;min-height:42px;white-space:nowrap;font:15px var(--ui);color:var(--gold)}
+.starter-heading svg {width:22px;height:16px}
+.starter-heading button:hover {text-decoration:underline;text-underline-offset:4px}
 .palette-empty p {margin:6px 0 20px;color:var(--dim)}
 .starters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,36px)}
 .starters button {display:block;width:100%;text-align:left;font-weight:500}
 .starters img {display:block;width:100%;height:clamp(180px,25vh,290px);object-fit:contain;background:#efece5}
 .starters .palette-strip {height:48px;border-radius:0}
-.starters span:last-child:not(:empty) {display:flex;align-items:baseline;justify-content:space-between;margin-top:12px;font-size:17px}
-.starters b {font:500 14px var(--ui);color:var(--gold)}
+.starters button > span:last-child {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:17px;white-space:normal;text-wrap:balance}
+.starters b {font:500 14px var(--ui);color:var(--gold);white-space:nowrap}
 .mix-editor .to-saved {margin-top:22px;font-weight:550}
 .favorites .emptyPocket {padding:clamp(48px,11vh,120px) 0;text-align:center;border-top:1px solid var(--hair)}
 .favorites .emptyPocket p {margin:12px auto 24px;color:var(--dim);max-width:31em;font:16px/1.75 var(--ui)}
@@ -518,7 +522,7 @@ body.journal-open #browse {background:#334638}
   .starters button {display:grid;grid-template-columns:95px minmax(0,1fr);gap:6px 14px}
   .starters img {height:84px;grid-row:1/3}
   .starters .palette-strip {height:40px}
-  .starters span:last-child:not(:empty) {margin:0;font-size:15px}
+  .starters button > span:last-child {margin:0;font-size:15px}
   .folder-status:not(:empty) {position:static;transform:none;width:100%;max-width:none;margin:8px 0;padding:4px 12px;box-shadow:none}
   .folder-status button {min-height:34px}
   .folder-status:not(:empty):not(:has(button)) {padding-block:8px}

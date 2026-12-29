@@ -469,20 +469,35 @@
   }
   const copyOptions = {editor:false, saved:false};
   const ratiosOption = '<label class="ratio-option"><input type="checkbox" name="include-ratios">复制时含比例</label>';
-  const starters = ["wave","morpho-didius-eo400046-dsp","si11230924"];
+  // One picture, one decorative object and one natural specimen. Each pair
+  // has enough matches to fill the first page of third-colour suggestions.
+  const starterGroups = [
+    ["lilies","cma135310","hat","blueIris","cma314466","cma170895","sunflowers","cloud","grove","cma122351"],
+    ["pin","lamp","glass","thief","honey","cma153812","cma165186","cma84460","cma164666","cma135007"],
+    ["si10801161","bird","si1136394","ruby","si11292278","si11015104","si10009037","si1154358","si1007118","si10009373"]
+  ].map(ids => ({ids, remaining: []}));
+  function nextStarter(group) {
+    if (!group.remaining.length) group.remaining = group.ids.slice();
+    // Avoid an immediate repeat where two rounds meet.
+    const options = group.remaining.filter(id => id !== group.current);
+    group.current = options[Math.floor(Math.random() * options.length)];
+    group.remaining.splice(group.remaining.indexOf(group.current), 1);
+  }
   function starterColors(key) {
-    const colors = window.MuseumInspiration.palette(key).colors;
-    const [a,b] = photos.get(key).id === "wave" ? colors.slice(1) : colors;
+    const [a,b] = window.MuseumInspiration.palette(key).colors;
     const amounts = window.MuseumRatios.distribute([a.weight,b.weight],100);
     return [{...a,weight:amounts[0]},{...b,weight:amounts[1]}];
   }
-  function starterList() {
-    const choices = starters.map(id=>[...photos.entries()].find(([,o])=>o.id===id)).filter(Boolean);
-    return `<ul class="starters">${choices.map(([key,{name,photo}])=>`<li>
-      <button type="button" data-starter="${key}" aria-label="选用${esc(name)}的两色">
-        <img alt="" src="${esc(photo.wallSrc||photo.src)}">${strip(starterColors(key))}
-        <span>${esc(name)}<b>用这两色 →</b></span>
-      </button></li>`).join("")}</ul>`;
+  function starterCards(change = false) {
+    return starterGroups.map(group => {
+      if (change || !group.current) nextStarter(group);
+      const {name, photos:[photo]} = window.MuseumCollection.byId.get(group.current);
+      return `<li>
+        <button type="button" data-starter="${photo.key}" aria-label="选用${esc(name)}的两色">
+          <img alt="" src="${esc(photo.wallSrc || photo.src)}">${strip(starterColors(photo.key))}
+          <span>${esc(name)}<b>用这两色 →</b></span>
+        </button></li>`;
+    }).join("");
   }
   function editor({mix, saved, name}) {
     const many = mix.length > 1;
@@ -539,9 +554,12 @@
           </div>
       </div>`
       : `<div class="palette-empty">
-          <h2>从一件藏品开始</h2>
-          <p>挑一组喜欢的颜色，调整比例，或者加入其他藏品的颜色。</p>
-          ${starterList()}
+          <div class="starter-heading">
+            <h2>从一件藏品开始</h2>
+            <button type="button" data-action="shuffle-starters" aria-controls="starter-list">${icon("shuffle")}换一组</button>
+          </div>
+          <p>选一组颜色，再调比例或添加新色。</p>
+          <ul class="starters" id="starter-list" aria-live="polite" aria-atomic="true">${starterCards()}</ul>
           ${saved.length ? `<button class="to-saved" type="button" data-action="saved">从已保存的 ${saved.length} 套配色中选取 →</button>` : ""}
         </div>`}
     </section>`;
@@ -739,6 +757,10 @@
         <button data-action="load" data-replace="discard">直接替换</button>
         <button data-action="cancel-load">取消</button></div>`);
       content.querySelector(".confirm-load button").focus();
+      return;
+    }
+    if (action === "shuffle-starters") {
+      content.querySelector("#starter-list").innerHTML = starterCards(true);
       return;
     }
     if (button.dataset.starter) return addSet(starterColors(button.dataset.starter));

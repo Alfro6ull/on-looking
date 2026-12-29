@@ -64,7 +64,43 @@ def exercise(browser, args):
     try:
         visit("palettes")
         capture("empty")
-        click("[data-starter]")
+        # Inspect a complete rotation, plus the boundary into the next one.
+        shuffle = p.get_by_role("button", name="换一组", exact=True)
+        seen, previous = set(), set()
+        for turn in range(11):
+            if turn:
+                shuffle.press("Enter")
+                assert shuffle.evaluate("b => b === document.activeElement")
+            cards = p.locator(".starters [data-starter]")
+            keys = cards.evaluate_all("bs => bs.map(b => b.dataset.starter)")
+            assert len(set(keys)) == len(keys) == 3 and previous.isdisjoint(keys)
+            assert cards.evaluate_all("""buttons => buttons.every(b =>
+              b.scrollWidth <= b.clientWidth + 1 &&
+              b.querySelector('b').getBoundingClientRect().right <= b.getBoundingClientRect().right + 1
+            )"""), keys
+            if turn < 10:
+                assert seen.isdisjoint(keys)
+                seen.update(keys)
+            previous = set(keys)
+            assert not selected()
+            assert p.evaluate("""keys => keys.every((key,i) => {
+              const item = MuseumPaletteFolder.info(key);
+              const record = MuseumCollection.byId.get(item.id);
+              const colors = MuseumInspiration.palette(key).colors.slice(0,2);
+              const groups = [['绘画','摄影'],['工艺','织物'],['植物','动物','矿物']];
+              return groups[i].includes(record.category) && !['wave','fuji','bridge'].includes(item.id)
+                && colors.every(MuseumMaterials.legalColor) && colors[0].hex !== colors[1].hex
+                && MuseumLoans.recommend(colors,colors).length >= 3;
+            })""", keys)
+        assert len(seen) == 30
+        # The source and ratio assertions below require a known pair, regardless
+        # of which starter images happened to be drawn.
+        p.evaluate("""() => {
+          const key = MuseumCollection.byId.get("wave").photos[0].key;
+          const pair = MuseumInspiration.palette(key).colors.slice(1);
+          const weights = MuseumRatios.distribute(pair.map(c=>c.weight),100);
+          MuseumPaletteFolder.addSet(pair.map((c,i)=>({...c,weight:weights[i]})));
+        }""")
         assert [c["hex"] for c in selected()] == ["#213E5D", "#3E7599"]
         assert not p.locator(".suggestions").count()
         click("[data-action=add-menu]")
@@ -277,9 +313,15 @@ def exercise(browser, args):
         click(".color-finder [data-folder]")
         assert len(selected()) == 3
         click(".mix-editor [data-clear]")
+        preview = p.locator("[data-starter]").first.evaluate("""button =>
+          Array.from(button.querySelectorAll('.palette-strip span'), el =>
+            [el.style.background, el.style.flexGrow])""")
         click("[data-starter]")
+        assert p.locator(".mix-bar .palette-strip span").evaluate_all("""els =>
+          els.map(el=>[el.style.background, el.style.flexGrow])""") == preview
+        pair = selected()
         click(".work-actions [data-action=try]")
-        assert [c["hex"] for c in selected()] == ["#213E5D", "#3E7599"]
+        assert len(pair) == 2 and selected() == pair
         assert p.locator(".studio-swatches button").count() == 2
         click(".studio-swatches [data-ink='0']")
         p.locator("#ink-amount").fill("61")
@@ -287,12 +329,12 @@ def exercise(browser, args):
         p.wait_for_selector(".print-studio", state="hidden")
         assert p.locator(".pct").all_text_contents() == ["61%", "39%"]
         click("[data-name]")
-        p.locator(".mix-save input").fill("海浪双色")
+        p.locator(".mix-save input").fill("示例双色")
         click(".save-combination")
         click("[data-name]")
         p.reload()
         p.wait_for_selector(".saved-set")
-        assert "海浪双色" in p.inner_text(".saved-set")
+        assert "示例双色" in p.inner_text(".saved-set")
         click(".saved-set [data-action=try]")
         assert p.locator(".studio-swatches button").all_text_contents() == ["61%", "39%"]
         click(".print-studio [data-dismiss]")

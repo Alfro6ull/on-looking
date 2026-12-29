@@ -603,8 +603,10 @@ def exercise(browser, base, width, out):
         assert p.locator(".mix-row").count() == 2
         act(".mix-editor [data-clear]")
         assert p.locator(".starters [data-starter]").count() == 3
+        starter = p.locator("[data-starter]").first.get_attribute("data-starter")
+        pair = js("k=>MuseumInspiration.palette(k).colors.slice(0,2).map(c=>c.hex)", starter)
         act("[data-starter]")
-        assert p.locator(".mix-row code").all_text_contents() == ["#213E5D", "#3E7599"]
+        assert p.locator(".mix-row code").all_text_contents() == pair
         assert not p.locator(".suggestions").count()
         act("[data-action=add-menu]")
         act("[data-action=recommend]")
@@ -612,11 +614,12 @@ def exercise(browser, base, width, out):
         expected = p.locator(".suggest-color code").first.inner_text()
         act("[data-suggested]")
         assert not p.locator(".suggestions").count()
-        assert p.locator(".mix-row code").all_text_contents() == ["#213E5D", "#3E7599", expected]
+        assert p.locator(".mix-row code").all_text_contents() == pair + [expected]
         assert js("MuseumPaletteFolder.selected().every(MuseumMaterials.legalColor)")
         act(".folder-status button")
         assert p.locator(".mix-row").count() == 2
         act(".mix-editor [data-clear]")
+        assert p.locator("[data-starter]").first.get_attribute("data-starter") == starter
         act("[data-starter]")
         act(".folder-status button")
         assert not p.locator(".mix-row").count()
