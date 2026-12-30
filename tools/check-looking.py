@@ -266,6 +266,7 @@ def run(browser, url, width, height, out, quick):
             open_adjustments(p)
             if key == 'si10209994':
                 assert p.is_visible('#itemPanel-colors .pick-locks [aria-pressed=true]')
+            act("[data-palette-type=derived]")
             act('[data-style=mist]')
             assert frame.evaluate('el => getComputedStyle(el).backgroundColor') == background, key
             assert p.locator('.topbar').evaluate('el => getComputedStyle(el).backgroundColor') == background

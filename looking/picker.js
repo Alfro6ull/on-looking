@@ -4,6 +4,7 @@
   "use strict";
   const engine = window.MuseumPicker;
   const styles = window.MuseumStyles;
+  const derivedStyles = styles.keys.filter(key=>key!=="original");
   const folder = window.MuseumPaletteFolder;
   const icon = d => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
   const locked = icon("M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3");
@@ -13,8 +14,18 @@
   const pct = window.MuseumRatios.formatShare;
 
   function html() {
-    return `<section class="all-samples original-picker" aria-label="原图取色">
-      <div class="pick-heading pick-result"><h3 aria-live="polite"></h3><span>建议用量</span></div>
+    return `<section class="all-samples original-picker" aria-label="藏品配色">
+      <div class="pick-toolbar">
+        <div class="pick-types" role="group" aria-label="配色类型">
+          <button type="button" data-palette-type="original">原图色</button>
+          <button type="button" data-palette-type="derived">衍生色</button>
+        </div>
+        <div class="pick-result" aria-live="polite"><h3></h3><span>建议用量</span></div>
+      </div>
+      <div class="style-list" role="group" aria-label="选择衍生风格" hidden>
+        ${derivedStyles.map(style=>`<button type="button" data-style="${style}"></button>`).join("")}
+      </div>
+      <p class="style-summary" role="status"></p>
       <div class="pick-strip" role="group" aria-label="查看取色位置和配色比例"></div>
       <div class="pick-line">
         <div class="pick-current">
@@ -28,7 +39,7 @@
         </div>
       </div>
       <details class="picker-adjust">
-        <summary>调整配色<span></span></summary>
+        <summary>取色设置<span></span></summary>
         <div class="pick-settings">
           <div class="pick-source">
             <div class="pick-range" role="group" aria-label="取色范围">
@@ -47,7 +58,7 @@
               <button type="button" data-count="0" aria-label="自动决定取色数量">自动</button>
               ${Array.from({length:8},(_,i)=>`<button type="button" data-count="${i+1}" aria-label="取 ${i+1} 色">${i+1}</button>`).join("")}
             </div>
-            <div class="pick-heading"><h3>原图取色</h3><span class="lock-total"></span>
+            <div class="pick-heading"><h3>锁定原色</h3><span class="lock-total"></span>
               <button type="button" data-release hidden>全部解锁</button>
             </div>
             <div class="pick-locks" role="group" aria-label="锁定或解锁原色"></div>
@@ -56,12 +67,6 @@
               <span class="sample-method" role="status"></span>
             </div>
           </div>
-          <section class="style-picker" aria-label="选择配色风格">
-            <div class="pick-heading"><h3>配色风格</h3><span class="style-summary"></span></div>
-            <div class="style-list" role="group" aria-label="切换风格">
-              ${styles.keys.map(style=>`<button type="button" data-style="${style}"></button>`).join("")}
-            </div>
-          </section>
         </div>
       </details>
       <details class="pick-breakdown">
@@ -101,6 +106,10 @@
     const outsidePins=path=>path ? pins.filter(c=>!window.MuseumRegion.contains(path,c.x+.5,c.y+.5)).length : 0;
     const requested=params.get("style") || source;
     let style=styles.keys.includes(requested)?requested:"original";
+    let lastDerived=style==="original" ? derivedStyles[0] : style;
+    const original=el("[data-palette-type=original]");
+    const derived=el("[data-palette-type=derived]");
+    const styleList=el(".style-list");
     const locks=el(".pick-locks");
     const details=panel.querySelector(".palette-details");
     const button=el("[data-pin]");
@@ -263,12 +272,17 @@
       const full=pins.length===size;
       output=choices.get(style);
       const creative=output.colors.some(c=>c.added);
-      el(".style-summary").textContent=full ? "已全锁，解锁后可调色" : output.style==="original" ? "保留原图色值" :
-        (pins.length?"保留 "+pins.length+" 色 · ":"")+(creative?"含 1 个创作色":"调整 "+(size-pins.length)+" 色");
-      el(".pick-result h3").textContent=output.style==="original" ? el(".pick-source h3").textContent : output.name+" · "+size+" 色";
-      const region=scope.path?"自由圈选":scope.bounds?"矩形框选":scope==="detail"?"推荐局部":"主体";
-      el(".picker-adjust summary span").textContent=`${region} · ${size} 色 · ${output.style==="original"?"原色":output.name}`;
-      for(const b of root.querySelectorAll("[data-style]")){
+      // A full set of locks temporarily yields the source pixels. Keep the
+      // requested style so unlocking a swatch restores the same treatment.
+      const changed=output.style!=="original";
+      original.setAttribute("aria-pressed",!changed);
+      derived.setAttribute("aria-pressed",changed);
+      derived.disabled=full;
+      styleList.hidden=!changed;
+      el(".pick-result h3").textContent=size+" 色";
+      el(".style-summary").textContent=full ? "原色已全部锁定，解锁任一色即可使用衍生色。" :
+        changed && pins.length ? "已锁 "+pins.length+" 色，仅调整 "+(size-pins.length)+" 色" : "";
+      for(const b of styleList.children){
         b.setAttribute("aria-pressed",b.dataset.style===output.style);
         if(!refresh)continue;
         const option=choices.get(b.dataset.style);
@@ -277,7 +291,6 @@
         b.setAttribute("aria-label",name+" "+size+" 色");
         b.innerHTML=folder.strip(option.colors)+"<span>"+name+"</span>";
       }
-      const changed=output.style!=="original";
       strip.style.setProperty("--shares",output.colors.map(c=>`minmax(0,${c.weight}fr)`).join(" "));
       strip.innerHTML=output.colors.map((c,i)=>`<button type="button" data-sample="${i}" title="${c.hex}" aria-label="第 ${i+1} 色 ${c.hex}${c.pin?" 已锁定":""}，建议用量 ${c.weight}%，${c.added?"创作色，无取色点":"查看取色位置"}" style="background:${c.hex};color:${window.MuseumColors.ink(c.hex)}">
         <span>${c.pin?locked:c.added?"创作色":""}</span><b aria-hidden="true">${i+1}</b><strong>${c.weight}%</strong></button>`).join("");
@@ -324,8 +337,9 @@
       lasso.setAttribute("aria-pressed",!!scope.path);
       lasso.querySelector("span").textContent=scope.path ? "调整圈选" : "自由圈选";
       const steps=window.MuseumRegion.paths(scope.path);
-      const title=steps.some(step=>step.subtract) ? "选区取色" : steps.length>1 ? "合并 "+steps.length+" 处" : "原图取色";
-      el(".pick-source h3").textContent=title+" · "+size+" 色";
+      const region=steps.some(step=>step.subtract) ? "选区取色" : steps.length>1 ? "合并 "+steps.length+" 处" :
+        scope.path?"自由圈选":scope.bounds?"矩形框选":scope==="detail"?"推荐局部":"主体";
+      el(".picker-adjust summary span").textContent=[region,size+" 色",el(".lock-total").textContent].filter(Boolean).join(" · ");
       renderStyle(index<0 ? Math.min(active,size-1) : index,commit,true);
     }
     function toggle(i=active) {
@@ -354,9 +368,9 @@
       return true;
     }
 
-    // Keep a single tab stop per strip, including the expanded proportions.
+    // Support arrow keys in the palette controls and the expanded proportions.
     root.addEventListener("keydown",e=>{
-      const group=e.target.closest(".pick-count,.pick-strip,.pick-table");
+      const group=e.target.closest(".pick-types,.style-list,.pick-count,.pick-strip,.pick-table");
       if(!group || !e.target.matches("button") || e.altKey || e.metaKey || e.ctrlKey)return;
       const items=Array.from(group.querySelectorAll("button:enabled"));
       const i=items.indexOf(e.target), end=items.length-1;
@@ -373,9 +387,9 @@
       if(!b)return;
       const d=b.dataset, c=colors[active];
       const top=window.scrollY;
-      // Locking the last available colour switches a style back to original.
-      // Its reference row disappears, but keep the lock under the pointer.
-      const pinY="pin" in d ? b.getBoundingClientRect().top : null;
+      // Changing the locks can show or hide the style row above the controls.
+      const anchorY=b.matches("[data-pin],[data-count],[data-lock],[data-scope]") ? b.getBoundingClientRect().top : null;
+      let anchorButton=b;
       if("scope" in d) {
         if(scope===d.scope)return;
         scope=d.scope;
@@ -386,11 +400,14 @@
         n=+d.count;
         draw(c);
         if(!c.pin && colors.length>before)select(colors.length-1);
-      } else if("style" in d) {
-        style=d.style;
+      } else if("paletteType" in d || "style" in d) {
+        if(b.getAttribute("aria-pressed")==="true")return;
+        if(d.style) lastDerived=d.style;
+        style=d.paletteType==="original" ? "original" : lastDerived;
         renderStyle(active,true);
       } else if("lock" in d) {
         toggle(+d.lock);
+        anchorButton=locks.children[+d.lock];
         locks.children[active]?.focus({preventScroll:true});
       } else if("sample" in d) select(+d.sample);
       else if("show" in d) select(+d.show);
@@ -403,7 +420,7 @@
       } else if("hex" in d)return folder.copy(output.colors[active].hex);
       // Mobile WebKit can scroll the focused main element into view during
       // a synchronous subtree replacement. Keep the controls under the finger.
-      const anchor=pinY===null ? top : window.scrollY+b.getBoundingClientRect().top-pinY;
+      const anchor=anchorY===null || !anchorButton ? top : window.scrollY+anchorButton.getBoundingClientRect().top-anchorY;
       if(window.scrollY!==anchor)window.scrollTo({top:anchor,behavior:"instant"});
     });
     function position(s) {

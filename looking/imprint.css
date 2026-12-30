@@ -125,8 +125,9 @@ body[data-page=catalog] .shuffle-item {
 #museum .item-tabs button { padding:5px 2px 12px; min-height:44px; font:800 clamp(21px,2.2vw,36px)/1.3 var(--ui); letter-spacing:0; color:inherit }
 #museum .item-tabs [aria-selected=true] { color:var(--ol-violet) }
 #museum .item-tabs [aria-selected=true]::after { height:5px }
-#museum .pick-result { margin:0 0 clamp(12px,4cqw,25px); gap:4cqw }
-#museum .pick-result h3 { font:750 clamp(17px,4.35cqw,29px)/1.3 var(--ui) }
+#museum .pick-toolbar,#museum .style-list { margin-bottom:clamp(12px,3cqw,20px) }
+#museum .pick-types button { font:600 clamp(15px,3.55cqw,22px)/1.35 var(--ui); min-height:clamp(44px,8cqw,54px) }
+#museum .pick-result h3 { font:750 clamp(16px,3.55cqw,23px)/1.3 var(--ui) }
 #museum .pick-result span { font:550 clamp(14px,3.1cqw,20px)/1.4 var(--ui) }
 #museum .pick-strip {
   display:grid; grid-template-columns:var(--shares); border-radius:clamp(8px,2.3cqw,15px);
@@ -207,8 +208,6 @@ body[data-page=catalog] .shuffle-item {
 #museum .picker-adjust[open] summary::after { transform:translate(-.24em,.12em) rotate(225deg) }
 #museum .pick-settings { padding:0 0 20px }
 #museum .pick-settings .pick-heading h3 { font-weight:750; letter-spacing:0 }
-#museum .style-list button { border-radius:8px }
-#museum .style-list .palette-strip { height:33px }
 #museum .pick-range { flex-wrap:wrap }
 #museum :is(.pick-count,.pick-range,.pick-table) button,#museum .pick-breakdown summary { min-height:44px }
 @container palette (max-width:560px) {
@@ -225,7 +224,6 @@ body[data-page=catalog] .shuffle-item {
   #museum .pick-actions { gap:5px }
   #museum .pick-actions button { font-size:13px; padding-inline:0; gap:3px }
   #museum .study-ratios { margin:4px 0 12px }
-  #museum .pick-result { min-height:32px; margin-bottom:10px }
   #museum .study-loupe button { gap:3px }
   #museum .study-loupe button svg { width:15px }
   #museum .pick-line [data-hex] { min-height:40px }

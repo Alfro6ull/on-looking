@@ -33,7 +33,7 @@ def check(browser,base,width,out):
         p.wait_for_timeout(140)
         if out:
             p.screenshot(path=out/f"{width}-{name}.png",full_page=True)
-        overflow=p.evaluate("""Array.from(document.querySelectorAll('.original-picker,.pick-change,.pick-locks,.style-list,.style-list button,.pick-strip button,.pick-line,.study-ratios,.picker-adjust,.pick-table,.palette-actions')).filter(e=>e.clientWidth>0 && e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.textContent.slice(0,25),e.clientWidth,e.scrollWidth])""")
+        overflow=p.evaluate("""Array.from(document.querySelectorAll('.original-picker,.pick-change,.pick-locks,.pick-toolbar,.pick-types,.pick-types button,.style-list,.style-list button,.pick-strip button,.pick-line,.study-ratios,.picker-adjust,.pick-table,.palette-actions')).filter(e=>e.clientWidth>0 && e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.textContent.slice(0,25),e.clientWidth,e.scrollWidth])""")
         assert not overflow,overflow
         assert not errors,errors
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
@@ -43,6 +43,18 @@ def check(browser,base,width,out):
         return p.evaluate("shared")
     def trial():
         return p.locator(".studio-swatches [data-ink]").evaluate_all("buttons=>buttons.map(b=>[b.title,parseFloat(b.textContent)])")
+    def mode(style=None):
+        kind="derived" if style else "original"
+        assert p.locator(".pick-types [aria-pressed=true]").get_attribute("data-palette-type")==kind
+        assert p.is_visible(".style-list")==bool(style)
+        if style:
+            assert p.locator(".style-list [aria-pressed=true]").get_attribute("data-style")==style
+        else:
+            assert not p.locator(".style-list [aria-pressed=true]").count()
+    def all_locked():
+        mode()
+        assert p.locator("[data-palette-type=derived]").is_disabled()
+        assert "全部锁定" in p.inner_text(".style-summary")
     try:
         view(base.rstrip("/")+"/#study?id=morpho-didius-eo400046-dsp&photo=1&hall=cabinet&tab=colors&n=3")
         frame=p.locator(".study-view .frame").bounding_box()
@@ -62,6 +74,50 @@ def check(browser,base,width,out):
         assert p.is_visible(".pick-bars") and not p.is_visible(".pick-count")
         assert p.locator(".pick-bars b").all_inner_texts()==["≈ "+measured,usage]
         shot("ratios")
+        view(base.rstrip("/")+"/#study?id=morpho-didius-eo400046-dsp&photo=1&hall=cabinet&tab=colors&n=5")
+        open_adjustments(p)
+        for i in range(4):
+            act(f'[data-lock="{i}"]')
+        source=colors()
+        assert sum(bool(c.get("pin")) for c in source)==4
+        act("[data-palette-type=derived]")
+        act("[data-style=mist]")
+        mode("mist")
+        styled=colors()
+        assert [c["hex"] for c in styled[:4]]==[c["hex"] for c in source[:4]]
+        assert "已锁 4 色，仅调整 1 色" in p.inner_text(".style-summary")
+        shot("four-locked")
+        act("[data-palette-type=original]")
+        mode()
+        assert sig(colors())==sig(source) and p.is_visible(".pick-count")
+        act("[data-palette-type=derived]")
+        mode("mist")
+        assert sig(colors())==sig(styled)
+        act('[data-lock="4"]')
+        all_locked()
+        act("[data-palette-type=original]")
+        act('[data-lock="4"]')
+        mode("mist")
+        assert sig(colors())==sig(styled)
+        # Four hand-picked pixels on a neutral mineral, with the fifth chosen automatically.
+        view(base.rstrip("/")+"/#study?id=si1048473&tab=colors&palette=sampled&pins=m600,812.m449,699.m1028,685.m1371,666")
+        p.wait_for_function("document.querySelectorAll('[data-lock][aria-pressed=true]').length===4")
+        source=colors()
+        assert len(source)==5 and all(c.get("manual") for c in source[:4])
+        mode()
+        act("[data-palette-type=derived]")
+        assert p.locator(".style-list button").all_inner_texts()==["低饱和","浓郁复古","柔光","夜光","明暗对比"]
+        act("[data-style=atelier]")
+        mode("atelier")
+        assert [c["hex"] for c in colors()[:4]]==[c["hex"] for c in source[:4]]
+        assert colors()[4]["hex"]!=source[4]["hex"] and not colors()[4].get("added")
+        open_adjustments(p)
+        assert p.get_attribute('[data-count="0"]',"aria-pressed")=="true"
+        assert p.locator(".pick-count button:disabled").count()==3
+        shot("mineral")
+        act("[data-palette-type=original]")
+        mode()
+        assert sig(colors())==sig(source)
         page=base.rstrip("/")+"/#study?id=ornithoptera-priamus-nhmuk013603364&tab=colors"
         view(page)
         shot("auto")
@@ -69,9 +125,30 @@ def check(browser,base,width,out):
         assert not p.is_visible(".pick-count") and not p.is_visible(".style-list")
         assert p.is_visible(".study-ratios") and not p.is_visible(".pick-bars")
         assert p.is_visible(".palette-save") and p.is_visible(".palette-copy") and p.is_visible(".study [data-try]")
+        assert p.locator(".pick-types button").all_inner_texts()==["原图色","衍生色"]
+        assert not p.locator(".picker-adjust [data-style],.picker-adjust [data-palette-type],[data-style=original]").count()
+        mode()
+        source=colors()
+        act("[data-palette-type=derived]")
+        mode("muted")
+        assert p.locator(".style-list [data-style]:visible").count()==5
+        assert p.locator(".pick-types button,.style-list button").evaluate_all(
+            "bs=>bs.every(b=>b.offsetWidth>=44 && b.offsetHeight>=44)")
+        act("[data-style=neon]")
+        styled=colors()
+        act("[data-palette-type=original]")
+        mode()
+        assert sig(colors())==sig(source)
+        p.focus("[data-palette-type=original]")
+        p.keyboard.press("ArrowRight")
+        mode("neon")
+        assert sig(colors())==sig(styled) and not p.is_visible(".pick-count")
+        p.keyboard.press("ArrowLeft")
+        mode()
         act(".picker-adjust summary")
-        assert p.is_visible(".pick-count") and p.is_visible(".style-list")
+        assert p.is_visible(".pick-count") and not p.is_visible(".style-list")
         if small:
+            act("[data-palette-type=derived]")
             muted=p.locator('[data-style="muted"]')
             muted.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
             p.wait_for_timeout(200)
@@ -82,11 +159,12 @@ def check(browser,base,width,out):
             p.wait_for_timeout(300)
             assert muted.get_attribute("aria-pressed")=="true"
             assert abs(p.evaluate("scrollY")-initial)<5,p.evaluate("scrollY")
-            act('[data-style="original"]')
+            act('[data-palette-type=original]')
         act('[data-count="6"]')
         orig=colors()
         act('[data-lock="1"]')
         act('[data-lock="2"]')
+        act("[data-palette-type=derived]")
         act('[data-style="mist"]')
         styled=colors()
         assert [c["hex"] for c in styled]==["#CFE2C1","#17120B","#EAD015","#54765B","#10463F","#8F93FE"]
@@ -126,13 +204,15 @@ def check(browser,base,width,out):
             assert [c["hex"] for c in current if c.get("pin")]==[orig[i]["hex"] for i in (1,2)]
             assert len(current)==n and p.locator('[data-count="1"]').is_disabled()
             if n==2:
-                assert p.locator(".style-picker button:disabled").count()==6
+                all_locked()
                 shot("locked")
             else:
                 assert p.locator('[data-style=mist]').get_attribute("aria-pressed")=="true"
-        act('[data-style="original"]')
+        act('[data-palette-type=original]')
         assert [c["hex"] for c in colors()]==[c["hex"] for c in orig]
         act('[data-count="8"]')
+        act("[data-palette-type=derived]")
+        mode("mist")
         for style in ("muted","mist","neon","vintage","atelier"):
             act(f'[data-style="{style}"]')
             current=colors()
@@ -238,11 +318,11 @@ def check(browser,base,width,out):
             p.touchscreen.tap(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
         else:act('[data-pin]')
         p.wait_for_timeout(150)
-        assert p.locator(".style-picker button:disabled").count()==6
+        all_locked()
         assert abs(pos-p.locator("[data-pin]").bounding_box()["y"])<8,(pos,p.locator("[data-pin]").bounding_box())
         act("[data-release]")
         assert p.evaluate('document.activeElement.matches("[data-lock]")')
-        assert p.locator(".style-picker button:enabled").count()==6
+        assert p.locator(".style-list button:visible:enabled").count()==5
         assert p.locator('[data-style="neon"]').get_attribute("aria-pressed")=="true"
         act(".site-tools [data-id=palettes]")
         act(".mix-editor [data-clear]")
@@ -254,6 +334,7 @@ def check(browser,base,width,out):
         p.wait_for_selector('[data-count="8"][aria-pressed=true]')
         assert sig(colors())==sig(eight)
         assert p.locator(".pick-line [data-hex] code").inner_text()==eight[7]["hex"]
+        act("[data-palette-type=derived]")
         act('[data-style="atelier"]')
         for i in (7,1,2,3):
             act(f'[data-lock="{i}"]')

@@ -457,8 +457,9 @@ def exercise(browser, base, width, out):
         act(".pick-breakdown summary")
         act('[data-count="5"]')
         assert p.inner_text(".pick-line [data-hex] code")==five[2]
+        act("[data-palette-type=derived]")
         act("[data-style=neon]")
-        act("[data-style=original]")
+        act("[data-palette-type=original]")
         assert js("MuseumPalette.study().colors.filter(c=>c.pin).map(c=>c.hex)")==[five[2]]
         assert p.inner_text(".pick-line [data-hex] code")==five[2]
         act("[data-pin]")
@@ -481,8 +482,10 @@ def exercise(browser, base, width, out):
         snap("studio")
         act(".print-studio [data-dismiss]")
         assert not p.locator(".study .scheme-options, .study [data-colors]").count()
-        assert p.locator(".style-list [data-style]").count()==6
-        assert p.locator(".style-list [data-style=original]").get_attribute("aria-pressed")=="true"
+        assert p.locator(".style-list [data-style]").count()==5
+        assert not p.is_visible(".style-list")
+        assert p.locator("[data-palette-type=original]").get_attribute("aria-pressed")=="true"
+        act("[data-palette-type=derived]")
         act("[data-style=vintage]")
         assert p.inner_text(".palette-actions .palette-save") == "保存这 5 色"
         reference = js("MuseumPalette.study().colors[0]")
@@ -495,7 +498,7 @@ def exercise(browser, base, width, out):
         assert p.inner_text(".pick-line [data-hex] code")==five[2] and p.locator(".sample-overlay").is_visible()
         assert not p.locator("[data-loom-here], [data-to-loom]").count()
         act("[data-release]")
-        act("[data-style=original]")
+        act("[data-palette-type=original]")
         assert js("MuseumPalette.study().colors.map(c=>c.hex)")==five
         view("#study?id=si11039524", "#itemPanel-colors")
         p.wait_for_function("readingKey==='si11039524'")
@@ -799,6 +802,7 @@ def exercise(browser, base, width, out):
         assert p.inner_text("#total") == "900 件"
         act(".previewStrip[data-id=morpho]")
         open_adjustments(p)
+        act("[data-palette-type=derived]")
         act("[data-style=mist]")
         p.wait_for_function("document.querySelector('.sample img')?.naturalWidth>0")
         act(".sample")
@@ -883,6 +887,7 @@ def exercise(browser, base, width, out):
         assert not p.locator(".study .scheme-options, .study [data-colors]").count()
         snap("azurite")
         open_adjustments(p)
+        act("[data-palette-type=derived]")
         for mode in js("MuseumStyles.keys.slice(1)"):
             act(f".style-list [data-style={mode}]")
             assert p.locator(".style-list [aria-pressed=true]").get_attribute("data-style") == mode
@@ -904,8 +909,9 @@ def exercise(browser, base, width, out):
         act(".back-wall")
         open_adjustments(p)
         p.wait_for_selector(f'.style-list [data-style={mode}][aria-pressed=true]')
+        assert p.locator("[data-palette-type=derived]").get_attribute("aria-pressed")=="true"
         assert "style="+mode in p.url and js("category") == "矿物"
-        act('[data-style="original"]')
+        act('[data-palette-type=original]')
         act('[data-count="5"]')
         act("[data-add-set]")
         assert p.locator(".mix-row").count() == 7
@@ -1015,6 +1021,7 @@ def exercise(browser, base, width, out):
         assert p.locator(".sample-marker").is_hidden()
         assert p.locator(".sample-overlay.isolated i").is_visible()
         open_adjustments(p)
+        act("[data-palette-type=derived]")
         act("[data-style=neon]")
         act(".sample")
         p.wait_for_function("MuseumPalette.study()?.colors.filter(c=>c.pin).length===3")
@@ -1025,7 +1032,7 @@ def exercise(browser, base, width, out):
         assert p.locator("[data-style=neon]").get_attribute("aria-pressed") == "true"
         act("[data-pin]")
         open_adjustments(p)
-        act("[data-style=original]")
+        act("[data-palette-type=original]")
         p.wait_for_function("MuseumPalette.study()?.colors.filter(c=>c.pin).length===2")
         assert js("MuseumPalette.study().colors") == locked
         print("PASS saved custom subset, photo-specific pins, keyboard preview and hand pick with scheme",width,flush=True)

@@ -158,6 +158,7 @@ def check(browser,base,width,out):
         act('[data-lock="0"]')
         pinned=colors()[0]["hex"]
         act('[data-count="8"]')
+        act("[data-palette-type=derived]")
         act('[data-style=mist]')
         act("[data-act=frameColors]")
         opened()
@@ -329,7 +330,7 @@ def check(browser,base,width,out):
         apply()
         check_pixels(both_rect)
         check_path(wings)
-        assert "2 处" in p.inner_text(".pick-heading h3")
+        assert "2 处" in p.inner_text(".picker-adjust summary span")
         both_url=p.url
         both=sig(colors())
         print("WINGS",both_url,flush=True)
@@ -432,7 +433,7 @@ def check(browser,base,width,out):
         apply()
         check_pixels(full_rect)
         check_path(edited)
-        assert "选区取色" in p.inner_text(".pick-heading h3")
+        assert "选区取色" in p.inner_text(".picker-adjust summary span")
         shot("cut-result")
         cut_url=p.url
         print("CUTS",cut_url,flush=True)
@@ -463,6 +464,7 @@ def check(browser,base,width,out):
         act('[data-lock="0"]')
         pin=colors()[0]["hex"]
         act('[data-count="8"]')
+        act("[data-palette-type=derived]")
         act('[data-style=mist]')
         act("[data-act=lassoColors]")
         opened()
