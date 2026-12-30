@@ -111,6 +111,21 @@ def check(browser,base,width,out):
         mode("atelier")
         assert [c["hex"] for c in colors()[:4]]==[c["hex"] for c in source[:4]]
         assert colors()[4]["hex"]!=source[4]["hex"] and not colors()[4].get("added")
+        # Keep the switch under the finger when the style row disappears near
+        # the bottom of a short page. Locator clicks may scroll it into view.
+        assert not p.is_visible(".pick-count")
+        switch=p.locator(".pick-types")
+        switch.evaluate("el=>scrollTo({top:scrollY+el.getBoundingClientRect().top-100,behavior:'instant'})")
+        initial_y=switch.bounding_box()["y"]
+        for kind in ("original","derived"):
+            box=p.locator(f"[data-palette-type={kind}]").bounding_box()
+            press=p.touchscreen.tap if small else p.mouse.click
+            press(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
+            mode("atelier" if kind=="derived" else None)
+            p.wait_for_timeout(160)
+            y=switch.bounding_box()["y"]
+            assert abs(y-initial_y)<3,(kind,initial_y,y)
+        print("PASS switch position",width,initial_y,y,flush=True)
         open_adjustments(p)
         assert p.get_attribute('[data-count="0"]',"aria-pressed")=="true"
         assert p.locator(".pick-count button:disabled").count()==3

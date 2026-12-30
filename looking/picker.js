@@ -404,7 +404,13 @@
         if(b.getAttribute("aria-pressed")==="true")return;
         if(d.style) lastDerived=d.style;
         style=d.paletteType==="original" ? "original" : lastDerived;
+        const sheet=panel.closest('[role="tabpanel"]');
+        sheet.style.minHeight="";
         renderStyle(active,true);
+        // Near the page end a shorter result can clamp scrollY. Reserve only
+        // the missing space below the controls so the next tap stays in place.
+        const missing=Math.ceil(top+window.innerHeight-document.documentElement.scrollHeight);
+        if(missing>0)sheet.style.minHeight=`min(100dvh, ${sheet.offsetHeight+missing}px)`;
       } else if("lock" in d) {
         toggle(+d.lock);
         anchorButton=locks.children[+d.lock];
