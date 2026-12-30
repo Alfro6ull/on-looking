@@ -157,6 +157,7 @@ const pages = {
 function showPage(next = 'catalog', top = true, itemOptions) {
   if (!routing) rememberPage();
   view = Object.hasOwn(pages, next) ? next : 'catalog';
+  if (view === 'catalog' && !routing && query.trim() && !colorResults.active()) colorResults.prepare();
   if (!routing) storeRoute(false, itemOptions);
   clearTimeout(toastId);
   $('#live').textContent = '';

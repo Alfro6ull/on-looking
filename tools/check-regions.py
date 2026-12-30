@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from picker_controls import open_adjustments
 
 def check(browser,base,width,out):
     small=width<700
@@ -80,6 +81,7 @@ def check(browser,base,width,out):
         rect=p.evaluate("lens.selection.bounds.join(',')")
         act("[data-act=useCrop]")
         p.wait_for_function("rect=>!viewer.open && new URLSearchParams(location.hash.split('?')[1]).get('rect')===rect",arg=rect)
+        open_adjustments(p)
         p.wait_for_selector('[data-act=frameColors][aria-pressed=true]')
         p.wait_for_selector(".pick-region")
         assert "scope=custom" in p.url and "rect=" in p.url,p.url
@@ -116,6 +118,7 @@ def check(browser,base,width,out):
         page=root+"ornithoptera-priamus-nhmuk013603364&tab=colors&n=5"
         view(page)
         original=sig(colors())
+        open_adjustments(p)
         act("[data-act=frameColors]")
         opened()
         assert p.locator("[data-act=useCrop]").is_disabled()
@@ -138,6 +141,7 @@ def check(browser,base,width,out):
         p.wait_for_selector('.pick-region')
         assert sig(colors())==current
         url=p.url
+        open_adjustments(p)
         act("[data-act=frameColors]")
         opened()
         assert ready()==rect
@@ -189,6 +193,7 @@ def check(browser,base,width,out):
         act(".saved-set .saved-title a")
         p.wait_for_selector(".pick-region")
         assert sig(colors())==sig(styled)
+        open_adjustments(p)
         act("[data-scope=subject]")
         assert "rect=" not in p.url and "scope=custom" not in p.url
         assert not p.locator(".pick-region").count()
@@ -216,6 +221,7 @@ def check(browser,base,width,out):
         # An image with no automatically detected region still supports selection.
         item=p.evaluate("MuseumCollection.records.find(r=>r.photos[0]?.hasImage && !MuseumPicker.detail(r.photos[0].key)).id")
         view(root+item+"&tab=colors")
+        open_adjustments(p)
         assert p.locator("[data-scope=detail]").is_hidden()
         act("[data-act=frameColors]")
         opened()
@@ -232,6 +238,7 @@ def check(browser,base,width,out):
         # Freehand selection of the right wing, including the notch between wings.
         p.goto("about:blank")
         view(page)
+        open_adjustments(p)
         act("[data-act=lassoColors]")
         opened()
         minus='#viewer [data-act=loopTool][data-id=subtract]'
@@ -284,6 +291,7 @@ def check(browser,base,width,out):
         check_path(path)
 
         # Draw independently on the left, with a gap for the body and background.
+        open_adjustments(p)
         act("[data-act=lassoColors]")
         opened()
         ready()
@@ -353,6 +361,7 @@ def check(browser,base,width,out):
         p.wait_for_function("!writing && !dirty")
         # Restore the original URL (clicking a tab adds a tab parameter).
         view(both_url)
+        open_adjustments(p)
         act("[data-act=lassoColors]")
         opened()
         assert ready()==both_rect
@@ -432,6 +441,7 @@ def check(browser,base,width,out):
         view(cut_url)
         check_path(edited)
         assert sig(colors())==cut_colors
+        open_adjustments(p)
         act("[data-act=lassoColors]")
         opened()
         ready()
@@ -449,6 +459,7 @@ def check(browser,base,width,out):
         p.goto("about:blank")
         view(url)
         assert sig(colors())==original_wing
+        open_adjustments(p)
         act('[data-lock="0"]')
         pin=colors()[0]["hex"]
         act('[data-count="8"]')
@@ -478,7 +489,7 @@ def check(browser,base,width,out):
         check_path(path)
         assert sig(colors())==sig(styled)
         assert p.locator(".study .palette-save").count()==1
-        assert p.inner_text(".pick-heading .palette-save")=="保存这 8 色"
+        assert p.inner_text(".palette-actions .palette-save")=="保存这 8 色"
         act(bookmark)
         assert p.evaluate("MuseumPaletteFolder.count()")==saved_before
         act(offer)
@@ -505,6 +516,7 @@ def check(browser,base,width,out):
         assert sig(colors())==sig(styled)
         assert "已保存" in p.inner_text(".study .palette-save")
         assert p.inner_text(bookmark)=="收藏藏品"
+        open_adjustments(p)
         act("[data-scope=subject]")
         assert not p.locator(".pick-lasso").count() and "lasso=" not in p.url
         act("[data-act=zoom]")

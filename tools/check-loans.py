@@ -192,7 +192,7 @@ def exercise(browser, args):
         p.wait_for_selector(".photo-locator")
         assert "#DBC078" in p.locator(".palette-origin").inner_text()
         assert p.locator(".pick-line [data-extra]").get_attribute("aria-pressed") == "true"
-        assert p.locator(".pick-line code").inner_text() == "#DBC078"
+        assert p.locator(".pick-line [data-hex] code").inner_text() == "#DBC078"
         assert p.locator(".pick-strip [data-sample]").count()==3
         assert p.locator(".pick-table").is_visible()
         assert p.locator(".pick-table tbody tr").last.locator("td").nth(1).inner_text() == source_area

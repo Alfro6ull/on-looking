@@ -1,10 +1,196 @@
-"""Validate artwork coverage against the actual canvas pixels, not its labels alone."""
+"""Exercise artwork pixels, controls, source navigation and saved versions."""
 
 import argparse
 import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+from picker_controls import open_adjustments
+
+
+def check_controls(page, mobile):
+    def reachable(selector):
+        # Check actual hit targets as well as nominal button sizes.
+        problems = page.eval_on_selector(".print-studio", """(dialog,selector)=>{
+            const problems = [];
+            for (const el of dialog.querySelectorAll(selector)) {
+                const r = el.getBoundingClientRect();
+                const target = document.elementFromPoint(r.x+r.width/2, r.y+r.height/2);
+                if (r.width < 44 || r.height < 44 || !el.contains(target) ||
+                    r.bottom > innerHeight+1 || r.top < 0 || r.right > innerWidth+1 || r.left < 0)
+                    problems.push([el.outerHTML.slice(0,80), r.toJSON()]);
+            }
+            return problems;
+        }""", selector)
+        assert not problems, problems
+        assert page.eval_on_selector(".print-studio","d=>d.scrollWidth<=d.clientWidth+1")
+
+    reachable("button:not([hidden]),#ink-amount")
+    canvas = page.locator(".studio-picture").bounding_box()
+    chips = page.locator(".studio-swatches").bounding_box()
+    if mobile:
+        assert canvas["y"]+canvas["height"] <= chips["y"]
+        # On shorter screens a vertical scroll can reveal the slider and actions.
+        initial = page.viewport_size
+        for width, height in [(320, 568), (844, 390)]:
+            page.set_viewport_size({"width":width, "height":height})
+            page.locator(".studio-footer").scroll_into_view_if_needed()
+            reachable("#ink-amount,[data-step],[data-save-print],[data-mix-print]")
+            page.tap('[data-step="1"]')
+            assert page.input_value("#ink-amount") == "50"
+            page.tap("[data-ratio='0']")
+        page.set_viewport_size(initial)
+    else:
+        assert canvas["x"]+canvas["width"] <= chips["x"]
+
+
+def check_saved_print(page, base, mobile):
+    click = page.tap if mobile else page.click
+    page.goto(base+"#study?id=morpho-didius-eo400046-dsp&photo=1&tab=colors&n=3")
+    page.wait_for_selector('.study .pick-strip [title="#4979D8"]')
+    click(".study [data-try]")
+    page.wait_for_selector(".print-studio[open]")
+    feedback = page.locator(".studio-feedback")
+    assert "当前浏览器" in feedback.inner_text() and "我的" in feedback.inner_text()
+    assert page.inner_text("[data-mix-print]") == "继续搭配"
+    assert page.inner_text("[data-save-print]") == "保存这版配色"
+    assert page.locator(".studio-swatches button").all_text_contents() == ["49%", "26%", "25%"]
+    check_controls(page, mobile)
+
+    def version():
+        return page.eval_on_selector(".print-studio", """d=>({
+            scene:d.querySelector('[data-scene][aria-pressed=true]').dataset.scene,
+            chosen:d.querySelector('[data-ink][aria-pressed=true]').title,
+            colors:[...d.querySelectorAll('[data-ink]')].map(el=>[el.title,el.textContent])
+        })""")
+
+    click("[data-scene=cover]")
+    click('[data-ink="2"]')
+    page.locator("#ink-amount").fill("38")
+    edited = version()
+    assert edited["scene"] == "cover" and edited["chosen"] == "#00B5F5"
+    for use_back in [False, True]:
+        if mobile:
+            click("[data-source-print]")
+        else:
+            page.locator("[data-source-print]").press("Enter")
+        page.wait_for_selector(".studio-source[open]")
+        assert "欢乐女神闪蝶" in page.inner_text(".studio-source")
+        page.wait_for_function("document.querySelector('.studio-source img')?.naturalWidth > 0")
+        assert page.eval_on_selector(".studio-source", """source=>{
+            const ink=MuseumPalette.study().colors[2], {photo}=MuseumPaletteFolder.info(ink.photoKey);
+            const r=source.querySelector("img").getBoundingClientRect();
+            const pin=source.querySelector(".source-photo i").getBoundingClientRect();
+            return source.innerText.includes(ink.hex) && pin.width>0 &&
+              Math.abs(r.x+(ink.x+.5)*r.width/photo.displayWidth-pin.x-pin.width/2)<1 &&
+              Math.abs(r.y+(ink.y+.5)*r.height/photo.displayHeight-pin.y-pin.height/2)<1;
+        }""")
+        if use_back:
+            page.go_back()
+        else:
+            click("[data-close-source]")
+        page.wait_for_selector(".studio-source", state="hidden")
+        assert page.is_visible(".print-studio[open]") and version() == edited
+        if not mobile:
+            page.wait_for_function("document.activeElement.matches('[data-source-print]')")
+    print("PASS studio layout, touch controls, source return and browser back retain draft", flush=True)
+
+    # Reject writes for this library only, leaving the page's other stores intact.
+    def block_writes():
+        page.evaluate("""() => {
+        const write=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(k,v){
+            if(k==="butterfly-museum-palettes-v1") throw new DOMException("quota", "QuotaExceededError");
+            return write.apply(this,arguments);
+        };
+        window.restoreWrites=()=>{Storage.prototype.setItem=write};
+        }""")
+
+    block_writes()
+    def saved():
+        return page.evaluate("MuseumPaletteFolder.snapshot().saved")
+
+    before = saved()
+    click("[data-save-print]")
+    assert "失败" in feedback.inner_text() and "重试" in page.inner_text("[data-save-print]")
+    assert saved() == before
+    assert not page.is_visible("[data-view-print]") and version() == edited
+    click(".studio-feedback [data-copy-print]")
+    expected = [f"{color} {amount}" for color,amount in edited["colors"]]
+    page.wait_for_function("s=>window.shared===s", arg="\n".join(expected))
+    page.evaluate("restoreWrites()")
+    click("[data-save-print]")
+    page.wait_for_selector(".studio-feedback [data-view-print]")
+    assert "已保存" in feedback.inner_text() and "我的" in feedback.inner_text()
+    assert saved()[1:] == before and saved()[0]["scene"] == "cover"
+    first = saved()[0]
+    click("[data-view-print]")
+    page.wait_for_selector(".saved-set:focus")
+    assert first["name"] in page.inner_text(".saved-set:focus")
+    assert page.get_attribute(".saved-set:focus .saved-preview", "aria-label") == "，".join(expected)
+    assert not page.is_visible(".print-studio")
+    page.reload()
+    page.locator(".saved-actions [data-action=try]").first.click()
+    assert version() == edited and saved()[0] == first
+    click('[data-step="-1"]')
+    assert "另存为新配色" in page.inner_text("[data-save-print]")
+    assert not page.is_visible("[data-view-print]")
+    click("[data-save-print]")
+    assert saved()[1:] == [first]+before and saved()[0]["name"] != first["name"]
+    click("[data-view-print]")
+    page.wait_for_selector(".saved-set:focus")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    print("PASS save failure, copy ratios, retry, saved focus, reload, scene and separate editions", flush=True)
+
+    # Editing a named set requires explicit confirmation to replace its original.
+    page.locator(".saved-actions [data-action=load]").first.click()
+    click("[data-edit]")
+    page.locator(".mix-row input").first.fill("54")
+    click("[data-edit]")
+    click("[data-name]")
+    versions = saved()
+    click(".mix-save [data-request-update]")
+    click(".mix-save [data-cancel-update]")
+    assert saved() == versions
+    click(".mix-save [data-request-update]")
+    block_writes()
+    click(".mix-save [name=replace]")
+    assert saved() == versions and "更新失败" in page.inner_text(".folder-status")
+    page.evaluate("restoreWrites()")
+    click(".mix-save [name=replace]")
+    changed = saved()
+    assert changed[1:] == versions[1:] and changed[0]["scene"] == versions[0]["scene"]
+    assert changed[0]["colors"] != versions[0]["colors"]
+    click(".folder-status button")
+    assert saved() == versions
+    print("PASS named update, cancel, failed write, retry and undo preserve saved artwork", flush=True)
+
+    for _ in range(2):
+        click(".mix-row [data-action=remove]")
+    single = page.evaluate("MuseumPaletteFolder.selected()")
+    assert len(single) == 1
+    click(".work-actions [data-action=try]")
+    assert not page.is_visible("#ink-amount") and not page.is_visible("[data-mix-print]")
+    assert page.inner_text("[data-save-print]") == "保存这版配色"
+    click("[data-save-print]")
+    assert saved()[0]["colors"] == single and saved()[1:] == versions
+    assert page.evaluate("MuseumPaletteFolder.selected()") == single
+    print("PASS single-colour trial saves separately from the mix", flush=True)
+    click(".print-studio [data-dismiss]")
+    page.wait_for_selector(".print-studio", state="hidden")
+
+    page.goto(base+"#study?id=ornithoptera-priamus-nhmuk013603364&tab=colors&palette=vintage")
+    click(".study [data-try]")
+    choices = page.locator(".print-studio [data-version]")
+    original = choices.input_value()
+    click('[data-ink="1"]')
+    page.locator("#ink-amount").fill("44")
+    draft = version()
+    choices.select_option(index=1 if original == "0" else 0)
+    assert version()["colors"] != draft["colors"]
+    choices.select_option(original)
+    assert version() == draft
+    print("PASS switching palettes preserves each draft and selected colour", flush=True)
 
 
 def exercise(browser, base, mobile, out):
@@ -65,6 +251,7 @@ def exercise(browser, base, mobile, out):
     try:
         page.goto(base+"#study?id=wave&tab=colors&colors=raw&n=1")
         page.wait_for_selector(".original-picker")
+        open_adjustments(page)
         for n in range(1, 9):
             click(f'.study [data-count="{n}"]')
             original = page.evaluate("MuseumPalette.study().colors")
@@ -105,6 +292,7 @@ def exercise(browser, base, mobile, out):
         click('[data-ratio="0"]')
         assert check(8) == before
         # Select a colour by clicking a real pixel on the artwork.
+        page.locator(picture).evaluate("canvas=>canvas.scrollIntoView({block:'center',behavior:'instant'})")
         box = page.locator(picture).bounding_box()
         x, y = int(box["x"]+box["width"]*.75), int(box["y"]+box["height"]*.08)
         hex_at = page.eval_on_selector(picture, """(c,[x,y])=>{
@@ -151,6 +339,8 @@ def exercise(browser, base, mobile, out):
         assert page.evaluate(selected) == original
         click(".work-actions [data-action=try]")
         check(8)
+        assert page.inner_text("[data-save-print]") == "应用到搭配"
+        assert not page.is_visible("[data-mix-print]")
         click("[data-ink='7']")
         adjust(39)
         click(close)
@@ -181,6 +371,7 @@ def exercise(browser, base, mobile, out):
         click(".mix-editor [data-clear]")
         page.goto(base+"#study?id=ornithoptera-priamus-nhmuk013603364&tab=colors&n=3")
         click(".pick-breakdown summary")
+        open_adjustments(page)
         for mode, target in (("subject",[39,51,10]),("detail",[48,27,25])):
             click(f'[data-scope="{mode}"]')
             assert page.locator(".pick-table table").is_visible()
@@ -208,6 +399,8 @@ def exercise(browser, base, mobile, out):
         click(".folder-status button")
         assert not page.evaluate(selected)
         print("PASS measured regions, suggested and derived areas, trial to mix and undo",flush=True)
+        check_saved_print(page, base, mobile)
+        assert not problems, problems
     except Exception:
         print(page.url[:130], problems, flush=True)
         if out:

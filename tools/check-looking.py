@@ -6,6 +6,7 @@ from pathlib import Path
 import struct
 
 from playwright.sync_api import sync_playwright
+from picker_controls import open_adjustments
 
 def storage(browser, url):
     ctx = browser.new_context()
@@ -63,6 +64,8 @@ def storage(browser, url):
     ctx.close()
     ctx = browser.new_context()
     ctx.add_init_script("""Object.defineProperty(window,'indexedDB',{get(){throw Error('denied')}});
+        Object.defineProperty(navigator,'clipboard',
+            {value:{writeText:async text=>{window.copiedDraft=text}}});
         const write = Storage.prototype.setItem;
         window.restoreWrites = () => {Storage.prototype.setItem = write};
         Storage.prototype.setItem=()=>{throw Error('quota')}""")
@@ -77,10 +80,18 @@ def storage(browser, url):
     assert '仅在本页有效' in tab.inner_text('.palette-notice')
     tab.evaluate("saveObservation({k:'wave',title:'临时',text:'仍可导出'})")
     tab.click('#itemTab-notes')
+    assert tab.is_hidden('#copyDraft')
     tab.fill('#itemNote', '仅本页的草稿')
     tab.wait_for_function('!writing && !dirty')
     assert '刷新会丢失' in tab.inner_text('#itemDraftStatus')
     assert tab.is_visible('#retryNote') and '草稿请单独复制' in tab.inner_text('#saveNotice')
+    assert tab.is_visible('#copyDraft') and tab.is_hidden('#itemNoteHelp')
+    tab.click('#copyDraft')
+    assert tab.evaluate("window.copiedDraft") == '仅本页的草稿'
+    tab.evaluate("() => { navigator.clipboard.writeText = async () => {throw Error('denied')} }")
+    tab.click('#copyDraft')
+    assert tab.locator('#itemNote').evaluate("""el => document.activeElement === el &&
+        el.selectionStart === 0 && el.selectionEnd === el.value.length""")
     leave_warning = "!window.dispatchEvent(new Event('beforeunload', {cancelable:true}))"
     assert tab.evaluate(leave_warning)
     with tab.expect_download() as download:
@@ -91,6 +102,7 @@ def storage(browser, url):
     tab.click('#retryNote')
     tab.wait_for_selector('#saveNotice', state='hidden')
     assert tab.is_hidden('#retryNote') and tab.inner_text('#itemDraftStatus') == '草稿已暂存在本机'
+    assert tab.is_hidden('#copyDraft') and tab.is_visible('#itemNoteHelp')
     assert not tab.evaluate(leave_warning)
     tab.click('#itemTab-colors')
     assert tab.inner_text('.study-heading .saveOne') == '已收藏藏品'
@@ -229,8 +241,8 @@ def run(browser, url, width, height, out, quick):
         assert p.locator('#grid .entryCard img').count() == 375
         p.wait_for_function('Array.from(document.querySelectorAll("#grid img")).slice(0,4).every(i=>i.complete && i.naturalWidth)')
         snap('search')
-        # The hero follows the original specimen and stays put when the palette changes.
-        hero = p.locator('body[data-page=entry] #museum.study .study-view')
+        # The image surround and top bar keep the specimen's tone across palette edits.
+        frame = p.locator('body[data-page=entry] #museum.study .study-view .frame')
         for term, key, background in [
             ('尖晶石', 'si10209994', 'rgb(255, 244, 173)'),
             ('Morpho didius', 'morpho', 'rgb(234, 229, 255)'),
@@ -238,21 +250,25 @@ def run(browser, url, width, height, out, quick):
             p.fill('#query', term)
             act(f'.cardThumb[data-id="{key}"]')
             p.wait_for_selector('#itemPanel-colors')
-            assert hero.evaluate('el => getComputedStyle(el).backgroundColor') == background, key
+            assert frame.evaluate('el => getComputedStyle(el).backgroundColor') == background, key
             assert p.locator('.topbar').evaluate('el => getComputedStyle(el).backgroundColor') == background
             if key == 'si10209994':
-                # Opening the loupe changes the desktop layout. The point must stay at the image centre.
+                # Sampling from the info tab opens the palette at the same image point.
                 act('#itemTab-info')
                 p.locator('.sample img').evaluate('img => img.decode()')
                 act('.sample')
-                p.wait_for_selector('#itemPanel-colors .pick-locks [aria-pressed=true]')
+                p.wait_for_selector('#itemPanel-colors .study-loupe')
                 assert js("""() => {
                     const {x,y,hex} = MuseumPalette.active(), img = document.querySelector('.sample img');
                     return Math.abs(x/img.naturalWidth - .5)<.01 && Math.abs(y/img.naturalHeight - .5)<.01
                         && document.querySelector('.study-loupe code').textContent === hex;
                 }""")
+            open_adjustments(p)
+            if key == 'si10209994':
+                assert p.is_visible('#itemPanel-colors .pick-locks [aria-pressed=true]')
             act('[data-style=mist]')
-            assert hero.evaluate('el => getComputedStyle(el).backgroundColor') == background, key
+            assert frame.evaluate('el => getComputedStyle(el).backgroundColor') == background, key
+            assert p.locator('.topbar').evaluate('el => getComputedStyle(el).backgroundColor') == background
             act('[data-act=returnToList]')
         p.fill('#query', '柑橘凤蝶')
         assert p.locator('.entryCard').count() == 1

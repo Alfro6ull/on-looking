@@ -199,6 +199,7 @@ function entryCard(k, mode = 'catalog', first = false) {
   ${d.src ? previewStrip(k) : ''}
   <div class="cardFoot"><div><label class="objectName" for="thumb-${mode}-${k}">${esc(d.title)}</label><small>${esc(label)}</small></div>${favorite(k, true)}</div>
   ${repeatedTitles.has(d.title) ? `<small class="catalogNumber">${esc(d.number)}</small>` : ''}
+  ${mode === 'catalog' && query.trim() && d.src ? colorResults.viewButton(k) : ''}
   ${mode === 'favorites' ? favoriteMemo(k) : ''}</article>`;
 }
 // The same search and order drive the grid, framed wall, journal and colours.
@@ -216,6 +217,8 @@ let showGridHint = true;
 function browseParams(args = new URLSearchParams()) {
   if (category !== '全部') args.set('type', category);
   if (query) args.set('q', query);
+  const {match} = colorResults.route();
+  if (match) args.set('match', match);
   return args;
 }
 function browseLink() {
@@ -272,7 +275,7 @@ function watchGrid() {
 phoneGrid.addEventListener('change', ({matches}) => {
   if (view !== 'catalog') return;
   for (const img of main.querySelectorAll('#grid img')) {
-    if (img.src.startsWith('blob:')) continue;
+    if (img.src.startsWith('blob:') || img.hasAttribute('data-alternate')) continue;
     if (img.getAttribute('loading') === 'eager') img.loading = 'lazy';
     img.src = cardCover(img.closest('.cardThumb').dataset.id, matches);
   }
@@ -287,12 +290,13 @@ function syncBrowse() {
     for (const b of $$('[data-layout]')) b.setAttribute('aria-pressed', b.dataset.layout === browseLayout);
     if ($('#query').value !== query) $('#query').value = query;
     $('.collection-search button').hidden = !query;
-    const count = syncCategories();
-    if (!count) MuseumFinder.suggest($('.emptySearch .color-alternatives'), query, category);
+    const count = colorResults.active() ? matches().length : syncCategories();
+    if (!count && !colorResults.active()) MuseumFinder.suggest($('.emptySearch .color-alternatives'), query, category);
     $('#collectionTitle').textContent = query.trim() ? '搜索结果' : category === '全部' ? '全部藏品' : category + '藏品';
     $('#total').textContent = count + ' 件';
     $('.shuffle-item').disabled = !count;
   }
+  colorResults.sync();
   $('.museum-brand').href = browseLink();
 }
 function emptyResults() {
@@ -304,13 +308,16 @@ function emptyResults() {
     ${btn('resetFilters', '清空筛选', 'left', '', 'plain')}</div>`;
 }
 function showCatalog() {
-  document.title = '全部藏品 · 观物';
+  const searching = Boolean(query.trim());
+  document.title = (searching ? query.trim() : '全部藏品') + ' · 观物';
+  main.classList.toggle('search-results', searching);
   const keys = matches();
-  const hint = showGridHint && keys.some(k => DB[k].src)
+  const byColor = colorResults.active();
+  const hint = !byColor && showGridHint && keys.some(k => DB[k].src)
     ? '<p class="gridHint">点图看配色，点色条选色</p>' : '';
   main.innerHTML = `${hint}<div class="entryGrid" id="grid">${keys.length
-    ? keys.map((k, i) => entryCard(k, 'catalog', i === 0)).join('')
-    : emptyResults()}</div><div class="inline">${btn('rights', '图像来源与许可', 'arrow', '', 'plain')}</div>`;
+    ? keys.map((k, i) => byColor ? colorResults.card(k, i === 0) : entryCard(k, 'catalog', i === 0)).join('')
+    : byColor ? colorResults.empty() : emptyResults()}</div><div class="inline">${btn('rights', '图像来源与许可', 'arrow', '', 'plain')}</div>`;
 }
 function seekCard(k, anchor) {
   const card = $(`.cardThumb[data-id="${k}"]`);
@@ -324,6 +331,7 @@ function seekCard(k, anchor) {
 function searchCollection(value) {
   query = value.slice(0, 150);
   if (view === 'gallery') MuseumHall.display(browseLayout, matches()[0]);
+  else colorResults.prepare({defer:true});
   storeRoute(true);
   if (view === 'gallery') MuseumHall.render(false);
   else showCatalog();
@@ -339,6 +347,7 @@ $('#query').oncompositionend = e => {
 $('#query').onkeydown = e => {
   if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
+    if (view === 'catalog') colorResults.flush();
     const keys = matches();
     if (keys.length === 1) actions.read(keys[0]);
     else if (keys.length && view === 'catalog') {
@@ -427,6 +436,7 @@ function setShelfExpanded(button, expanded) {
 function openReading(k, options) {
   if (view !== 'entry') entryOrigin = ['catalog','gallery','favorites'].includes(view) ? view : '';
   if (view === 'gallery') options.photoKey = MuseumHall.selected(k).key;
+  if (entryOrigin === 'catalog') Object.assign(options, colorResults.readingOptions(k, options.resume));
   readingKey = k;
   showPage('entry', true, options);
 }
@@ -450,8 +460,9 @@ Object.assign(actions, {
   },
   read: (k, el, event) => {
     const options = {tab: el?.dataset.tab};
-    const strip = el?.matches('.previewStrip');
-    if (strip) {
+    const strip = el?.closest('.previewStrip');
+    if (el?.dataset.slot !== undefined) options.slot = Number(el.dataset.slot);
+    else if (strip) {
       // The preview is one button with equal-width colour stops. Keyboard
       // activation has no position, so start at the first swatch.
       const {left, width} = el.getBoundingClientRect();
@@ -550,6 +561,11 @@ const indexText = Object.fromEntries(
   })
 );
 function matches(text = query, subject = category) {
+  // Explicit queries (including those in the finder) always mean literal text.
+  if (!arguments.length) {
+    const group = colorResults.keys();
+    if (group) return group;
+  }
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length && subject === '全部') return catalogueKeys;
   return catalogueKeys.filter(k => (subject === '全部' || DB[k].cat === subject) &&

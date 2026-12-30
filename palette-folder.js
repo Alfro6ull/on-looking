@@ -136,9 +136,15 @@
       a.x===b.x && a.y===b.y && a.pin===b.pin && !!a.manual===!!b.manual && !!a.anchor===!!b.anchor &&
       a.styleIndex===b.styleIndex && a.inkSlot===b.inkSlot && a.plan===b.plan;
   }
+  function samePalette(set, colors) {
+    return set.colors.length === colors.length && set.colors.every((c,i) => sameSavedColor(c,colors[i]));
+  }
   function findSaved(colors, scene) {
-    return state.saved.find(set => (scene ? set.scene===scene : !set.scene) && set.colors.length === colors.length &&
-      set.colors.every((c,i) => sameSavedColor(c,colors[i])));
+    return state.saved.find(set => (scene ? set.scene===scene : !set.scene) && samePalette(set,colors));
+  }
+  function savedMix(colors) {
+    // "Use this palette" can load a saved print into the mix editor.
+    return state.saved.find(set => set.name===state.name.trim() && samePalette(set,colors)) || findSaved(colors);
   }
   const contains = (colors, scene) => Boolean(findSaved(colors, scene));
   function sync() {
@@ -151,11 +157,11 @@
     storageTip.textContent = persistent ? "" : warning;
     document.dispatchEvent(new Event("palettechange"));
   }
-  function persist() {
+  function persist(next=state) {
     // An undo for an earlier draft must never discard newer picks or saves.
     undo = null;
     folderStatus.replaceChildren();
-    try { localStorage.setItem(storageKey, JSON.stringify(state)); persistent = true; }
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); state = next; persistent = true; }
     catch { persistent = false; }
     sync();
   }
@@ -216,18 +222,38 @@
     for (let i = 2; state.saved.some(set => set.name === candidate); i++) candidate = name + " · " + i;
     return candidate;
   }
-  function save(colors, name, scene, fromPicker=false) {
+  function save(colors, name, scene, fromPicker=false, active=0) {
     const saved = findSaved(colors, scene);
-    if (saved && persistent) return scene ? message("已保存这个版本") : showSaved(saved);
-    // A failed write leaves the set in memory. Retry it without adding a copy.
+    if (saved && persistent) return scene ? true : showSaved(saved);
+    let next=state;
     if (!saved) {
-      if (!validColors(colors)) return message("色样不完整，请重新选择");
-      state.saved.unshift({scene, ...(fromPicker?{fromPicker:true}:{}), name: uniqueName(name || titleFor(colors[0])), colors: colors.map(c => ({...c}))});
+      if (!validColors(colors)) return scene ? false : message("色样不完整，请重新选择");
+      const set={scene, ...(fromPicker?{fromPicker:true}:{}), name: uniqueName(name || titleFor(colors[0])), colors: colors.map(c => ({...c}))};
+      if (scene) {
+        // A trial has a second copy in the studio. Publish this version only
+        // after its write succeeds, so another save can't commit a failed one.
+        set.active=Number.isInteger(active) && colors[active] ? active : 0;
+        next={...state, saved:[set,...state.saved]};
+      } else {
+        // Outside the studio a failed write is retried from this in-page copy.
+        state.saved.unshift(set);
+      }
     }
     if (folder.isConnected && mode === "editor" && !scene) state.name = (saved || state.saved[0]).name.slice(0, 80);
-    persist();
-    if (folder.isConnected) draw();
+    persist(next);
+    if (folder.isConnected && (!scene || persistent)) draw();
+    if (scene) return persistent;
     message(persistent ? "配色已保存到「我的」" : warning);
+  }
+  function savePrint(colors, name, scene, active) {
+    return Object.hasOwn(window.MuseumPrints.scenes,scene) && !!validColors(colors) &&
+      save(colors,name,scene,false,active);
+  }
+  function showSavedPrint(colors,scene) {
+    const saved=findSaved(colors,scene);
+    if (!saved) return false;
+    showSaved(saved);
+    return true;
   }
   function sourceLink(color, pinpoint = true, set, recommendation) {
     const {id, index} = photos.get(color.photoKey);
@@ -452,17 +478,31 @@
     else original=window.MuseumInspiration.palette(key,mode).colors;
     return colors.length===original.length && colors.every((c,i)=>sameSavedColor(c,original[i]));
   }
+  function savedStrip(colors) {
+    const labels=proportions(colors);
+    const description=colors.map((c,i)=>c.hex+" "+labels[i]).join("，");
+    const mass=colors.reduce((sum,c)=>sum+c.weight,0);
+    // Avoid squeezing a percentage into a narrow segment. Its colour key
+    // appears underneath instead, keeping widths true to the saved amounts.
+    const inline=colors.every((c,i)=>c.weight/mass >= (labels[i].length>3 ? .24 : .18));
+    const bar=colors.map((c,i)=>`<span style="background:${c.hex};flex:${c.weight};color:${window.MuseumColors.ink(c.hex)}" title="${c.hex} · ${labels[i]}">${inline?labels[i]:""}</span>`).join("");
+    const legend=inline ? "" : `<span class="saved-amounts">${colors.map((c,i)=>
+      `<span title="${c.hex}"><i style="background:${c.hex}"></i>${labels[i]}</span>`).join("")}</span>`;
+    return `<div class="saved-preview" role="img" aria-label="${description}"><span class="palette-strip">${bar}</span>${legend}</div>`;
+  }
   function savedRow({name,colors,scene,fromPicker}, i) {
-    const title = scene ? '<button type="button" data-action="try">'+esc(name)+'</button>' :
+    const sceneName=Object.hasOwn(window.MuseumPrints.scenes,scene) ? window.MuseumPrints.scenes[scene] : "";
+    const title = sceneName ? '<button type="button" data-action="try">'+esc(name)+'</button>' :
       canReplay(colors,fromPicker) ? `<a data-source href="${sourceLink(colors[0],colors.length===1,colors)}">${esc(name)}</a>` :
       `<button type="button" data-action="load" aria-label="打开保存的配色 ${esc(name)}">${esc(name)}</button>`;
-    return `<li class="saved-set" data-index="${i}">
-      ${strip(colors)}
+    return `<li class="saved-set" data-index="${i}" aria-label="${esc(name)}">
+      ${savedStrip(colors)}
       <div class="saved-title">${title}
-        <small>${colors.length} 色</small></div>
+        <small>${sceneName && !name.includes(sceneName) ? sceneName+" · " : ""}${colors.length} 色</small></div>
       <div class="saved-actions">
+        ${sceneName ? '<button type="button" data-action="try" class="resume-print">重新试色</button>' : ""}
         <button type="button" data-action="load">用这套配色</button>
-        <button type="button" data-action="try">试色</button>
+        ${sceneName ? "" : '<button type="button" data-action="try">试色</button>'}
         <button type="button" data-action="copy">复制色值</button>
         <button type="button" data-action="delete" aria-label="移除收藏 ${esc(name)}">移除</button>
       </div></li>`;
@@ -511,7 +551,7 @@
         <button type="button" data-action="recommend" aria-controls="mix-suggestions">${mix.length===2?"推荐第三色":"选两色找搭配"}</button>
       </div>
     </div>` : `<button type="button" class="find-colors pick-more" aria-haspopup="dialog">＋ ${mix.length ? "添加颜色" : "从藏品选色"}</button>`;
-    const stored = findSaved(outputColors());
+    const stored = savedMix(outputColors());
     if (!mix.length || stored) naming = false;
     const row = (color,i) => colorRow(color,i,ratios[i]);
     return `<section class="mix-editor" aria-labelledby="mix-title" data-editing="${editing}">
@@ -526,7 +566,12 @@
       ${mix.length ? `<form class="mix-save" ${naming?"":"hidden"}>
         <label>配色名称 <input maxlength="80" name="title" aria-label="配色名称" placeholder="配色名称（选填）" value="${esc(name)}"></label>
         <button class="save-combination">保存到我的</button>
-        <div class="duplicate-name" hidden>已有同名配色 <button name="replace" value="yes">更新原配色</button></div>
+        <div class="duplicate-name" hidden>已有同名配色 <button type="button" data-request-update aria-expanded="false" aria-controls="confirm-update">更新原配色</button></div>
+        <div id="confirm-update" role="group" aria-labelledby="update-warning" hidden>
+          <p id="update-warning"></p>
+          <button type="button" data-cancel-update>取消</button>
+          <button name="replace" value="yes">确认更新</button>
+        </div>
       </form>
       <div class="mix-picks">
           <div class="work-line">
@@ -592,13 +637,15 @@
   }
   function updateSaveAction() {
     if (mode !== "editor" || !state.mix.length) return;
-    const stored = findSaved(outputColors());
+    const stored = savedMix(outputColors());
     const input = content.querySelector(".mix-save input");
     input.readOnly = !!stored;
     if (input.readOnly) input.value = stored.name;
     else if (document.activeElement !== input) input.value = state.name;
     input.setAttribute("aria-label", stored ? "已保存的配色名称" : "配色名称");
     const conflict = !stored && state.saved.some(set => set.name === state.name.trim());
+    content.querySelector("#confirm-update").hidden=true;
+    content.querySelector("[data-request-update]").setAttribute("aria-expanded","false");
     content.querySelector(".save-combination").classList.toggle("stored", !!stored);
     content.querySelector(".duplicate-name").hidden = !conflict;
     content.querySelector(".save-combination").textContent = stored ? "已保存 · 查看" : conflict ? "另存一份" : "保存到我的";
@@ -654,14 +701,19 @@
     }
   }
   function showSaved(set) {
-    const index = state.saved.indexOf(set);
     open(true);
+    focusSaved(set);
+  }
+  function focusSaved(set, selector) {
+    const index = state.saved.indexOf(set);
     const row = content.querySelector(`.saved-set[data-index="${index}"]`);
     if (!row) return;
     if (!row.getClientRects().length) content.querySelector(".expand-shelf")?.click();
     row.tabIndex = -1;
-    row.focus({preventScroll:true});
-    if (row.getBoundingClientRect().bottom > innerHeight - 10) row.scrollIntoView({block:"center"});
+    const target = selector && row.querySelector(selector) || row;
+    target.focus({preventScroll:true});
+    const bounds=row.getBoundingClientRect();
+    if (bounds.bottom > innerHeight-10 || bounds.top<80) row.scrollIntoView({block:"center"});
   }
   folder.addEventListener("input", event => {
     const input = event.target;
@@ -704,21 +756,26 @@
   });
   folder.addEventListener("submit", event => {
     event.preventDefault();
-    const stored = findSaved(outputColors());
+    const stored = savedMix(outputColors());
     if (stored) return showSaved(stored);
     if (event.submitter?.name === "replace") {
+      if (content.querySelector("#confirm-update").hidden) return;
       const set = state.saved.find(set => set.name === state.name.trim());
       if (set) {
-        const previous = JSON.parse(JSON.stringify(state));
-        delete set.scene;
-        delete set.fromPicker;
-        set.colors = outputColors().map(c => ({...c}));
-        persist();
+        const active=set.colors[set.active];
+        const updated={...set, colors:outputColors().map(c => ({...c}))};
+        delete updated.fromPicker;
+        if (set.scene) updated.active=active ? Math.max(0,updated.colors.findIndex(c=>same(c,active))) : 0;
+        const previous=state;
+        persist({...state, saved:state.saved.map(entry=>entry===set ? updated : entry)});
+        if (!persistent) return message("更新失败，原配色未改动。请重试或复制当前配色。");
         draw();
         undo = previous;
-        message("已更新原配色", {revert: true});
+        message("已更新原配色", {revert:true});
+        content.querySelector("[data-name]")?.focus({preventScroll:true});
         return;
       }
+      return;
     }
     save(outputColors(), state.name.trim() || `我的配色 ${state.saved.length + 1}`);
   });
@@ -741,6 +798,18 @@
     const {action, hex} = button.dataset;
     const i = Number(button.closest("li")?.dataset.index);
     const {saved, mix} = state;
+    if (button.hasAttribute("data-request-update") || button.hasAttribute("data-cancel-update")) {
+      const trigger=content.querySelector("[data-request-update]");
+      const confirmation=content.querySelector("#confirm-update");
+      const open=confirmation.hidden && button===trigger;
+      confirmation.hidden=!open;
+      trigger.setAttribute("aria-expanded",open);
+      if (open) {
+        content.querySelector("#update-warning").textContent=`更新会替换「${state.name.trim()}」的颜色和比例。要保留原版，请选「另存一份」。`;
+        confirmation.querySelector("[data-cancel-update]").focus();
+      } else trigger.focus();
+      return;
+    }
     if (hex) return copy(hex);
     if (action === "saved") return open(true);
     if (action === "cancel-load") {
@@ -749,7 +818,7 @@
       row.querySelector('[data-action="load"]').focus();
       return;
     }
-    if (action === "load" && mix.length && !findSaved(mix) && !button.dataset.replace) {
+    if (action === "load" && mix.length && !savedMix(mix) && !button.dataset.replace) {
       content.querySelector(".confirm-load")?.remove();
       button.closest(".saved-set").insertAdjacentHTML("beforeend",`<div class="confirm-load" role="group" aria-label="当前配色尚未保存">
         <p>已选的 ${mix.length} 色还没保存。打开这套配色会替换它们。</p>
@@ -765,7 +834,7 @@
     }
     if (button.dataset.starter) return addSet(starterColors(button.dataset.starter));
     if (button.hasAttribute("data-name")) {
-      const stored = findSaved(outputColors());
+      const stored = savedMix(outputColors());
       if (stored) return showSaved(stored);
       naming = !naming;
       updateSaveAction();
@@ -834,7 +903,18 @@
     if (button.hasAttribute("data-copy-mix")) return copySet(outputColors(), withRatios);
     if (action === "copy") return copySet(saved[i].colors, withRatios);
     if (action === "try") {
-      if (button.closest(".saved-set")) return window.MuseumStudio.custom(saved[i]);
+      if (button.closest(".saved-set")) {
+        const set = saved[i];
+        const selector = button.closest(".saved-title") ? ".saved-title button" : ".saved-actions [data-action=try]";
+        window.MuseumStudio.custom({...set,fromSaved:true});
+        // Saving another version redraws the list behind the dialog. Restore
+        // the original trigger unless the user chose a new destination.
+        document.querySelector(".print-studio[open]")?.addEventListener("close", ({target}) => {
+          if (button.isConnected || !folder.isConnected || target.open) return;
+          if (document.activeElement === document.body || target.contains(document.activeElement)) focusSaved(set,selector);
+        }, {once:true});
+        return;
+      }
       return window.MuseumStudio.custom({
         colors:mix, name:state.name || "自选配色",
         apply(colors) {
@@ -921,7 +1001,7 @@
     get persistent() { return persistent; },
     snapshot: () => JSON.parse(JSON.stringify(state)),
     selected: () => state.mix.map(c => ({...c})),
-    add, toggle, addSet, mixAction, save, copy, copySet, open, modes, strip, contains, message, validColors, proportions, esc,
+    add, toggle, addSet, mixAction, save, savePrint, showSavedPrint, copy, copySet, open, modes, strip, contains, message, validColors, proportions, esc,
     info: key => photos.get(key),
     combinations: () => [...(state.mix.length ? [{name:state.name || "自选配色",colors:state.mix}] : []), ...state.saved]
       .map(({name,colors}) => ({name, colors:colors.map(c=>({...c}))})),

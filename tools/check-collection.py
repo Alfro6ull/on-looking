@@ -1,9 +1,11 @@
 """Exercise one collection across display modes, palettes and saved items."""
 
-from pathlib import Path
-from playwright.sync_api import sync_playwright
-import os
 import argparse
+import os
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+from picker_controls import open_adjustments, swatch_hexes
 
 
 def check_observation(p):
@@ -16,10 +18,11 @@ def check_observation(p):
     assert p.locator("#grid .previewStrip").bounding_box()["height"] >= 30
     thumb.press("Enter")
     assert p.locator(".study-heading h1:focus").count() == 1
-    assert p.is_visible("#itemPanel-colors") and not p.is_visible(".observation")
-    p.click("#itemTab-info")
+    assert p.is_visible("#itemPanel-colors") and p.is_visible(".observation")
     question = p.inner_text("#observationText")
     assert "白杨" in question and p.inner_text("#museum").count(question) == 1
+    p.click("#itemTab-info")
+    assert p.inner_text("#observationText") == question and p.locator(".observation").count() == 1
     assert p.evaluate("""() => document.querySelector('.observation').getBoundingClientRect().bottom
         <= document.querySelector('.object-info table').getBoundingClientRect().top""")
     p.get_by_role("button", name="记下这一点").click()
@@ -38,7 +41,9 @@ def check_observation(p):
     assert p.is_visible("#itemPanel-info") and p.inner_text("#observationText") == question
     p.click("[data-act=returnToList]")
     p.click("#grid .previewStrip")
-    assert p.is_visible("#itemPanel-colors") and not p.is_visible(".observation")
+    assert p.is_visible("#itemPanel-colors") and p.is_visible(".observation")
+    p.click(".observation button")
+    assert p.locator("#itemNote:focus").count() == 1 and p.inner_text("#observationText") == question
     p.click("[data-act=returnToList]")
     assert not p.locator(".gridHint").count()
     p.fill("#query", "路易十五王室纹章地毯")
@@ -62,7 +67,7 @@ def check_strip_choice(p, mobile):
         position = dict(x=box["width"] * (i + .5) / len(expected), y=box["height"] / 2)
         (strip.tap if mobile else strip.click)(position=position)
         p.wait_for_selector("#itemPanel-colors")
-        assert p.inner_text(".pick-line code") == color
+        assert p.inner_text(".pick-line [data-hex] code") == color
         assert p.locator(".sample-overlay i").evaluate("m=>m.style.getPropertyValue('--point').trim()") == color
         assert not p.locator('.pick-locks [aria-pressed=true]').count()
         assert p.locator(".pick-strip button").count() == len(expected)
@@ -75,7 +80,7 @@ def check_strip_choice(p, mobile):
         p.go_back()
         strip.wait_for()
     strip.press("Enter")
-    assert p.inner_text(".pick-line code") == expected[0]
+    assert p.inner_text(".pick-line [data-hex] code") == expected[0]
     p.click("[data-act=returnToList]")
     p.evaluate("delete navigator.clipboard")
     p.fill("#query", "")
@@ -216,22 +221,44 @@ def check_color_query(p, mobile):
         assert f"{objects} 件藏品 · {palettes} 套" in p.inner_text(".finder-summary")
         assert p.locator(".folio-open").count() > 0
 
-    # Colour is a suggested refinement only when the literal search fails.
+    # Literal names and ordinary keyword searches take priority.
     for term, count in [("蓝宝石", 2), ("蓝铜矿", 1), ("蓝色 蝴蝶", 8)]:
         p.fill("#query", term)
         assert p.locator("#grid .entryCard").count() == count
         assert not p.locator(".emptySearch").count()
+        assert not p.locator("#browse [data-color-search]").count()
 
     p.fill("#query", "蓝色蝴蝶")
-    image = '.emptySearch [data-color-search="image"]'
-    card = '.emptySearch [data-color-search="card"]'
-    assert "35 件藏品" in p.inner_text(image) and "706 套配色" in p.inner_text(card)
+    image = '#browse [data-color-search="image"]'
+    card = '#browse [data-color-search="card"]'
+    assert "35 件" in p.inner_text(image) and "706 套" in p.inner_text(card)
+    assert p.locator(image).get_attribute("aria-pressed") == "true"
+    assert p.locator(card).get_attribute("aria-pressed") == "false"
+    assert p.locator("#grid .entryCard").count() == 35 and not p.is_visible(".emptySearch")
+    width = p.viewport_size["width"]
+    columns = p.locator("#grid").evaluate("el => getComputedStyle(el).gridTemplateColumns.split(' ').length")
+    assert columns == (2 if width <= 760 else 3 if width <= 1050 else 4)
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     original = p.url
-    p.click(image)
+    # A specific swatch and the scroll anchor survive a browser Back.
+    entry = p.locator("#grid .entryCard").nth(12)
+    swatch = entry.locator('.previewStrip [data-slot="1"]')
+    swatch.evaluate("el => el.scrollIntoView({block:'center'})")
+    top = entry.bounding_box()["y"]
+    expected = swatch.get_attribute("title")
+    if width < 700:
+        assert min(swatch.bounding_box()[key] for key in ("width","height")) >= 44
+        swatch.tap()
+    else:
+        swatch.click()
+    assert p.inner_text(".pick-line [data-hex] code") == expected
+    p.go_back()
+    p.wait_for_selector(image)
+    assert p.url == original and abs(entry.bounding_box()["y"] - top) < 2
+    assert entry.locator(".cardThumb:focus").count() == 1
+    p.click("#browse .result-filter")
     summary(35, 233)
     assert p.input_value(".finder-search") == "蝴蝶"
-    if mobile:
-        p.click(".finder-tools [data-toggle]")
     for label in ("图片含蓝", "色卡含蓝"):
         button = p.locator(f'.by-color button[aria-label="{label}"]')
         assert button.is_visible()
@@ -253,6 +280,40 @@ def check_color_query(p, mobile):
     p.click(".color-finder [data-close]")
     assert p.input_value("#query") == "蓝色蝴蝶" and p.url == original
     p.click(card)
+    assert p.locator(card).get_attribute("aria-pressed") == "true"
+    assert p.locator(image).get_attribute("aria-pressed") == "false"
+    assert not p.is_visible(".color-finder") and p.input_value("#query") == "蓝色蝴蝶"
+    ids = p.locator("#grid .cardThumb").evaluate_all("els => els.map(el => el.dataset.id)")
+    assert len(ids) == len(set(ids)) == 322
+    assert p.locator('#grid .entryCard:has(.previewStrip [data-match="蓝"])').count() == len(ids)
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    # Open a different matching palette and return to the same result.
+    result = p.locator("#grid .entryCard:has(.result-select option:nth-child(2))").first
+    options = result.locator(".result-select")
+    options.select_option(index=1)
+    chosen = options.input_value()
+    colors = result.locator(".previewStrip [data-slot]").evaluate_all("els => els.map(el => el.title)")
+    assert colors and all(colors)
+    result.locator(".result-view").click()
+    p.wait_for_selector(".study .pick-strip [data-sample]")
+    assert swatch_hexes(p) == colors
+    # Stepping through the result set keeps edits. A grid click starts from the preview.
+    open_adjustments(p)
+    p.click('[data-count="5"]')
+    edited = swatch_hexes(p)
+    assert len(edited) == 5
+    p.click('[data-act=stepRead][data-id="1"]')
+    assert len(swatch_hexes(p)) == 3
+    p.click('[data-act=stepRead][data-id="-1"]')
+    assert swatch_hexes(p) == edited
+    p.click("[data-act=returnToList]")
+    assert p.locator(card).get_attribute("aria-pressed") == "true" and options.input_value() == chosen
+    result.locator(".cardThumb").click()
+    assert swatch_hexes(p) == colors
+    p.click("[data-act=returnToList]")
+    p.click("#browse .result-filter")
+    if mobile:
+        p.click(".color-finder [data-done]")
     summary(322, 706)
     p.click(".selection-line [data-reset-search]")
     assert not p.input_value(".finder-search") and "色卡含蓝" in p.inner_text(".selection-line")
@@ -269,6 +330,10 @@ def check_color_query(p, mobile):
         p.set_viewport_size(before)
         p.click("[data-layout=grid]")
 
+    p.click("#browse [data-act=removeHue]")
+    assert p.input_value("#query") == "蝴蝶" and p.locator("#grid .entryCard").count() == 378
+    assert not p.locator("#browse [data-color-search]").count()
+
     # The regular finder also offers a way out of an inherited empty search.
     p.fill("#query", "绿色蝴蝶")
     p.click(".site-tools .find-colors")
@@ -282,6 +347,7 @@ def check_color_query(p, mobile):
 
 def exercise(browser, base, width, out):
     mobile = width < 700
+    compact_finder = width <= 790
     ctx = browser.new_context(
         viewport={"width": width, "height": 844 if mobile else 950},
         reduced_motion="reduce",
@@ -319,8 +385,8 @@ def exercise(browser, base, width, out):
         check_strip_choice(p, mobile)
         if mobile:
             check_filter_positions(p)
-        check_finder_order(p, width <= 790)
-        check_finder_hues(p, width <= 790)
+        check_finder_order(p, compact_finder)
+        check_finder_hues(p, compact_finder)
         act('[data-layout="cabinet"]')
         p.wait_for_selector(".wall .main .frame-link")
         assert p.inner_text(".wall-hint") == "点画框看详情，点色条看配色"
@@ -354,7 +420,7 @@ def exercise(browser, base, width, out):
         act(".find-colors")
         p.wait_for_selector(".folio-open")
         snap("finder")
-        if mobile:
+        if compact_finder:
             act(".color-finder [data-toggle]")
         assert p.locator(".finder-filters [data-subject]").count() == 8
         assert not p.locator(".folio-plate .colour-print, [data-subject=蝴蝶]").count()
@@ -370,13 +436,14 @@ def exercise(browser, base, width, out):
         act('.by-wing [data-wing="green"]')
         assert p.locator('.by-wing button[aria-pressed="true"]').count() == 2
         act(".finder-filters [data-clear]")
-        if mobile:
+        if compact_finder:
             act(".color-finder [data-done]")
         act(".color-finder [data-close]")
         act(".previewStrip[data-id=wave]")
         p.wait_for_function("document.querySelector('.sample img')?.naturalWidth>0")
         assert p.locator('[data-count="0"]').get_attribute("aria-pressed")=="true"
         assert 1 <= p.locator(".all-samples [data-sample]").count() <= 8
+        open_adjustments(p)
         act('[data-count="5"]')
         five = js("MuseumPalette.study().colors.map(c=>c.hex)")
         assert len(five)==5
@@ -384,24 +451,27 @@ def exercise(browser, base, width, out):
         act("[data-pin]")
         act('[data-count="1"]')
         assert js("MuseumPalette.study().colors.map(c=>c.hex)")==[five[2]]
+        assert p.locator(".study-ratios dd b").all_inner_texts()==["100%", "100%"]
+        act(".pick-breakdown summary")
         assert p.locator(".pick-bars b").all_inner_texts()==["≈ 100%", "100%"]
+        act(".pick-breakdown summary")
         act('[data-count="5"]')
-        assert p.inner_text(".pick-line code")==five[2]
+        assert p.inner_text(".pick-line [data-hex] code")==five[2]
         act("[data-style=neon]")
         act("[data-style=original]")
         assert js("MuseumPalette.study().colors.filter(c=>c.pin).map(c=>c.hex)")==[five[2]]
-        assert p.inner_text(".pick-line code")==five[2]
+        assert p.inner_text(".pick-line [data-hex] code")==five[2]
         act("[data-pin]")
         act('[data-count="7"]')
         assert js("MuseumPalette.study().colors.map(c=>c.hex)")[:5]==five
         act('[data-count="5"]')
         act("[data-sample='0']")
         p.wait_for_selector(".sample-overlay.isolated i")
-        assert p.inner_text(".pick-line code")==five[0]
+        assert p.inner_text(".pick-line [data-hex] code")==five[0]
         assert js("MuseumPalette.study().colors.reduce((s,c)=>s+c.weight,0)") == 100
         snap("trace")
         act("[data-extra='0']")
-        assert p.inner_text(".pick-heading .palette-save") == "保存这 5 色"
+        assert p.inner_text(".palette-actions .palette-save") == "保存这 5 色"
         act(".study .palette-save")
         assert "已保存" in p.inner_text(".palette-save")
         assert not js("pinned(readingKey)")
@@ -414,7 +484,7 @@ def exercise(browser, base, width, out):
         assert p.locator(".style-list [data-style]").count()==6
         assert p.locator(".style-list [data-style=original]").get_attribute("aria-pressed")=="true"
         act("[data-style=vintage]")
-        assert p.inner_text(".pick-result .palette-save") == "保存这 5 色"
+        assert p.inner_text(".palette-actions .palette-save") == "保存这 5 色"
         reference = js("MuseumPalette.study().colors[0]")
         act('[data-sample="0"]')
         for field in ["hex","referenceHex"]:
@@ -422,7 +492,7 @@ def exercise(browser, base, width, out):
         act('[data-lock="2"]')
         act("[data-style=mist]")
         act('[data-sample="2"]')
-        assert p.inner_text(".pick-line code")==five[2] and p.locator(".sample-overlay").is_visible()
+        assert p.inner_text(".pick-line [data-hex] code")==five[2] and p.locator(".sample-overlay").is_visible()
         assert not p.locator("[data-loom-here], [data-to-loom]").count()
         act("[data-release]")
         act("[data-style=original]")
@@ -516,13 +586,13 @@ def exercise(browser, base, width, out):
         act(".palette-more [data-folder]")
         manual = p.locator('.mix-row[data-index="2"] code').inner_text()
         act('.mix-row[data-index="2"] [data-source]')
-        p.wait_for_function('hex=>document.querySelector(".pick-line code")?.textContent===hex',arg=manual)
+        p.wait_for_function('hex=>document.querySelector(".pick-line [data-hex] code")?.textContent===hex',arg=manual)
         assert p.locator(".sample-overlay.isolated").is_visible()
         assert p.locator("[data-pin]").get_attribute("aria-pressed") == "true"
         act(".palette-more [data-folder]")
         act('.mix-row[data-index="0"] [data-source]')
         p.wait_for_selector(".study .sample-overlay.isolated i")
-        assert p.inner_text(".pick-line code")==five[0]
+        assert p.inner_text(".pick-line [data-hex] code")==five[0]
         assert js("MuseumPalette.study().key===MuseumCollection.byId.get('wave').photos[0].key")
         view("#favorites", ".previewStrip[data-id=wave]")
         for k in ("morpho", "eye"):
@@ -536,7 +606,7 @@ def exercise(browser, base, width, out):
             p.wait_for_selector("#viewer", state="hidden")
         # Keep the same mixed collection, order and text search in every layout.
         view("#catalog", "#grid .entryCard")
-        check_color_query(p, width <= 790)
+        check_color_query(p, compact_finder)
         p.fill("#query", "绘画")
         act(".site-tools .find-colors")
         p.wait_for_selector(".color-finder[open] .folio-open")
@@ -547,9 +617,10 @@ def exercise(browser, base, width, out):
         preview = first.locator(".finder-samples button").evaluate_all("bs=>bs.map(b=>b.title.split(' ')[0])")
         act(".folio-open")
         p.wait_for_selector(".study [data-return-finder]")
-        assert p.locator(".pick-strip code").all_text_contents()==preview
+        assert swatch_hexes(p)==preview
+        open_adjustments(p)
         act('[data-count="7"]')
-        assert p.locator(".pick-strip code").count()==7
+        assert len(swatch_hexes(p))==7
         act('.study [data-act=stepRead][data-id="1"]')
         assert js("DB[readingKey].cat") == "绘画"
         assert p.locator(".return-links > *").count() == 1
@@ -727,6 +798,7 @@ def exercise(browser, base, width, out):
         act(".collection-search [data-act=resetCatalog]")
         assert p.inner_text("#total") == "900 件"
         act(".previewStrip[data-id=morpho]")
+        open_adjustments(p)
         act("[data-style=mist]")
         p.wait_for_function("document.querySelector('.sample img')?.naturalWidth>0")
         act(".sample")
@@ -806,14 +878,15 @@ def exercise(browser, base, width, out):
         act('.saved-set [data-action=load]')
         assert p.locator(".mix-row").count() == 2
         snap("saved-colors")
-        view("#study?id=si1154106&photo=1&hall=cabinet&type=矿物&tab=colors&n=3", ".style-list")
+        view("#study?id=si1154106&photo=1&hall=cabinet&type=矿物&tab=colors&n=3", ".pick-strip")
         p.wait_for_function("document.querySelector('.sample img')?.naturalWidth>0")
         assert not p.locator(".study .scheme-options, .study [data-colors]").count()
         snap("azurite")
+        open_adjustments(p)
         for mode in js("MuseumStyles.keys.slice(1)"):
             act(f".style-list [data-style={mode}]")
             assert p.locator(".style-list [aria-pressed=true]").get_attribute("data-style") == mode
-            assert p.locator(".pick-strip code").all_text_contents() == js(
+            assert swatch_hexes(p) == js(
                 "mode=>MuseumStyles.derive(MuseumPicker.extract(MuseumPalette.study().key,3),mode,3).colors.map(c=>c.hex)", mode
             )
             assert ("style=" + mode) in p.url
@@ -829,6 +902,7 @@ def exercise(browser, base, width, out):
         act(".folder-status button")
         assert p.locator(".mix-row").count() == 2
         act(".back-wall")
+        open_adjustments(p)
         p.wait_for_selector(f'.style-list [data-style={mode}][aria-pressed=true]')
         assert "style="+mode in p.url and js("category") == "矿物"
         act('[data-style="original"]')
@@ -853,7 +927,9 @@ def exercise(browser, base, width, out):
         view("#study?id=morpho-didius-eo400046-dsp&photo=1&palette=mist", ".palette-row")
         assert "手调配色" in p.inner_text(".palette-origin")
         act(".palette-row [data-add='1']")
-        view("#study?id=si1065393&tab=colors&colors=raw", ".sample-method")
+        view("#study?id=si1065393&tab=colors&colors=raw", ".pick-strip")
+        open_adjustments(p)
+        assert p.is_visible(".sample-method")
         assert p.locator('[data-count="0"]').get_attribute("aria-pressed")=="true"
         act('[data-count="5"]')
         original = js("MuseumPalette.study().colors.map(c=>c.hex)")
@@ -867,7 +943,7 @@ def exercise(browser, base, width, out):
         assert p.locator(".mix-row [data-source]").count() == 6
         snap("six-colors")
         act('.mix-row[data-index="3"] [data-source]')
-        p.wait_for_function('hex=>document.querySelector(".pick-line code")?.textContent===hex',arg=original[3])
+        p.wait_for_function('hex=>document.querySelector(".pick-line [data-hex] code")?.textContent===hex',arg=original[3])
         assert p.locator(".sample-overlay.isolated").is_visible()
         assert p.locator('.original-picker').is_visible()
         act('[data-act=returnToList]')
@@ -892,13 +968,17 @@ def exercise(browser, base, width, out):
         if p.locator(".mix-row").count():
             act(".mix-editor [data-clear]")
         view("#study?id=cma165186&tab=colors", ".pick-strip")
+        open_adjustments(p)
         act('[data-count="5"]')
         assert p.locator('.pick-count [tabindex="0"]').count() == 1
         assert p.locator('.pick-strip [tabindex="0"]').count() == 1
         p.focus('.pick-strip [tabindex="0"]')
         p.keyboard.press("ArrowRight")
-        assert p.inner_text(".pick-line code") == "#2F8B33"
+        assert p.inner_text(".pick-line [data-hex] code") == "#2F8B33"
+        assert p.locator(".study-ratios dd b").all_inner_texts() == ["0.6%", "4%"]
+        act(".pick-breakdown summary")
         assert p.locator(".pick-bars b").all_inner_texts() == ["≈ 0.6%", "4%"]
+        act(".pick-breakdown summary")
         act("[data-extra='1']")
         act("[data-sample='3']")
         act("[data-extra='3']")
@@ -928,21 +1008,23 @@ def exercise(browser, base, width, out):
         act('[data-act=stepRead][data-id="-1"]')
         p.wait_for_function("readingKey==='cma165186' && MuseumPalette.study()?.colors.filter(c=>c.pin).length===2")
         assert js("MuseumPalette.study().colors") == locked
-        assert p.inner_text(".pick-line code") == locked[4]["hex"]
+        assert p.inner_text(".pick-line [data-hex] code") == locked[4]["hex"]
         p.focus(".sample")
         p.keyboard.press("Shift+ArrowRight")
         p.keyboard.press("Tab")
         assert p.locator(".sample-marker").is_hidden()
         assert p.locator(".sample-overlay.isolated i").is_visible()
+        open_adjustments(p)
         act("[data-style=neon]")
         act(".sample")
         p.wait_for_function("MuseumPalette.study()?.colors.filter(c=>c.pin).length===3")
-        manual = p.inner_text(".pick-line code")
+        manual = p.inner_text(".pick-line [data-hex] code")
         p.reload()
         p.wait_for_function("MuseumPalette.study()?.colors.filter(c=>c.pin).length===3")
-        assert p.inner_text(".pick-line code") == manual
+        assert p.inner_text(".pick-line [data-hex] code") == manual
         assert p.locator("[data-style=neon]").get_attribute("aria-pressed") == "true"
         act("[data-pin]")
+        open_adjustments(p)
         act("[data-style=original]")
         p.wait_for_function("MuseumPalette.study()?.colors.filter(c=>c.pin).length===2")
         assert js("MuseumPalette.study().colors") == locked

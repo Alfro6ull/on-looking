@@ -93,7 +93,9 @@ function showDraftStatus(edit, state = persistOK ? 'pending' : 'failed') {
   let text;
   if (edit) text = noteStatus[edit][state];
   else if (state === 'failed') text = '暂存不可用，刷新会丢失';
-  else text = $('#itemNote').value ? '已恢复本机草稿' : '输入后自动暂存到当前浏览器';
+  else text = $('#itemNote').value ? '已恢复本机草稿' : '';
+  $('#copyDraft').hidden = state !== 'failed' || !$('#itemNote').value.trim();
+  $('#itemNoteHelp').hidden = state === 'failed';
   if (status.textContent !== text) status.textContent = text;
   status.classList.toggle('failed', state === 'failed');
 }
@@ -133,6 +135,16 @@ function bindItemNotes(k, photoKey, question) {
   input.value = saved.drafts[draft] || '';
   updateDraftControls(input);
   showDraftStatus(pendingNotes.get(draft));
+  $('#copyDraft').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(input.value);
+      toast('已复制草稿');
+    } catch {
+      input.focus();
+      input.select();
+      toast('草稿已选中，请手动复制');
+    }
+  };
   input.oninput = () => {
     updateDraftControls(input);
     const text = input.value.trim() ? input.value : '';

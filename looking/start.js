@@ -214,7 +214,7 @@ function routeState(y = 0) {
   return {
     y,
     entry: view === 'revisit' ? revisitId : null,
-    browseLayout, query, category,
+    browseLayout, query, category, ...colorResults.route(),
     ...(view === 'entry' ? {origin: entryOrigin, gridAnchor:history.state?.gridAnchor} : {}),
   };
 }
@@ -266,6 +266,9 @@ function restoreRoute() {
     }
   }
   const next = resolvePage(name, p, state);
+  if (next === 'catalog' || (next === 'entry' && entryOrigin === 'catalog')) {
+    colorResults.prepare({mode:p.get('match') || state.match, memory:state.resultMemory, params:p});
+  }
   const returningToGrid = view === 'entry' && next === 'catalog';
   const redirect = name && !['loom', 'study'].includes(name) && next !== name && next !== 'entry';
   routing = true;

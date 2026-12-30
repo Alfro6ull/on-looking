@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from picker_controls import open_adjustments, swatch_hexes
 
 def check(browser,base,width,out):
     small=width<700
@@ -32,7 +33,7 @@ def check(browser,base,width,out):
         p.wait_for_timeout(140)
         if out:
             p.screenshot(path=out/f"{width}-{name}.png",full_page=True)
-        overflow=p.evaluate("""Array.from(document.querySelectorAll('.original-picker,.pick-change,.pick-locks,.style-list,.style-list button,.pick-strip button,.pick-line,.pick-table,.palette-actions')).filter(e=>e.clientWidth>0 && e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.textContent.slice(0,25),e.clientWidth,e.scrollWidth])""")
+        overflow=p.evaluate("""Array.from(document.querySelectorAll('.original-picker,.pick-change,.pick-locks,.style-list,.style-list button,.pick-strip button,.pick-line,.study-ratios,.picker-adjust,.pick-table,.palette-actions')).filter(e=>e.clientWidth>0 && e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.textContent.slice(0,25),e.clientWidth,e.scrollWidth])""")
         assert not overflow,overflow
         assert not errors,errors
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
@@ -43,9 +44,33 @@ def check(browser,base,width,out):
     def trial():
         return p.locator(".studio-swatches [data-ink]").evaluate_all("buttons=>buttons.map(b=>[b.title,parseFloat(b.textContent)])")
     try:
+        view(base.rstrip("/")+"/#study?id=morpho-didius-eo400046-dsp&photo=1&hall=cabinet&tab=colors&n=3")
+        frame=p.locator(".study-view .frame").bounding_box()
+        panel=p.locator(".original-picker").bounding_box()
+        if width<=940:
+            assert frame["y"]+frame["height"]<=panel["y"]
+        else:
+            assert frame["x"]+frame["width"]<=panel["x"]
+        assert p.inner_text(".pick-line [data-hex] code")=="#4979D8"
+        assert p.locator(".study-ratios dt").all_inner_texts()==["取色区占比","建议用量"]
+        assert p.locator(".study-ratios dd b").all_inner_texts()==["58.1%","49%"]
+        act('[data-sample="1"]')
+        assert p.inner_text(".pick-line [data-hex] code")==colors()[1]["hex"]
+        measured,usage=p.locator(".study-ratios dd b").all_inner_texts()
+        assert usage==str(colors()[1]["weight"])+"%"
+        act(".pick-breakdown summary")
+        assert p.is_visible(".pick-bars") and not p.is_visible(".pick-count")
+        assert p.locator(".pick-bars b").all_inner_texts()==["≈ "+measured,usage]
+        shot("ratios")
         page=base.rstrip("/")+"/#study?id=ornithoptera-priamus-nhmuk013603364&tab=colors"
         view(page)
         shot("auto")
+        assert not p.locator(".picker-adjust").evaluate("el => el.open")
+        assert not p.is_visible(".pick-count") and not p.is_visible(".style-list")
+        assert p.is_visible(".study-ratios") and not p.is_visible(".pick-bars")
+        assert p.is_visible(".palette-save") and p.is_visible(".palette-copy") and p.is_visible(".study [data-try]")
+        act(".picker-adjust summary")
+        assert p.is_visible(".pick-count") and p.is_visible(".style-list")
         if small:
             muted=p.locator('[data-style="muted"]')
             muted.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
@@ -71,6 +96,8 @@ def check(browser,base,width,out):
         assert styled[-1].get("added") and "x" not in styled[-1]
         act('[data-sample="5"]')
         assert "创作色" in p.inner_text(".pick-change")
+        assert p.locator(".study-ratios dt").all_inner_texts()==["建议用量"]
+        assert p.locator(".study-ratios dd b").all_inner_texts()==["6%"]
         assert not p.locator(".sample-overlay i, [data-pin]:visible").count()
         shot("mist")
         act(".pick-breakdown summary")
@@ -90,6 +117,7 @@ def check(browser,base,width,out):
         view(localurl)
         assert sig(colors())==sig(region) and "创作色" in p.inner_text(".pick-change")
         shot("region")
+        open_adjustments(p)
         act('[data-scope="subject"]')
         assert sig(colors())==sig(styled)
         for n in (8,4,2,6):
@@ -110,8 +138,13 @@ def check(browser,base,width,out):
             current=colors()
             assert len(current)==8 and sum(c["weight"] for c in current)==100
             assert [c["hex"] for c in current if c.get("pin")]==[orig[i]["hex"] for i in (1,2)]
-            assert p.locator(".pick-strip code").all_text_contents()==[c["hex"] for c in current]
+            assert swatch_hexes(p)==[c["hex"] for c in current]
         shot("eight")
+        assert p.locator(".pick-strip strong").all_inner_texts()==[str(c["weight"])+"%" for c in current]
+        if small:
+            assert p.locator(".pick-strip b:visible").all_inner_texts()==list("12345678")
+            assert p.locator(".pick-strip button").evaluate_all(
+                "bs=>bs.every(b=>b.offsetWidth>=44 && b.offsetHeight>=44)")
         act(".pick-breakdown summary")
         shot("table")
         act(".pick-breakdown summary")
@@ -125,7 +158,7 @@ def check(browser,base,width,out):
         p.goto("about:blank")
         view(url)
         assert sig(colors())==sig(current),sig(colors())
-        assert p.locator('.pick-line code').inner_text()==current[4]["hex"]
+        assert p.locator('.pick-line [data-hex] code').inner_text()==current[4]["hex"]
         act(".study .palette-save")
         assert p.evaluate("MuseumPaletteFolder.count()")==1
         act(".study [data-try]")
@@ -141,6 +174,15 @@ def check(browser,base,width,out):
         view(printurl)
         p.wait_for_selector(".print-studio[open]")
         assert trial()==changed
+        assert p.get_attribute("[data-ink='4']","aria-pressed")=="true"
+        act("[data-ink='7']")
+        act("[data-source-print]")
+        p.wait_for_selector(".studio-source[open]")
+        assert "创作色" in p.inner_text(".studio-source")
+        assert not p.is_visible(".studio-source .source-photo i")
+        p.keyboard.press("Escape")
+        p.wait_for_selector(".studio-source",state="hidden")
+        assert p.get_attribute("[data-ink='7']","aria-pressed")=="true" and trial()==changed
         assert p.locator('[data-ratio="0"]').inner_text()=="初始比例"
         act(".print-studio [data-mix-print]")
         p.wait_for_selector(".mix-row")
@@ -149,11 +191,12 @@ def check(browser,base,width,out):
         p.wait_for_selector(".original-picker")
         p.wait_for_function("document.querySelectorAll('[data-lock][aria-pressed=true]').length===2")
         assert sig(colors())==sig(current)
-        assert p.locator('.pick-line code').inner_text()==current[7]["hex"] and "创作色" in p.inner_text(".pick-change")
+        assert p.locator('.pick-line [data-hex] code').inner_text()==current[7]["hex"] and "创作色" in p.inner_text(".pick-change")
         act(".site-tools [data-id=favorites]")
         act(".saved-set .saved-title a")
         p.wait_for_function("document.querySelectorAll('[data-lock][aria-pressed=true]').length===2")
         assert sig(colors())==sig(current)
+        open_adjustments(p)
         act("[data-release]")
         act(".sample")
         manual=colors()
@@ -172,6 +215,7 @@ def check(browser,base,width,out):
         assert trial()==[[c["hex"],c["weight"]] for c in manual]
         act(".print-studio [data-dismiss]")
         assert sig(colors())==sig(manual)
+        open_adjustments(p)
         act("[data-scope=detail]")
         act("[data-scope=subject]")
         assert sig(colors())==sig(manual)
@@ -184,6 +228,7 @@ def check(browser,base,width,out):
         view(base.rstrip("/")+"/#study?id=wave&hall=journal&tab=colors&n=8&style=neon")
         assert len(colors())==8
         shot("wave")
+        open_adjustments(p)
         act('[data-count="1"]')
         p.locator("[data-pin]").evaluate("el=>el.scrollIntoView({block:'center'})")
         p.wait_for_timeout(200)
@@ -205,9 +250,10 @@ def check(browser,base,width,out):
         eight=colors()
         act(".study [data-add-set]")
         act('.mix-row[data-index="7"] [data-source]')
+        open_adjustments(p)
         p.wait_for_selector('[data-count="8"][aria-pressed=true]')
         assert sig(colors())==sig(eight)
-        assert p.locator(".pick-line code").inner_text()==eight[7]["hex"]
+        assert p.locator(".pick-line [data-hex] code").inner_text()==eight[7]["hex"]
         act('[data-style="atelier"]')
         for i in (7,1,2,3):
             act(f'[data-lock="{i}"]')
@@ -221,20 +267,30 @@ def check(browser,base,width,out):
         p.wait_for_function("document.querySelectorAll('[data-lock][aria-pressed=true]').length===4")
         assert sig(colors())==sig(full)
         assert p.locator('[data-count="0"]').get_attribute("aria-pressed")=="true"
+        open_adjustments(p)
         act('[data-count="6"]')
         assert p.locator('[data-style="atelier"]').get_attribute("aria-pressed")=="true"
         act(".study [data-try]")
         assert p.inner_text("[data-mix-print]")=="替换已选"
+        prior=p.evaluate("MuseumPaletteFolder.selected()")
+        assert len(prior)==4
         act("[data-mix-print]")
+        act("[data-cancel-mix]")
+        assert p.is_visible(".print-studio[open]") and len(trial())==6
+        assert p.evaluate("MuseumPaletteFolder.selected()")==prior
+        act("[data-mix-print]")
+        act("[data-confirm-mix]")
         p.wait_for_selector(".mix-row")
         assert p.locator(".mix-row").count()==6
         act(".folder-status button")
         assert p.locator(".mix-row").count()==4
+        assert p.evaluate("MuseumPaletteFolder.selected()")==prior
         assert not errors,errors
         view(base.rstrip("/")+"/#study?id=cma165186&tab=colors&n=5&style=mist")
         assert [c["hex"] for c in colors()]==["#C4E2BC","#619363","#103323","#405745","#A37AEA"]
         assert [c["weight"] for c in colors()]==[53,6,19,14,8]
         shot("vase")
+        open_adjustments(p)
         act('[data-count="3"]')
         assert [c["hex"] for c in colors()]==["#C4E2BC","#103323","#A37AEA"]
         assert [c["weight"] for c in colors()]==[65,27,8]

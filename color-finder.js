@@ -194,18 +194,37 @@
     const allowed = new Set(matches(keyword,scope).map(k => holding(k).id));
     return allowed.size ? {hue,keyword,allowed} : null;
   }
-  function choices({hue,keyword,allowed},inFinder) {
-    const {id,color} = hues.get(hue);
-    const objects = new Set();
-    let palettes = 0;
+  function colorMatches({hue,allowed},inFinder) {
+    const {id} = hues.get(hue);
+    const image = [], card = [];
+    catalog ??= index();
     for (const row of catalog) {
       if (!allowed.has(row.record.id) || (inFinder && !matchesSource(row.p))) continue;
       // Applying a suggestion replaces only that colour group. Count the
       // same photographs and palettes the remaining filters will admit.
       const missing = inFinder ? missingGroups(row) : [];
-      if (id && row.wings.includes(id) && missing.every(g => g === "image")) objects.add(row.record.id);
-      if (row.p.tags.hue.includes(hue) && missing.every(g => g === "hue")) palettes++;
+      if (id && row.wings.includes(id) && missing.every(g => g === "image")) image.push(row);
+      if (row.p.tags.hue.includes(hue) && missing.every(g => g === "hue")) card.push(row);
     }
+    return {image,card};
+  }
+  // Both surfaces use the same photographs, available schemes and ordering.
+  // The image count is per holding, the colour-card count per matching scheme.
+  function searchGroups(idea) {
+    const {image,card} = colorMatches(idea,false);
+    const group = rows => {
+      const ordered = [...byHolding(rows).values()];
+      varyFirstPage(ordered);
+      return new Map(ordered.map(({record,entries}) => [specimenKeys.get(record.id) || record.id,entries]));
+    };
+    return {image:group(image),card:group(card),palettes:card.length};
+  }
+  function choices(idea,inFinder) {
+    const {hue,keyword} = idea;
+    const {color} = hues.get(hue);
+    const {image,card} = colorMatches(idea,inFinder);
+    const objects = new Set(image.map(row=>row.record.id));
+    const palettes = card.length;
     if (!objects.size && !palettes) return "";
     const option = (target,label,count) => `<button type="button" data-color-search="${target}" data-keyword="${esc(keyword)}" data-hue="${hue}">
       <i style="background:${color}"></i><strong>${label}含${hue}</strong><span>${count}</span>${icon("right")}</button>`;
@@ -357,6 +376,15 @@
     return !special && subject === "全部" && !finderInput.value.trim() && !hasPaletteFilters();
   }
   let browseOrder = [];
+  function byHolding(rows) {
+    const collections = new Map();
+    for (const entry of rows) {
+      const {record} = entry;
+      if (!collections.has(record.id)) collections.set(record.id,{record,entries:[]});
+      collections.get(record.id).entries.push(entry);
+    }
+    return collections;
+  }
   function shuffledHoldings(collections) {
     // Keep the catalogue's category mix. Only swap the opening cards, so
     // prints and the previous page are still available further down.
@@ -412,12 +440,7 @@
       const ref = special.similar;
       pool = pool.filter(e=>e.p.id !== ref.id).map(e=>({...e,delta:lib.distance(e.p,ref)})).sort((a,b)=>a.delta-b.delta);
     } else if (special?.random) pool = [special.random];
-    const collections = new Map();
-    for (const entry of pool) {
-      const {record} = entry;
-      if (!collections.has(record.id)) collections.set(record.id,{record,entries:[]});
-      collections.get(record.id).entries.push(entry);
-    }
+    const collections = byHolding(pool);
     if (defaultView()) {
       // Reuse the same order for more results, cleared filters and back navigation.
       if (!browseOrder.length || (!archive.open && !lastOpened)) browseOrder = shuffledHoldings(collections);
@@ -493,6 +516,7 @@
     else syncSwatches();
     archive.dataset.hall = document.body.dataset.hall;
     archive.showModal();
+    if (shortcut?.expand && q("[data-toggle]").offsetWidth) setFilterOpen(true);
     applyScrollPosition();
     if (lastOpened) {
       scroll.scrollTop = lastOpened.top;
@@ -610,6 +634,7 @@
     },0);
     else if (archive.open) archive.close();
   });
-  window.MuseumFinder = Object.freeze({similar, show, suggest, matchesFor, step,
+  window.MuseumFinder = Object.freeze({similar, show, suggest, matchesFor, step, colorQuery, searchGroups,
+    get indexed(){return Boolean(catalog);},
     get returning(){return returning();}, get count(){return cards?.length || 0;}});
 })();

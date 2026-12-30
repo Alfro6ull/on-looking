@@ -17,8 +17,6 @@
   #museum.study[data-section=colors][data-color-view=raw] .sample {-webkit-touch-callout:none;user-select:none}
 }
 #museum.study[data-section=colors][data-color-view=raw] {overflow-anchor:none}
-#museum.study .palette-actions {grid-template-columns:1.4fr 1fr .8fr .8fr}
-#museum.study[data-color-view=raw] .palette-actions {grid-template-columns:1.25fr 1fr 1fr}
 #live:has([data-act=savePickedPalette]) {
   padding:6px 15px;border-radius:5px;background:#201a1e;border:1px solid #ac8968
 }
@@ -94,22 +92,6 @@
 #museum .pick-heading [data-release] {color:var(--gold);min-height:40px}
 #museum .pick-heading:has(.lock-total),#museum .pick-result {min-height:40px}
 #museum .pick-heading .lock-total:empty {display:none}
-#museum .pick-heading .palette-save {
-  display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-left:auto;
-  min-height:40px;min-width:8em;padding:0 14px;border-radius:4px;white-space:nowrap;
-  font:600 15px/1.4 var(--ui);color:var(--pressed);background:var(--highlight)
-}
-#museum .pick-heading .palette-save:hover {filter:brightness(1.08)}
-@container palette (max-width:472px) {
-  #museum .pick-heading .palette-save {font-size:14px;min-width:7.5em;padding:0 10px}
-  #museum .pick-result:has(.palette-save) {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px}
-  #museum .pick-result:has(.palette-save) .pick-change {margin-left:0}
-  #museum .pick-result .palette-save {grid-area:1/2/3/3}
-}
-@container palette (max-width:376px) {
-  #museum .pick-heading .lock-total,#museum .pick-heading .palette-save svg {display:none}
-  #museum .pick-heading .palette-save {min-width:7em;padding:0 7px}
-}
 #museum .pick-locks,#museum .pick-strip {display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px}
 #museum .pick-locks button,#museum .pick-strip button {
   position:relative;display:flex;justify-content:center;align-items:center;
@@ -120,9 +102,7 @@
 #museum .pick-locks button[aria-pressed=false] svg {opacity:.74}
 #museum :is(.pick-locks,.pick-strip) button:hover {box-shadow:inset 0 0 0 2px currentColor}
 #museum :is(.pick-locks,.pick-strip) button:focus-visible {outline-color:currentColor;outline-offset:-4px}
-#museum .pick-heading :is(.style-summary,.pick-change) {margin-left:auto}
-#museum .pick-heading .pick-change {display:flex;align-items:center;gap:5px;font-size:13px;font-variant-numeric:tabular-nums}
-#museum .pick-change i {width:14px;height:14px;border-radius:2px;box-shadow:inset 0 0 0 1px var(--hair)}
+#museum .pick-heading .style-summary {margin-left:auto}
 #museum .style-picker {border-top:1px solid var(--hair)}
 #museum .style-list {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 #museum .style-list button {
@@ -141,7 +121,6 @@
 #museum .pick-strip button {flex-direction:column;gap:2px;height:88px}
 #museum .pick-strip button>span {display:flex;align-items:center;height:16px;font:500 12px/1.3 var(--ui)}
 #museum .pick-strip strong {font:500 17px/1.3 var(--serif);letter-spacing:.015em}
-#museum .original-picker .pick-strip button code {font:500 12px/1.4 var(--mono);letter-spacing:-.025em;color:inherit}
 #museum .pick-strip button[aria-pressed=true]::after {
   content:"";position:absolute;bottom:5px;width:16px;height:2px;background:currentColor;border-radius:2px
 }
@@ -150,24 +129,19 @@
   #museum .pick-locks,#museum .pick-strip {grid-template-columns:repeat(var(--compact),minmax(0,1fr))}
 }
 @container palette (max-width:376px){
-  #museum .pick-heading .pick-change {font-size:11px;gap:3px}
   #museum .pick-heading h3 {font-size:15px}
-  #museum .pick-change i {display:none}
-  #museum .original-picker .pick-strip button code {font-size:11px}
   #museum .original-picker .pick-table code,#museum .pick-table :is(td,th) {font-size:11px}
   #museum .pick-table [data-show] i {display:none}
 }
 #museum .pick-line,#museum .pick-notice,#museum .pick-line button,#museum .pick-table button {
   display:flex;align-items:center;gap:8px
 }
-#museum .pick-line {gap:clamp(8px,3.5cqw,22px)}
 #museum .pick-line button {min-height:40px;font-size:15px;white-space:nowrap}
 #museum .pick-line [data-hex] {margin-right:auto}
 #museum .original-picker code {font:500 16px var(--mono)}
 #museum .original-picker :is([data-hex], [data-show]) i {
   width:23px;height:23px;box-shadow:inset 0 0 0 1px var(--hair);border-radius:50%
 }
-#museum .pick-line [data-pin] {border:1px solid var(--rule);border-radius:4px;padding:0 13px}
 #museum .pick-line [data-pin][aria-pressed=true] {color:var(--gold);border-color:currentColor}
 #museum .pick-line button[data-extra] {color:var(--gold)}
 #museum .pick-notice {justify-content:space-between;min-height:40px;margin:0 0 2px}
@@ -199,7 +173,6 @@
 #museum .pick-table button {min-height:34px}
 #museum .pick-table button[aria-pressed=true] {color:var(--gold);text-decoration:underline;text-underline-offset:4px}
 #museum.study[data-color-view=raw] .palette-more {padding-top:7px}
-#museum.study[data-color-view=raw] .palette-actions {margin-top:14px}
 #museum.study .try-bar {gap:8px 16px;flex-wrap:wrap}
 #museum.study .palette-more button {border:0;padding-inline:0;font-weight:500;color:var(--soft)}
 #museum.study .palette-more button:hover {color:var(--gold)}
@@ -218,7 +191,6 @@
   #museum .pick-strip {margin:8px 0 6px}
   #museum .pick-strip button {height:78px}
   #museum .pick-line button {font-size:14px;min-height:42px;gap:6px}
-  #museum .pick-line [data-pin] {padding:0 9px}
   #museum .original-picker code {font-size:14px}
   #museum .pick-bars {padding-top:8px;font-size:14px}
   #museum .pick-bars>div {min-height:34px;gap:6px}
@@ -230,11 +202,7 @@
   #museum.study .palette-actions {font-size:13px}
   #museum.study .palette-actions [data-tools] svg {display:none}
   #museum.study .palette-more button {font-size:13px}
-  #museum .pick-line {gap:5px}
   #museum .pick-line button {gap:4px;font-size:13px}
-  #museum .pick-line [data-pin] {padding:0 6px}
-  #museum .pick-line [data-hex] i {width:16px;height:16px}
-  #museum .pick-line [data-pin] svg {display:none}
   #museum :is(.pick-count,.pick-range) button {min-height:40px;font-size:13px}
 }
 @container palette (max-width:472px) {

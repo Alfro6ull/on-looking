@@ -43,7 +43,7 @@
   const svg = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const leftArrow = svg("m15 5-7 7 7 7");
   const rightArrow = svg("m9 5 7 7-7 7");
-  function fragment(mode, id = "", photoIndex = null, {tab, scheme, count, style, resume, slot} = {}) {
+  function fragment(mode, id = "", photoIndex = null, {tab, scheme, count, style, scope, resume, slot} = {}) {
     const args = new URLSearchParams();
     if (id) args.set("id", id);
     if (photoIndex !== null) args.set("photo", String(photoIndex + 1));
@@ -62,6 +62,7 @@
       } else {
         if (count) args.set("n",count);
         if (style) args.set("style",style);
+        if (scope === "detail") args.set("scope",scope);
         if (slot !== undefined) args.set("slot",slot);
       }
     }
@@ -338,11 +339,11 @@
     const subtitle = record.name && title !== latin(record) ? latin(record) : "";
     const longTitle = title.replace(/[^\x00-\xff]/g, "xx").length > 14;
     const longSubtitle = subtitle.replace(/[^\x00-\xff]/g, "xx").length > 19;
-    main.innerHTML = `<div class="study-view" data-tone="${tone}">
-      <div class="study-toolbar">
-        <div class="return-links">${origin}</div>
-        <div class="step-tools" ${isolated ? "hidden" : ""}>${btn("stepRead","上一件","left","-1","plain")}${btn("stepRead","下一件","right","1","plain")}</div>
-      </div>
+    main.innerHTML = `<div class="study-toolbar">
+      <div class="return-links">${origin}</div>
+      <div class="step-tools" ${isolated ? "hidden" : ""}>${btn("stepRead","上一件","left","-1","plain")}${btn("stepRead","下一件","right","1","plain")}</div>
+    </div>
+    <div class="study-view" data-tone="${tone}">
       <header class="study-heading">
         <div>
           <h1 tabindex="-1" class="${longTitle ? "long-title" : ""}">${escape(title)}</h1>
@@ -368,7 +369,7 @@
       </div>
       ${question ? `<aside class="observation" aria-labelledby="observationTitle">
         <div><h2 id="observationTitle">观察提示</h2>
-          ${btn("writeEntry","记下这一点","note",k,"plain",'aria-describedby="observationText"')}</div>
+          ${btn("writeEntry","<span>记下这一点</span>","note",k,"plain",'aria-describedby="observationText"')}</div>
         <p id="observationText">${escape(question)}</p>
       </aside>` : ""}
       <section class="object-info" role="tabpanel" id="itemPanel-info" aria-labelledby="itemTab-info" tabindex="0">
@@ -395,10 +396,12 @@
       </section>` : ""}
       <section role="tabpanel" id="itemPanel-notes" aria-labelledby="itemTab-notes">
         <label for="itemNote">写笔记</label>
-        <textarea id="itemNote" aria-describedby="${question ? 'observationText ' : ''}itemDraftStatus" maxlength="400" rows="5" placeholder="记下你注意到的细节或灵感…"></textarea>
+        <small id="itemNoteHelp">草稿自动暂存在此浏览器，保存后可在「我的」查看。</small>
+        <textarea id="itemNote" aria-describedby="${question ? 'observationText ' : ''}itemNoteHelp itemDraftStatus" maxlength="400" rows="5" placeholder="记下你注意到的细节或灵感…"></textarea>
         <div class="note-actions">
           <small id="itemDraftStatus" role="status"></small>
           <button type="button" id="retryNote" data-act="retrySave" aria-label="重试保存到本机">重试</button>
+          <button type="button" id="copyDraft" hidden>复制草稿</button>
           <button type="button" id="saveItemNote">保存笔记</button>
         </div>
         <div id="itemHistory"></div>
@@ -413,6 +416,7 @@
     const tabs = [...main.querySelectorAll('[role="tab"]')];
     const params = new URLSearchParams(location.hash.split("?")[1]);
     const start = params.get("tab");
+    const prompt = main.querySelector(".observation");
 
     // An explicit catalogue or journal link opens that exact saved example.
     // Ordinary visits always begin directly in the editable palette.
@@ -421,6 +425,13 @@
       window.MuseumInspiration.options(key).includes(params.get("palette")) ? "source" : "raw";
     function activate(section, update = true) {
       main.dataset.section = section;
+      if (prompt) {
+        // Keep a single prompt (and description for the editor) with the active photo.
+        const colors = section === "colors";
+        if (colors) main.querySelector(".study-view").append(prompt);
+        else main.querySelector(".item-tabs").after(prompt);
+        prompt.querySelector("button span").textContent = colors ? "记一笔" : "记下这一点";
+      }
       for (const tab of tabs) {
         const active = section === tab.dataset.tab;
         tab.setAttribute("aria-selected", active);

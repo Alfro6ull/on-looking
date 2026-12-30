@@ -104,7 +104,7 @@
     const bulk = panel.querySelector("[data-add-set]");
     bulk.innerHTML = action ? (action.replace ? "" : add) + action.label : "";
     bulk.hidden = !action || selection.length === 1;
-    desk.parentElement.hidden = desk.hidden && bulk.hidden;
+    desk.parentElement.hidden = desk.hidden && bulk.hidden && !desk.parentElement.querySelector("[data-tools]");
     bulk.title = action?.replace ? "替换已选颜色和用量，可撤销" : "保留其他已选颜色，按建议用量加入这 " + selection.length + " 色";
     const rawSave = panel.querySelector("[data-save-raw]");
     const savedLabel = folder.persistent ? "已保存 · 查看" : "仅本页 · 重试";
@@ -295,6 +295,10 @@
     const [x, y] = (params.get("point") || "").split(",").map(Number);
     if (route.mode==="study") {
       const mounted=current;
+      // Keep secondary actions below the three main palette actions.
+      const more = panel.querySelector(".palette-more");
+      more.append(panel.querySelector("[data-tools]"));
+      more.after(panel.querySelector("#schemeTools"));
       mounted.picker=window.OriginalPicker.mount({
         panel,photo,readPixel:route.readPixel,
         update(colors) { mounted.samples=colors; sync(); },
@@ -372,7 +376,8 @@
       if (sample !== undefined && raw) return;
       if (button.hasAttribute("data-edit-palette")) {
         edit();
-        panel.querySelector("[data-count][aria-pressed=true]").focus({preventScroll:true});
+        panel.querySelector(".picker-adjust").open = true;
+        panel.querySelector("[data-count][aria-pressed=true]").focus();
         return;
       }
       const name = folder.info(photo.key).name;

@@ -272,7 +272,6 @@ body.journal-open #browse {background:#334638}
 #museum .observation h2 {margin:0;font:600 16px/1.5 var(--ui);letter-spacing:.06em}
 #museum .observation .plain {font:500 15px/1.5 var(--ui);min-height:40px;padding:0;gap:.4em;color:inherit}
 #museum .observation p {margin:0;font:17px/1.7 var(--ui);text-wrap:balance}
-#museum[data-section="colors"] .observation,
 #museum[data-section="notes"] .observation .plain {display:none}
 #museum[data-section="notes"] .observation h2 {margin-bottom:4px}
 #museum .object-info .links {margin:14px 0 0}
