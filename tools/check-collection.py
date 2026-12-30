@@ -8,7 +8,7 @@ import argparse
 
 def check_observation(p):
     # Exercise the first entry from the grid, before either hall has taken focus.
-    assert p.inner_text(".gridHint") == "点图看资料，点色条取色"
+    assert p.inner_text(".gridHint") == "点图看配色，点色条选色"
     assert p.locator("#grid button").count() == 900 * 2 + 898
     p.fill("#query", "圣雷米附近的两棵白杨")
     thumb = p.locator("#grid .cardThumb")
@@ -16,6 +16,8 @@ def check_observation(p):
     assert p.locator("#grid .previewStrip").bounding_box()["height"] >= 30
     thumb.press("Enter")
     assert p.locator(".study-heading h1:focus").count() == 1
+    assert p.is_visible("#itemPanel-colors") and not p.is_visible(".observation")
+    p.click("#itemTab-info")
     question = p.inner_text("#observationText")
     assert "白杨" in question and p.inner_text("#museum").count(question) == 1
     assert p.evaluate("""() => document.querySelector('.observation').getBoundingClientRect().bottom
@@ -31,6 +33,8 @@ def check_observation(p):
     p.click("[data-act=returnToList]")
     assert thumb.evaluate("el => document.activeElement === el")
     p.click("#grid .objectName")
+    assert p.is_visible("#itemPanel-colors")
+    p.click("#itemTab-info")
     assert p.is_visible("#itemPanel-info") and p.inner_text("#observationText") == question
     p.click("[data-act=returnToList]")
     p.click("#grid .previewStrip")
@@ -39,6 +43,8 @@ def check_observation(p):
     assert not p.locator(".gridHint").count()
     p.fill("#query", "路易十五王室纹章地毯")
     p.click("#grid .cardThumb")
+    assert p.is_visible("#itemPanel-colors")
+    p.click("#itemTab-info")
     assert not p.locator(".observation").count() and p.is_visible(".object-info table")
     p.click("[data-act=returnToList]")
     p.fill("#query", "")
@@ -317,6 +323,7 @@ def exercise(browser, base, width, out):
         check_finder_hues(p, width <= 790)
         act('[data-layout="cabinet"]')
         p.wait_for_selector(".wall .main .frame-link")
+        assert p.inner_text(".wall-hint") == "点画框看详情，点色条看配色"
         assert p.locator(".site-tools button:visible").all_text_contents() == ["藏品", "找配色", "我的"]
         frame = p.locator(".exhibits:visible .main")
         href = frame.locator(".frame-link").get_attribute("href")
@@ -420,8 +427,7 @@ def exercise(browser, base, width, out):
         act("[data-release]")
         act("[data-style=original]")
         assert js("MuseumPalette.study().colors.map(c=>c.hex)")==five
-        view("#study?id=si11039524", ".object-info")
-        act("#itemTab-colors")
+        view("#study?id=si11039524", "#itemPanel-colors")
         p.wait_for_function("readingKey==='si11039524'")
         act("[data-extra='0']")
         act(".palette-more [data-folder]")
@@ -481,7 +487,7 @@ def exercise(browser, base, width, out):
         act(".site-tools [data-id=palettes]")
         assert p.locator(".mix-row").count() == 3
         assert not p.locator(".saved-set, .entryCard, .workNav").count()
-        view("#study?id=si1105408", ".study .object-info")
+        view("#study?id=si1105408&tab=info", ".study .object-info")
         assert "海蓝宝石" in p.inner_text(".study-heading")
         assert "矿物标本" in p.inner_text(".object-info")
         assert "#study?id=si1105408" in p.url
@@ -499,8 +505,7 @@ def exercise(browser, base, width, out):
         view("#study?id=morpho-didius-eo400046-dsp&photo=2&palette=neon", ".study .palette-panel")
         p.wait_for_function('MuseumPalette.study().key==="d50255879852a1f8d502"')
         act(".palette-row [data-add]")
-        view("#study?id=cma128056", ".object-info")
-        act("#itemTab-colors")
+        view("#study?id=cma128056", "#itemPanel-colors")
         assert "地毯" in p.inner_text(".study h1")
         act(".palette-more [data-folder]")
         assert p.locator(".mix-row").count() == 5
@@ -521,7 +526,7 @@ def exercise(browser, base, width, out):
         assert js("MuseumPalette.study().key===MuseumCollection.byId.get('wave').photos[0].key")
         view("#favorites", ".previewStrip[data-id=wave]")
         for k in ("morpho", "eye"):
-            view("#study?id=" + js("k=>holding(k).id", k), ".object-info")
+            view("#study?id=" + js("k=>holding(k).id", k) + "&tab=info", ".object-info")
             act("[data-act=zoom]")
             p.wait_for_selector("#viewer[open]")
             assert not p.locator('#viewer a[href*="butterflies"]').count()
@@ -560,7 +565,7 @@ def exercise(browser, base, width, out):
         act("[data-layout=journal]")
         assert js("new Set(matches().map(k=>DB[k].cat)).size") == 1
         act('.journal-spread [data-mode=mist]')
-        assert "tab=info" in p.locator(".journal-specimen .frame-link").get_attribute("href")
+        assert "tab=colors" in p.locator(".journal-specimen .frame-link").get_attribute("href")
         assert "tab=colors" in p.locator(".journal-palette-heading a").get_attribute("href")
         act(".journal-palette-heading a")
         p.wait_for_selector(".study .palette-scheme")
@@ -584,8 +589,11 @@ def exercise(browser, base, width, out):
         act(".collection-search [data-act=resetCatalog]")
         assert p.locator("#grid .entryCard").count() == 900
         act(".cardThumb[data-id=morpho]")
+        assert p.is_visible("#itemPanel-colors")
+        act("#itemTab-info")
         act('.study [data-view="1"]')
         p.wait_for_function("MuseumPalette.study()?.key==='d50255879852a1f8d502'")
+        assert p.is_visible("#itemPanel-info") and "tab=info" in p.url
         assert "圆斑" in p.inner_text("#observationText")
         act("[data-act=zoom]")
         p.wait_for_selector("#viewer[open]")
@@ -677,14 +685,16 @@ def exercise(browser, base, width, out):
         act(".color-finder [data-close]")
         assert p.inner_text("#total") == "1 件"
         act(".cardThumb")
-        p.wait_for_selector("#itemPanel-info")
+        p.wait_for_selector("#itemPanel-colors")
         assert not p.locator(".study .step-tools:visible").count()
-        assert p.locator(".item-tabs [role=tab]").all_text_contents() == ["资料","配色","笔记"]
+        assert p.locator(".item-tabs [role=tab]").all_text_contents() == ["配色","资料","笔记"]
         assert p.locator(".item-tabs").bounding_box()['y'] < js('innerHeight')
         assert p.locator("[role=tabpanel]:visible").count() == 1
+        p.locator("#itemTab-colors").press("ArrowRight")
+        assert p.is_visible("#itemPanel-info")
         assert p.locator(".sample-overlay").is_hidden()
         snap("info")
-        p.locator("#itemTab-info").press("ArrowRight")
+        p.locator("#itemTab-info").press("ArrowLeft")
         assert p.locator(".all-samples").is_visible()
         p.keyboard.press("End")
         assert p.locator("#itemNote").is_visible()

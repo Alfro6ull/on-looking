@@ -47,13 +47,15 @@ def check(browser,base,width,out):
         view(page)
         shot("auto")
         if small:
-            p.evaluate("window.scrollTo({top:480,behavior:'instant'})")
-            initial=p.evaluate("scrollY")
+            muted=p.locator('[data-style="muted"]')
+            muted.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
             p.wait_for_timeout(200)
-            box=p.locator('[data-style="muted"]').bounding_box()
+            initial=p.evaluate("scrollY")
+            box=muted.bounding_box()
+            assert box["y"]>0 and box["y"]+box["height"]<p.evaluate("innerHeight"),box
             p.touchscreen.tap(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
             p.wait_for_timeout(300)
-            assert p.locator('[data-style="muted"]').get_attribute("aria-pressed")=="true"
+            assert muted.get_attribute("aria-pressed")=="true"
             assert abs(p.evaluate("scrollY")-initial)<5,p.evaluate("scrollY")
             act('[data-style="original"]')
         act('[data-count="6"]')

@@ -41,5 +41,25 @@
   const galleryOrder = catalogueKeys.map(k => DB[k].hall || k);
   window.MuseumImageColors = colors;
   const categories = ['全部', '绘画', '工艺', '织物', '摄影', '动物', '植物', '矿物'];
-  window.MuseumCollection = {records, galleryOrder, byId, categories};
+  // Cards and detail use the same immutable photo data, never the editable palette.
+  const tones = new Map();
+  function plateTone(key) {
+    if (!key) return 'lilac';
+    if (tones.has(key)) return tones.get(key);
+    const primary = colors[key]?.[0];
+    let weight = 0;
+    for (const swatch of window.MuseumPicker.trio(key)) {
+      const lch = oklch(swatch.hex);
+      const hue = hueName(lch);
+      // Deep magentas such as spinel fall just inside the search index's red bin.
+      const degrees = (lch[2] * 180 / Math.PI + 360) % 360;
+      if (hue === '紫' || hue === '粉' || (hue === '红' && degrees > 335 && degrees <= 355)) {
+        weight += swatch.weight;
+      }
+    }
+    const tone = primary === 'violet' || primary === 'pink' || weight >= 30 ? 'lemon' : 'lilac';
+    tones.set(key, tone);
+    return tone;
+  }
+  window.MuseumCollection = {records, galleryOrder, byId, categories, plateTone};
 })();

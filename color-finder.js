@@ -292,7 +292,7 @@
     });
     return `<li data-rank="${i}">
       <a class="folio-open" href="${resultLink(row.active)}" aria-label="查看${esc(name)} ${esc(p.title)}配色">
-        <div class="folio-plate">
+        <div class="folio-plate" data-tone="${window.MuseumCollection.plateTone(photo.key)}">
           <img alt="" loading="lazy" src="${esc(photo.wallSrc || photo.src)}">
         </div>
         <div class="folio-name"><strong>${esc(title)}</strong><span>${esc(badge)}</span></div>

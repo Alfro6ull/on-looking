@@ -1,0 +1,73 @@
+/* Keep the discovery dialog independent of the print studio's shared folio styles. */
+.color-finder {
+  --paper:#fff; --ink:var(--ol-ink); --forest:var(--ol-violet); --sub:#56545e; --hair:#dedce5;
+  --ui:var(--ol-sans); --serif:var(--ol-sans);
+  width:min(1536px,96vw); height:94svh; border:0; border-radius:8px; box-shadow:none;
+}
+.color-finder::backdrop { background:#12101f70 }
+.color-finder :focus-visible { outline-color:var(--ol-violet) }
+.color-finder .folio-bar { background:var(--ol-lilac); border-color:var(--ink); font-weight:700 }
+.color-finder .folio-bar h2 { font-weight:850; letter-spacing:-.035em }
+.color-finder button:enabled:hover { background:#6634ff0d; color:var(--ink) }
+.color-finder button.folio-primary {
+  background:var(--ol-orange); color:var(--ink); border-radius:24px; font-weight:750;
+}
+.color-finder button.folio-primary:enabled:hover { background:#ff834d }
+.color-finder .finder-status:not(:empty) { background:var(--ink); color:#fff }
+
+/* Keep image and palette filters visually distinct from the actual sampled swatches. */
+.color-finder .finder-filters, .color-finder .filter-foot { background:var(--paper) }
+.color-finder .finder-search { background:#fff; border-color:#aaa7b3; border-radius:8px }
+.color-finder .finder-tabs button[aria-pressed=true] { border-bottom-width:3px; color:var(--forest) }
+.color-finder .finder-filters legend { font-weight:750; letter-spacing:0 }
+.color-finder .finder-filters fieldset button, .color-finder .empty-guide button {
+  border-color:var(--hair); color:var(--ink); border-radius:7px;
+}
+.color-finder .by-color fieldset button { border-color:transparent }
+.color-finder .by-color fieldset i { width:21px; height:21px }
+.color-finder .finder-filters fieldset button[aria-pressed=true],
+.color-finder .applied-filters button, .color-finder .source-switch button[aria-pressed=true] {
+  background:var(--forest); border-color:var(--forest); color:white; font-weight:650;
+}
+.color-finder .source-switch button { border-radius:18px }
+.color-finder .selection-line button, .color-finder .empty-guide { background:var(--ol-lilac); color:var(--ink) }
+.color-finder .selection-line button { border-radius:18px }
+.color-finder .finder-scroll [data-more] { border-color:var(--ink); border-radius:24px; font-weight:650 }
+
+.color-finder .folio-list li { display:flex; flex-direction:column; border:0; padding:0 }
+.color-finder .folio-open { flex:auto; display:flex; flex-direction:column; color:var(--ink) }
+.color-finder .folio-plate {
+  width:100%; aspect-ratio:1.35; border:0; border-radius:0; background:var(--ol-plate,var(--ol-lilac));
+}
+.color-finder .folio-name strong { font-weight:750; letter-spacing:0; overflow-wrap:anywhere }
+.color-finder .folio-name span { color:var(--sub); background:none; padding:0 }
+.color-finder .finder-samples { border-radius:0 }
+.color-finder .folio-tools button { color:var(--ink); font-weight:600 }
+.color-finder .folio-tools [data-preview] { color:var(--forest) }
+
+@media(min-width:791px) {
+  .color-finder .finder-body { grid-template-columns:clamp(272px,22vw,312px) minmax(0,1fr) }
+  .color-finder .folio-bar { font-size:16px }
+  .color-finder .folio-bar h2 { font-size:clamp(28px,3vw,44px) }
+  .color-finder .folio-bar button.folio-primary { padding:8px 20px }
+  .color-finder .folio-tools [data-preview] { padding-inline:12px; border-radius:20px; border:1px solid }
+}
+/* Feature the first result without changing the reading order or the list of matches. */
+@media(min-width:1200px) {
+  .color-finder .folio-list { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .color-finder .folio-list li:first-child:nth-last-child(n+5) { grid-area:span 2 / span 2 }
+  .color-finder .folio-list li:only-child { grid-column:span 2 }
+  .color-finder .folio-list li:first-child:nth-last-child(n+5) .folio-plate { flex:auto }
+  .color-finder .folio-list li:first-child:is(:only-child,:nth-last-child(n+5)) .folio-name strong {
+    font-size:clamp(24px,2.1vw,34px);
+  }
+  .color-finder .folio-list li:first-child:is(:only-child,:nth-last-child(n+5)) [data-swatch] { min-height:50px }
+}
+@media(max-width:790px) {
+  .color-finder { width:100%; height:100dvh; max-height:100dvh; border-radius:0 }
+  .color-finder .folio-bar { padding-top:max(10px,env(safe-area-inset-top)) }
+  .color-finder .filter-foot { padding-bottom:max(14px,env(safe-area-inset-bottom)) }
+  .color-finder .finder-scroll { padding-bottom:max(24px,env(safe-area-inset-bottom)) }
+  .color-finder .folio-tools { flex-wrap:wrap }
+  .color-finder .finder-samples button { min-height:42px }
+}

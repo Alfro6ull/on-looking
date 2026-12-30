@@ -194,6 +194,7 @@ def run(browser, url, width, height, out, quick):
         if not quick:
             p.fill('#query', '动物 EO400981')
             act('.cardThumb')
+            act('#itemTab-info')
             act('.image-sources summary')
             assert 'media.usage.access = CC0' in p.inner_text('.image-sources')
             assert p.locator('.image-sources a[href*="/edan/nmnheducation/"]').count() >= 1
@@ -209,6 +210,8 @@ def run(browser, url, width, height, out, quick):
         act('.cardThumb')
         p.wait_for_function("$('.sample img')?.naturalWidth > 0")
         assert '修路工' in p.inner_text('.study h1')
+        assert p.is_visible('#itemPanel-colors')
+        act('#itemTab-info')
         assert 'CC0 1.0' in p.inner_text('.image-sources summary')
         act('.image-sources summary')
         assert 'Vincent van Gogh' in p.inner_text('.image-sources')
@@ -226,6 +229,31 @@ def run(browser, url, width, height, out, quick):
         assert p.locator('#grid .entryCard img').count() == 375
         p.wait_for_function('Array.from(document.querySelectorAll("#grid img")).slice(0,4).every(i=>i.complete && i.naturalWidth)')
         snap('search')
+        # The hero follows the original specimen and stays put when the palette changes.
+        hero = p.locator('body[data-page=entry] #museum.study .study-view')
+        for term, key, background in [
+            ('尖晶石', 'si10209994', 'rgb(255, 244, 173)'),
+            ('Morpho didius', 'morpho', 'rgb(234, 229, 255)'),
+        ]:
+            p.fill('#query', term)
+            act(f'.cardThumb[data-id="{key}"]')
+            p.wait_for_selector('#itemPanel-colors')
+            assert hero.evaluate('el => getComputedStyle(el).backgroundColor') == background, key
+            assert p.locator('.topbar').evaluate('el => getComputedStyle(el).backgroundColor') == background
+            if key == 'si10209994':
+                # Opening the loupe changes the desktop layout. The point must stay at the image centre.
+                act('#itemTab-info')
+                p.locator('.sample img').evaluate('img => img.decode()')
+                act('.sample')
+                p.wait_for_selector('#itemPanel-colors .pick-locks [aria-pressed=true]')
+                assert js("""() => {
+                    const {x,y,hex} = MuseumPalette.active(), img = document.querySelector('.sample img');
+                    return Math.abs(x/img.naturalWidth - .5)<.01 && Math.abs(y/img.naturalHeight - .5)<.01
+                        && document.querySelector('.study-loupe code').textContent === hex;
+                }""")
+            act('[data-style=mist]')
+            assert hero.evaluate('el => getComputedStyle(el).backgroundColor') == background, key
+            act('[data-act=returnToList]')
         p.fill('#query', '柑橘凤蝶')
         assert p.locator('.entryCard').count() == 1
         assert p.locator('[data-act=shuffle]').is_enabled()
@@ -233,6 +261,8 @@ def run(browser, url, width, height, out, quick):
         p.wait_for_selector('.study')
         assert p.inner_text('.study h1') == '柑橘凤蝶'
         assert not p.locator('[data-act=stepRead]:visible').count()
+        assert p.is_visible('#itemPanel-colors')
+        act('#itemTab-info')
         assert 'EO401045' in p.inner_text('.study')
         assert p.locator('.viewtabs [data-view="1"]').count()==1
         p.wait_for_function("$('.sample img').complete && $('.sample img').naturalWidth")
@@ -268,10 +298,14 @@ def run(browser, url, width, height, out, quick):
             act('[data-act=returnToList]')
             p.fill('#query','TMIN0850')
             act('.cardThumb')
+            assert p.locator('.item-tabs [role=tab]').all_text_contents() == ['资料', '笔记']
+            assert p.is_visible('#itemPanel-info') and not p.locator('#itemPanel-colors').count()
             assert p.locator('.restricted a').count() == 1
             assert p.locator('[data-act=zoom]').count() == 0
             assert 'CC BY-NC' in p.inner_text('.image-sources summary')
             snap('source-only')
+            act('#itemTab-notes')
+            assert p.is_visible('#itemNote')
             act('[data-act=returnToList]')
             p.fill('#query', '不存在的名称')
             assert p.locator('[data-act=shuffle]').is_disabled()
@@ -289,6 +323,8 @@ def run(browser, url, width, height, out, quick):
         p.wait_for_function("view==='catalog' && $('#query')?.value===DB.wave.number")
         act('[data-act=shuffle]')
         p.wait_for_selector('.study')
+        assert p.locator('#itemPanel-colors').is_visible()
+        act('#itemTab-info')
         assert p.locator('#itemPanel-info').is_visible()
         assert not p.locator('.sample-overlay').is_visible()
         act('#itemTab-notes')

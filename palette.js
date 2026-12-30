@@ -170,8 +170,8 @@
   function journalLinks(panel, params) {
     const args = new URLSearchParams(params);
     args.set("from","gallery");
+    args.set("tab","colors");
     for (const a of panel.querySelectorAll(".journal-palette-heading a, .journal-specimen .frame-link")) {
-      args.set("tab", a.classList.contains("frame-link") ? "info" : "colors");
       a.href = "#study?" + args;
     }
   }

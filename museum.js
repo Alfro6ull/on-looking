@@ -43,18 +43,17 @@
   const svg = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const leftArrow = svg("m15 5-7 7 7 7");
   const rightArrow = svg("m9 5 7 7-7 7");
-  function fragment(mode, id = "", photoIndex = null, {tab = "info", scheme, count, style, resume, slot} = {}) {
+  function fragment(mode, id = "", photoIndex = null, {tab, scheme, count, style, resume, slot} = {}) {
     const args = new URLSearchParams();
     if (id) args.set("id", id);
     if (photoIndex !== null) args.set("photo", String(photoIndex + 1));
     args.set("hall", hall);
     browseParams(args);
-    if (mode === "study" && tab !== "info") args.set("tab", tab);
+    if (mode === "study" && tab) args.set("tab", tab);
     if (mode === "study" && scheme) args.set("palette", scheme);
     if (mode === "study") {
       const saved=resume && colorDrafts.get(records.get(id)?.photos[photoIndex]?.key);
       if (saved) {
-        args.set("tab",tab);
         for (const key of ["n","pins","style","scope","rect","lasso","slot"]) if(saved.has(key))args.set(key,saved.get(key));
         if (!scheme) {
           args.set("palette","sampled");
@@ -233,7 +232,7 @@
         ? exhibit(wallId, true)
         : items.map((id, position) => exhibit(id, position === 1 || items.length === 1)).join("")}</div>
       ${navigation}
-      <p class="wall-hint">点画框看资料，点色条看配色</p>
+      <p class="wall-hint">点画框看详情，点色条看配色</p>
       <footer><p class="frame-credit" aria-label="画框纹样出处">${external(ornamentSource, "框饰出处 · 美国国家美术馆")}</p></footer>`;
     main.innerHTML = contents;
     if (single && !journal) {
@@ -332,12 +331,25 @@
       external(record.datasetURL, "来源数据集"), external(d.policy, "开放说明")
     ].filter(Boolean).join("");
     main.className = "study";
-    const sections = [["info", "资料"], ...(available ? [["colors", "配色"]] : []), ["notes", "笔记"]];
-    main.innerHTML = `<div class="study-view">
+    const sections = [...(available ? [["colors", "配色"]] : []), ["info", "资料"], ["notes", "笔记"]];
+    const tone = window.MuseumCollection.plateTone(available ? photo.key : null);
+    // A long attribution should not force the photograph and tools below the fold.
+    const title = name(record);
+    const subtitle = record.name && title !== latin(record) ? latin(record) : "";
+    const longTitle = title.replace(/[^\x00-\xff]/g, "xx").length > 14;
+    const longSubtitle = subtitle.replace(/[^\x00-\xff]/g, "xx").length > 19;
+    main.innerHTML = `<div class="study-view" data-tone="${tone}">
       <div class="study-toolbar">
         <div class="return-links">${origin}</div>
         <div class="step-tools" ${isolated ? "hidden" : ""}>${btn("stepRead","上一件","left","-1","plain")}${btn("stepRead","下一件","right","1","plain")}</div>
       </div>
+      <header class="study-heading">
+        <div>
+          <h1 tabindex="-1" class="${longTitle ? "long-title" : ""}">${escape(title)}</h1>
+          ${subtitle ? `<p class="binomial${longSubtitle ? " long-title" : ""}">${escape(subtitle)}</p>` : ""}
+        </div>
+        <div class="item-tools">${favorite(k)}</div>
+      </header>
       ${frame}
       <div class="photo-tools">${views(record, photoIndex)}
       ${available ? `<p class="sample-hint" id="sample-hint">点图取色<em> · 长按细选</em><span>，也可用方向键移动，按回车取色</span></p>` : ""}
@@ -351,13 +363,6 @@
       </div>
     </div>
     <section class="study-notes">
-      <header class="study-heading">
-        <div>
-          <h1 tabindex="-1">${escape(name(record))}</h1>
-          ${record.name && latin(record) && name(record) !== latin(record) ? `<p class="binomial">${escape(latin(record))}</p>` : ""}
-        </div>
-        <div class="item-tools">${favorite(k)}</div>
-      </header>
       <div class="item-tabs" role="tablist" aria-label="藏品详情">
         ${sections.map(([id, label]) => `<button type="button" role="tab" data-tab="${id}" id="itemTab-${id}" aria-controls="itemPanel-${id}">${label}${id === "notes" ? "<span></span><small></small>" : ""}</button>`).join("")}
       </div>
@@ -407,8 +412,7 @@
   function setupTabs() {
     const tabs = [...main.querySelectorAll('[role="tab"]')];
     const params = new URLSearchParams(location.hash.split("?")[1]);
-    const fromPalette = ["palette","point","added","print"].some(key => params.has(key));
-    const start = params.get("tab") || (fromPalette ? "colors" : "info");
+    const start = params.get("tab");
 
     // An explicit catalogue or journal link opens that exact saved example.
     // Ordinary visits always begin directly in the editable palette.
@@ -429,7 +433,7 @@
       args.set("tab", section);
       history.replaceState({...history.state, y:scrollY}, "", "#study?" + args);
     }
-    activate(tabs.some(t => t.dataset.tab === start) ? start : "info",false);
+    activate(tabs.some(t => t.dataset.tab === start) ? start : tabs[0].dataset.tab,false);
     tabs.forEach((tab, i) => {
       tab.onclick = () => activate(tab.dataset.tab);
       tab.onkeydown = event => {
@@ -619,10 +623,12 @@
     image.draggable=false;
     sampleButton.addEventListener("click",sampleAt);
     async function sampleAt(event) {
+      // Opening the palette can resize the plate to make room for the loupe.
+      // Read the rectangle the user actually clicked before switching tabs.
+      const fromPointer = event.detail !== 0 || event.pointerType;
+      const bounds = fromPointer && imageBounds();
       if (event.isTrusted && main.dataset.section !== "colors") main.querySelector("#itemTab-colors").click();
-      // Keyboard activation keeps the movable point, while pointer activation maps into the actual photo bounds.
-      if (event.detail !== 0 || event.pointerType) {
-        const bounds = imageBounds();
+      if (fromPointer) {
         if (!bounds) return;
         const x = (event.clientX - bounds.left) / bounds.width;
         const y = (event.clientY - bounds.top) / bounds.height;

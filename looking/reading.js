@@ -190,10 +190,11 @@ function cardCover(k, small) {
 function entryCard(k, mode = 'catalog', first = false) {
   const d = DB[k],
     label = d.hall && !d.archive.name ? d.archive.familyZh : d.sub;
+  const tone = window.MuseumCollection.plateTone(d.src ? imageOf(k).key : null);
   const preview = d.src
     ? `<img ${first ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(d.title)}" src="${esc(cardCover(k, mode === 'catalog' && phoneGrid.matches))}">`
     : `<span class="externalPlate">${esc(d.origin)}<strong>馆方看图 ↗</strong><small>${esc(d.number)}</small></span>`;
-  return `<article class="entryCard">
+  return `<article class="entryCard" data-tone="${tone}">
   <button class="cardThumb" id="thumb-${mode}-${k}" data-act="read" data-id="${k}" aria-label="阅读${esc(d.title)}">${preview}</button>
   ${d.src ? previewStrip(k) : ''}
   <div class="cardFoot"><div><label class="objectName" for="thumb-${mode}-${k}">${esc(d.title)}</label><small>${esc(label)}</small></div>${favorite(k, true)}</div>
@@ -306,7 +307,7 @@ function showCatalog() {
   document.title = '全部藏品 · 观物';
   const keys = matches();
   const hint = showGridHint && keys.some(k => DB[k].src)
-    ? '<p class="gridHint">点图看资料，点色条取色</p>' : '';
+    ? '<p class="gridHint">点图看配色，点色条选色</p>' : '';
   main.innerHTML = `${hint}<div class="entryGrid" id="grid">${keys.length
     ? keys.map((k, i) => entryCard(k, 'catalog', i === 0)).join('')
     : emptyResults()}</div><div class="inline">${btn('rights', '图像来源与许可', 'arrow', '', 'plain')}</div>`;

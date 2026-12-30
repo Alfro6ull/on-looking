@@ -14,42 +14,46 @@
 
   function html() {
     return `<section class="all-samples original-picker" aria-label="原图取色">
-      <div class="pick-range" role="group" aria-label="取色范围">
-        <span>取色范围</span>
-        <button type="button" data-scope="subject">主体</button>
-        <button type="button" data-scope="detail">推荐局部</button>
-        <button type="button" data-act="frameColors" aria-haspopup="dialog">
-          ${icon("M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M8 8h8v8H8z")}<span>矩形框选</span>
-        </button>
-        <button type="button" data-act="lassoColors" aria-haspopup="dialog">
-          ${icon("M7 16C1 14 1 6 8 4c5-2 13 0 13 6 0 5-6 8-11 7M10 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm-2 2.5c1 3 7 2.5 8-1")}<span>自由圈选</span>
-        </button>
-      </div>
-      <div class="pick-count" role="group" aria-label="取色数量">
-        <span>取色数量</span>
-        <button type="button" data-count="0" aria-label="自动决定取色数量">自动</button>
-        ${Array.from({length:8},(_,i)=>`<button type="button" data-count="${i+1}" aria-label="取 ${i+1} 色">${i+1}</button>`).join("")}
-      </div>
-      <div class="pick-heading"><h3>原图取色</h3><span class="lock-total"></span>
-        <button type="button" data-release hidden>全部解锁</button>
-      </div>
-      <div class="pick-locks" role="group" aria-label="锁定或解锁原色"></div>
-      <div class="pick-notice">
-        <button type="button" data-jump hidden><span class="pick-thumbnail"><img alt=""><i></i></span><span></span></button>
-        <span class="sample-method" role="status"></span>
-      </div>
-      <section class="style-picker" aria-label="选择配色风格">
-        <div class="pick-heading"><h3>配色风格</h3><span class="style-summary"></span></div>
-        <div class="style-list" role="group" aria-label="切换风格">
-          ${styles.keys.map(style=>`<button type="button" data-style="${style}"></button>`).join("")}
-        </div>
-      </section>
       <div class="pick-heading pick-result"><h3 aria-live="polite"></h3><span class="pick-change"></span></div>
       <div class="pick-strip" role="group" aria-label="查看取色位置和配色比例"></div>
       <div class="pick-line">
         <button type="button" data-hex><i></i><code></code>${copy}</button>
         <button type="button" data-pin></button>
         <button type="button" data-extra="0"></button>
+      </div>
+      <div class="pick-settings">
+        <div class="pick-source">
+          <div class="pick-range" role="group" aria-label="取色范围">
+            <span>取色范围</span>
+            <button type="button" data-scope="subject">主体</button>
+            <button type="button" data-scope="detail">推荐局部</button>
+            <button type="button" data-act="frameColors" aria-haspopup="dialog">
+              ${icon("M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M8 8h8v8H8z")}<span>矩形框选</span>
+            </button>
+            <button type="button" data-act="lassoColors" aria-haspopup="dialog">
+              ${icon("M7 16C1 14 1 6 8 4c5-2 13 0 13 6 0 5-6 8-11 7M10 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm-2 2.5c1 3 7 2.5 8-1")}<span>自由圈选</span>
+            </button>
+          </div>
+          <div class="pick-count" role="group" aria-label="取色数量">
+            <span>取色数量</span>
+            <button type="button" data-count="0" aria-label="自动决定取色数量">自动</button>
+            ${Array.from({length:8},(_,i)=>`<button type="button" data-count="${i+1}" aria-label="取 ${i+1} 色">${i+1}</button>`).join("")}
+          </div>
+          <div class="pick-heading"><h3>原图取色</h3><span class="lock-total"></span>
+            <button type="button" data-release hidden>全部解锁</button>
+          </div>
+          <div class="pick-locks" role="group" aria-label="锁定或解锁原色"></div>
+          <div class="pick-notice">
+            <button type="button" data-jump hidden><span class="pick-thumbnail"><img alt=""><i></i></span><span></span></button>
+            <span class="sample-method" role="status"></span>
+          </div>
+        </div>
+        <section class="style-picker" aria-label="选择配色风格">
+          <div class="pick-heading"><h3>配色风格</h3><span class="style-summary"></span></div>
+          <div class="style-list" role="group" aria-label="切换风格">
+            ${styles.keys.map(style=>`<button type="button" data-style="${style}"></button>`).join("")}
+          </div>
+        </section>
       </div>
       <div class="pick-bars" aria-live="polite"></div>
       <details class="pick-breakdown">
@@ -89,11 +93,22 @@
     const requested=params.get("style") || source;
     let style=styles.keys.includes(requested)?requested:"original";
     const locks=el(".pick-locks");
+    const details=panel.querySelector(".palette-details");
     const save=panel.querySelector(".palette-save");
     const button=el("[data-pin]");
     const strip=el(".pick-strip");
     const status=el(".sample-method");
     const imageButton=panel.closest(".study").querySelector(".sample");
+    // A read-only crop of the original photo. Pointer input stays on the full-size image.
+    const loupe=document.createElement("div");
+    loupe.className="study-loupe";
+    loupe.innerHTML=`<span aria-hidden="true"><img alt=""></span><button type="button"><code></code>${copy}</button>`;
+    const zoom=loupe.querySelector("img");
+    zoom.src=photo.src;
+    const copyPoint=loupe.querySelector("button");
+    const pointCode=copyPoint.querySelector("code");
+    copyPoint.onclick=()=>folder.copy(pointCode.textContent);
+    imageButton.closest(".study-view").append(loupe);
     // A strip opens the unmodified palette. Offer the current colour next
     // to the photo on narrow screens, where the full controls are below it.
     const quickCopy=bySlot && !params.has("palette") ? document.createElement("button") : null;
@@ -118,11 +133,10 @@
     observer.observe(imageButton);
 
     function sync() {
-      // The upper swatches always show source pixels. A derived palette
-      // belongs with the result strip below the style choices.
-      if(enabled()){
-        const heading=el(output.style==="original" ? ".pick-heading" : ".pick-result");
-        if(save.parentElement!==heading)heading.append(save);
+      // Keep the same buttons and handlers in the journal/source view.
+      if(enabled() && !root.contains(details)){
+        el(".pick-result").append(save);
+        el(".pick-line").after(details);
       }
       const color=output.colors[active];
       const chosen=folder.inMix(color);
@@ -169,10 +183,16 @@
       const changed=output.style!=="original";
       const marker=thumb.querySelector("i");
       const reference=result.referenceHex || result.hex;
+      loupe.hidden=!!result.added;
       jump.hidden=inView || !!result.added;
       if(!result.added){
-        marker.style.left=(result.x+.5)*100/photo.displayWidth+"%";
-        marker.style.top=(result.y+.5)*100/photo.displayHeight+"%";
+        const x=(result.x+.5)*100/photo.displayWidth;
+        const y=(result.y+.5)*100/photo.displayHeight;
+        zoom.style.transform=`translate(-${x}%, -${y}%)`;
+        pointCode.textContent=reference;
+        copyPoint.setAttribute("aria-label","复制取样点原色 "+reference);
+        marker.style.left=x+"%";
+        marker.style.top=y+"%";
         marker.style.background=reference;
       }
       jump.lastElementChild.textContent="看原图";
@@ -216,7 +236,7 @@
       const creative=output.colors.some(c=>c.added);
       el(".style-summary").textContent=full ? "已全锁，解锁后可调色" : output.style==="original" ? "保留原图色值" :
         (pins.length?"保留 "+pins.length+" 色 · ":"")+(creative?"含 1 个创作色":"调整 "+(size-pins.length)+" 色");
-      el(".pick-result h3").textContent=output.name+" · "+size+" 色";
+      el(".pick-result h3").textContent=output.style==="original" ? el(".pick-source h3").textContent : output.name+" · "+size+" 色";
       for(const b of root.querySelectorAll("[data-style]")){
         b.setAttribute("aria-pressed",b.dataset.style===output.style);
         if(!refresh)continue;
@@ -227,6 +247,7 @@
         b.innerHTML=folder.strip(option.colors)+"<span>"+name+"</span>";
       }
       const changed=output.style!=="original";
+      strip.style.setProperty("--shares",output.colors.map(c=>`minmax(var(--swatch-min),${c.weight}fr)`).join(" "));
       strip.innerHTML=output.colors.map((c,i)=>`<button type="button" data-sample="${i}" aria-label="${c.hex}${c.pin?" 已锁定":""}，建议用量 ${c.weight}%，${c.added?"创作色，无取色点":"查看取色位置"}" style="background:${c.hex};color:${window.MuseumColors.ink(c.hex)}">
         <span>${c.pin?locked:c.added?"创作色":""}</span><strong>${c.weight}%</strong><code aria-hidden="true">${c.hex}</code></button>`).join("");
       // With an introduced hue there is no one-to-one area correspondence.
@@ -272,7 +293,7 @@
       lasso.querySelector("span").textContent=scope.path ? "调整圈选" : "自由圈选";
       const steps=window.MuseumRegion.paths(scope.path);
       const title=steps.some(step=>step.subtract) ? "选区取色" : steps.length>1 ? "合并 "+steps.length+" 处" : "原图取色";
-      el(".pick-heading h3").textContent=title+" · "+size+" 色";
+      el(".pick-source h3").textContent=title+" · "+size+" 色";
       renderStyle(index<0 ? Math.min(active,size-1) : index,commit,true);
     }
     function toggle(i=active) {
