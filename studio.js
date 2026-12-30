@@ -195,7 +195,8 @@
     q("#print-instruction").classList.toggle("optional",!state.swapping && colors.length>1 && colors.length<100 && !(item.share && preset===1));
     syncSlider();
     sizeStrip();
-    updateActions(matchesPreset(presets[0],0));
+    state.unchanged=matchesPreset(presets[0],0);
+    updateActions();
     if (frame) cancelAnimationFrame(frame);
     if (drag) frame=requestAnimationFrame(paint);
     else paint();
@@ -215,7 +216,7 @@
   const observer=new ResizeObserver(sizeStrip);
   observer.observe(swatches);
 
-  function updateActions(unchanged) {
+  function updateActions() {
     const {colors,scene,index}=state;
     const draft=state.drafts.get(index);
     const applying=!!state.choices[index].apply && colors.length>1;
@@ -232,7 +233,7 @@
     save.textContent=applying?"应用到搭配":saved?"已保存":state.failed?"重试保存":
       draft.saved?"另存为新配色":"保存这版配色";
     // Keep focus on the action after a save. The next Tab reaches its result.
-    save.setAttribute("aria-disabled",applying?unchanged:saved);
+    save.setAttribute("aria-disabled",applying?state.unchanged:saved);
     const message=applying?"应用后会改变当前搭配，可撤销。":saved?"已保存到「我的」":
       state.failed?"保存失败，当前调整仍在。":"仅保存在当前浏览器的「我的」中";
     const live=q("#print-feedback");
@@ -241,6 +242,23 @@
     q("[data-copy-print]").hidden=!state.failed || saved;
     q(".studio-feedback").classList.toggle("failed",!!state.failed && !saved);
   }
+
+  // A different tab may remove or update this version while the trial is open.
+  // Refresh only the actions, keeping the canvas, adjustments and focus intact.
+  function syncLibrary() {
+    if (!modal.open || !state) return;
+    const view=q("[data-view-print]");
+    const wasSaved=!view.hidden;
+    const hadFocus=document.activeElement===view;
+    updateActions();
+    if (wasSaved && view.hidden) {
+      const save=q("[data-save-print]");
+      save.textContent="重新保存";
+      q("#print-feedback").textContent="这版配色已不在「我的」中，当前调整仍在。";
+      if (hadFocus) save.focus({preventScroll:true});
+    }
+  }
+  document.addEventListener("palettechange",syncLibrary);
 
   function viewSource() {
     const ink=state.colors[state.active];
@@ -345,6 +363,7 @@
     else if (b.hasAttribute("data-copy-print")) folder.copySet(state.colors,true);
     else if (b.hasAttribute("data-view-print")) {
       const {colors,scene}=state;
+      if (!folder.contains(colors,scene)) return syncLibrary();
       layers.dismiss(modal,()=>folder.showSavedPrint(colors,scene));
     } else if (b.hasAttribute("data-save-print")) {
       if (b.getAttribute("aria-disabled")==="true") return;

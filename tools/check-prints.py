@@ -124,6 +124,24 @@ def check_saved_print(page, base, mobile):
     assert "已保存" in feedback.inner_text() and "我的" in feedback.inner_text()
     assert saved()[1:] == before and saved()[0]["scene"] == "cover"
     first = saved()[0]
+
+    # A stale view action must not dismiss an open draft after a cross-tab edit.
+    page.locator("[data-view-print]").focus()
+    other = page.context.new_page()
+    try:
+        other.goto(base+"#favorites")
+        other.locator(".saved-set [data-action=delete]").first.click()
+        page.bring_to_front()
+        page.wait_for_selector("[data-view-print]", state="hidden")
+        assert saved() == before and version() == edited
+        assert page.is_visible(".print-studio[open]") and "重新保存" in page.inner_text("[data-save-print]")
+        assert page.locator("[data-save-print]").is_enabled()
+        click("[data-save-print]")
+        other.wait_for_selector(".saved-set")
+        assert saved() == [first]+before
+        print("PASS cross-tab removal retains the open trial and allows saving again", flush=True)
+    finally:
+        other.close()
     click("[data-view-print]")
     page.wait_for_selector(".saved-set:focus")
     assert first["name"] in page.inner_text(".saved-set:focus")
