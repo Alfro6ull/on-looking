@@ -238,13 +238,14 @@
     setFilterOpen(false);
     if (archive.open && finderInput.offsetWidth) finderInput.focus({preventScroll:true});
   }
-  function matchesFor(p) {
-    return Object.keys(filters).map(key =>
+  function matchesFor(p, keys = Object.keys(filters)) {
+    return keys.map(key =>
       p.tags[key].find(tag => filters[key].has(tag))).filter(Boolean);
   }
   function cardTags(p,title,missing) {
     if (missing?.length) return "未满足 · "+missing.map(groupName).join("、");
-    const matches = matchesFor(p);
+    // Hue matches belong to individual swatches, not the whole card.
+    const matches = matchesFor(p,Object.keys(groups));
     const tags = new Set(matches);
     for (const tag of [p.tags.place[0],p.tags.mood[0]]) {
       if (tags.size >= 2) break;
@@ -262,12 +263,17 @@
     if (p.mode==="detail")args.set("scope","detail");
     return "#study?"+args;
   }
+  function swatch({hex},i) {
+    // Palette tags are deduplicated, so use the same classifier on each colour.
+    const hue = filters.hue.size && lib.hueName(window.MuseumColors.oklch(hex));
+    const match = filters.hue.has(hue) ? ` data-match="${hue}"` : "";
+    return `<button data-swatch="${i}"${match} style="background:${hex};color:${window.MuseumColors.ink(hex)}"></button>`;
+  }
   function card(row,i) {
     const {entries} = row;
     row.active = choice(row);
     const {p,photo,missing} = row.active;
     const info = folder.info(photo.key);
-    const hue = p.colors;
     const name = info.name + (info.view ? " · "+info.view : "");
     const title = name;
     const badge = p.original ? lib.label(p) : p.source + " · " + lib.label(p);
@@ -283,7 +289,7 @@
         <div class="folio-name"><strong>${esc(title)}</strong><span>${esc(badge)}</span></div>
         <small>${esc(p.title)}</small>
       </a>
-      <div class="finder-samples">${hue.map((c,j)=>`<button data-swatch="${j}" style="background:${c.hex};color:${window.MuseumColors.ink(c.hex) }"></button>`).join("")}</div>
+      <div class="finder-samples">${p.colors.map(swatch).join("")}</div>
       <div class="folio-meta">${cardTags(p,title,missing)}</div>
       <div class="folio-tools">
         ${entries.length>1 ? `<label>${entries.length} 套⌄<select aria-label="切换${esc(info.name)}的配色">${more.join("")}</select></label>` : ""}
@@ -303,9 +309,10 @@
     list.querySelectorAll("[data-swatch]").forEach(b => {
       const color = cards[b.closest("li").dataset.rank].active.p.colors[b.dataset.swatch];
       const selected = folder.inMix(color);
+      const match = b.dataset.match;
       b.setAttribute("aria-pressed", selected);
-      b.textContent = selected ? "✓" : "+";
-      b.title = color.hex + (selected ? " 取消选择" : " 选取颜色");
+      b.textContent = (match ? match+" " : "") + (selected ? "✓" : "+");
+      b.title = color.hex + (match ? " · "+match+"色" : "") + (selected ? " 取消选择" : " 选取颜色");
       b.setAttribute("aria-label", b.title);
     });
   }
@@ -333,6 +340,26 @@
       }
       rows.splice(i,0,rows.splice(best,1)[0]);
     }
+  }
+  function hasPaletteFilters() {
+    return source !== "all" || imageHues.size > 0 || Object.values(filters).some(set => set.size);
+  }
+  function defaultView() {
+    return !special && subject === "全部" && !finderInput.value.trim() && !hasPaletteFilters();
+  }
+  let browseOrder = [];
+  function shuffledHoldings(collections) {
+    // Keep the catalogue's category mix. Only swap the opening cards, so
+    // prints and the previous page are still available further down.
+    const later = new Set(["wave","fuji","heron","bridge","beauty",...browseOrder.slice(0,pageSize)]);
+    const order = shuffledCatalogue(ids).map(holding).filter(record => collections.has(record.id));
+    for (let i = 0; i < Math.min(pageSize,order.length); i++) {
+      const record = order[i];
+      if (!later.has(record.id)) continue;
+      const j = order.findIndex((other,n) => n >= pageSize && other.category === record.category && !later.has(other.id));
+      if (j >= 0) [order[i],order[j]] = [order[j],record];
+    }
+    return order.map(record => record.id);
   }
   function render(keepPosition = false) {
     const top = scroll.scrollTop;
@@ -383,9 +410,13 @@
       if (!collections.has(record.id)) collections.set(record.id,{record,entries:[]});
       collections.get(record.id).entries.push(entry);
     }
-    cards = [...collections.values()];
-    if (!special && (source !== "all" || imageHues.size || Object.values(filters).some(set => set.size))) {
-      varyFirstPage(cards);
+    if (defaultView()) {
+      // Reuse the same order for more results, cleared filters and back navigation.
+      if (!browseOrder.length || (!archive.open && !lastOpened)) browseOrder = shuffledHoldings(collections);
+      cards = browseOrder.map(id => collections.get(id));
+    } else {
+      cards = [...collections.values()];
+      if (!special && hasPaletteFilters()) varyFirstPage(cards);
     }
     const action = special?.similar ? '<span class="similar-title">'+folder.strip(special.similar.colors)+'与「'+esc(special.similar.title)+'」相似</span>' : special?.random ? "随机发现" : "";
     q(".finder-summary").innerHTML = special ?
@@ -448,7 +479,7 @@
       lastScope = JSON.stringify(scope);
       [subject,finderInput.value] = scope;
       searchChanged();
-    } else if (!results || changed) render();
+    } else if (!results || changed || (!lastOpened && defaultView())) render();
     else if (archive.dataset.hall !== document.body.dataset.hall) drawCards();
     else syncSwatches();
     archive.dataset.hall = document.body.dataset.hall;

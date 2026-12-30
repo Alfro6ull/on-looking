@@ -119,7 +119,8 @@ body:has(:is(.print-studio,.color-finder)[open]) {overflow:hidden}
 .folio-open small,.folio-meta {display:block;font:13px/1.55 var(--ui);color:var(--sub);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .folio-open small {margin:4px 0 10px}
 .finder-samples {display:flex;overflow:hidden;border-radius:2px;outline:1px solid #35291d14}
-.finder-samples button {flex:1;min-height:36px;font-size:18px;opacity:1}
+.finder-samples button {flex:1;min-width:0;min-height:36px;padding-inline:2px;font-size:18px;opacity:1}
+.finder-samples button[data-match] {font-size:13px;font-weight:600;white-space:nowrap}
 .finder-samples button:focus-visible,.finder-samples button:enabled:hover {outline:2px solid currentColor;outline-offset:-3px}
 .folio-meta {display:flex;flex-wrap:wrap;column-gap:8px;margin-top:8px;white-space:normal}
 .folio-meta b {color:var(--forest);font-weight:600}

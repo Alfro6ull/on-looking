@@ -105,6 +105,89 @@ def check_filter_positions(p):
     print("PASS stable touch positions for image, palette, category, results and clear", flush=True)
 
 
+def check_finder_order(p, mobile):
+    links = p.locator(".color-finder .folio-open")
+
+    def visible_ids():
+        return links.evaluate_all("as => as.map(a => new URLSearchParams(a.hash.split('?')[1]).get('id'))")
+
+    previous = set()
+    for turn in range(3):
+        p.click(".site-tools .find-colors")
+        first = visible_ids()
+        assert len(first) == len(set(first)) == 12 and previous.isdisjoint(first)
+        assert set(first).isdisjoint({"wave", "fuji", "bridge", "heron", "beauty"})
+        assert p.evaluate("keys => new Set(keys.map(k=>MuseumCollection.byId.get(k).category)).size", first[:7]) == 7
+        assert p.evaluate("MuseumFinder.count") == 898
+        previous = set(first)
+        if turn < 2:
+            p.click(".color-finder [data-close]")
+
+    # An explicit search still finds all works. Clearing it restores this visit.
+    if mobile:
+        p.click(".finder-tools [data-toggle]")
+    p.fill(".finder-search", "神奈川冲浪里")
+    if mobile:
+        p.click(".filter-foot [data-done]")
+    assert visible_ids() == ["wave"]
+    p.click(".finder-tools [data-clear]")
+    assert visible_ids() == first
+
+    p.click(".color-finder [data-more]")
+    expanded = visible_ids()
+    assert len(set(expanded)) == 24 and expanded[:12] == first
+    for selector in (".color-finder [data-random]", ".folio-tools [data-like]"):
+        p.locator(selector).first.click()
+        p.click(".finder-summary [data-back]")
+        assert visible_ids() == expanded
+
+    links.nth(14).click()
+    p.click("[data-return-finder]")
+    p.wait_for_selector(".color-finder[open]")
+    assert visible_ids() == expanded
+    assert links.nth(14).evaluate("a=>a===document.activeElement")
+    p.click(".color-finder [data-close]")
+    print("PASS shuffled holdings, filters, pagination and return from discovery and detail", flush=True)
+
+
+def check_finder_hues(p, mobile):
+    def add_filters(*labels):
+        if mobile:
+            p.click(".finder-tools [data-toggle]")
+        for label in labels:
+            p.click(f'.by-color [aria-label="{label}"]')
+        if mobile:
+            p.click(".filter-foot [data-done]")
+
+    p.fill("#query", "条纹裹布")
+    p.click(".site-tools .find-colors")
+    samples = p.locator(".finder-samples button")
+    add_filters("图片含绿")
+    assert samples.all_text_contents() == ["+", "+", "+"]
+    add_filters("色卡含红")
+    assert samples.all_text_contents() == ["+", "+", "红 +"]
+    widths = samples.evaluate_all("bs=>bs.map(b=>b.getBoundingClientRect().width)")
+    assert max(widths) - min(widths) < 1
+    red = samples.nth(2)
+    assert red.get_attribute("aria-label") == "#927974 · 红色 选取颜色"
+    red.click()
+    assert red.inner_text() == "红 ✓" and red.get_attribute("aria-pressed") == "true"
+    assert p.evaluate("MuseumPaletteFolder.selected()[0].hex") == "#927974"
+    red.press("Enter")
+    assert red.inner_text() == "红 +" and not p.evaluate("MuseumPaletteFolder.selected().length")
+    add_filters("色卡含紫", "色卡含灰")
+    assert samples.all_text_contents() == ["+", "紫 +", "红 +"]
+    options = p.locator(".folio-tools select")
+    muted = options.locator("option").filter(has_text="银灰与墨紫")
+    options.select_option(value=muted.get_attribute("value"))
+    assert samples.all_text_contents() == ["灰 +", "紫 +", "灰 +"]
+    p.click(".finder-tools [data-clear]")
+    assert set(samples.all_text_contents()) == {"+"}
+    p.click(".color-finder [data-close]")
+    p.fill("#query", "")
+    print("PASS per-swatch hue labels, palette changes, selection and clear", flush=True)
+
+
 def check_color_query(p, mobile):
     def summary(objects, palettes):
         assert f"{objects} 件藏品 · {palettes} 套" in p.inner_text(".finder-summary")
@@ -213,6 +296,8 @@ def exercise(browser, base, width, out):
         check_strip_choice(p, mobile)
         if mobile:
             check_filter_positions(p)
+        check_finder_order(p, width <= 790)
+        check_finder_hues(p, width <= 790)
         act('[data-layout="cabinet"]')
         p.wait_for_selector(".wall .main .frame-link")
         assert p.locator(".site-tools button:visible").all_text_contents() == ["藏品", "找配色", "我的"]
