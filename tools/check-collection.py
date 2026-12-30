@@ -44,6 +44,67 @@ def check_observation(p):
     p.fill("#query", "")
 
 
+def check_strip_choice(p, mobile):
+    p.fill("#query", "孔雀与龙")
+    strip = p.locator("#grid .previewStrip")
+    # Observe text sent to the clipboard without changing the user's clipboard.
+    p.evaluate("""Object.defineProperty(navigator,'clipboard',{configurable:true,
+        value:{writeText:async text=>{window.lastCopy=text}}})""")
+    expected = ["#8D7454", "#883720", "#C5AC8C", "#5B5235"]
+    for i, color in enumerate(expected):
+        box = strip.bounding_box()
+        position = dict(x=box["width"] * (i + .5) / len(expected), y=box["height"] / 2)
+        (strip.tap if mobile else strip.click)(position=position)
+        p.wait_for_selector("#itemPanel-colors")
+        assert p.inner_text(".pick-line code") == color
+        assert p.locator(".sample-overlay i").evaluate("m=>m.style.getPropertyValue('--point').trim()") == color
+        assert not p.locator('.pick-locks [aria-pressed=true]').count()
+        assert p.locator(".pick-strip button").count() == len(expected)
+        if mobile:
+            assert p.locator(".strip-copy").evaluate("b=>b.getBoundingClientRect().bottom <= innerHeight")
+            p.tap(".strip-copy")
+        else:
+            p.click(".pick-line [data-hex]")
+        assert p.evaluate("window.lastCopy") == color
+        p.go_back()
+        strip.wait_for()
+    strip.press("Enter")
+    assert p.inner_text(".pick-line code") == expected[0]
+    p.click("[data-act=returnToList]")
+    p.evaluate("delete navigator.clipboard")
+    p.fill("#query", "")
+    print("PASS grid swatches, source marker, copy and keyboard entry", flush=True)
+
+
+def check_filter_positions(p):
+    p.tap(".site-tools .find-colors")
+    p.tap(".finder-tools [data-toggle]")
+    selectors = [
+        '.by-wing [aria-label="图片含绿"]', '.by-card [aria-label="色卡含红"]',
+        '.finder-category [data-subject="织物"]', '.filter-foot [data-done]',
+    ]
+
+    def centers():
+        return p.evaluate("""qs=>qs.map(q=>{
+            const r=document.querySelector(q).getBoundingClientRect();
+            return [r.x+r.width/2,r.y+r.height/2]
+        })""", selectors)
+
+    initial = centers()
+    for index in range(3):
+        p.touchscreen.tap(*initial[index])
+        assert p.locator(selectors[index]).get_attribute("aria-pressed") == "true"
+        assert centers() == initial
+    p.touchscreen.tap(*initial[-1])
+    assert "4 件藏品 · 16 套" in p.inner_text(".finder-summary")
+    p.tap(".finder-tools [data-toggle]")
+    p.tap(".filter-foot [data-clear]")
+    assert centers() == initial
+    p.tap(".filter-foot [data-done]")
+    p.tap(".color-finder [data-close]")
+    print("PASS stable touch positions for image, palette, category, results and clear", flush=True)
+
+
 def check_color_query(p, mobile):
     def summary(objects, palettes):
         assert f"{objects} 件藏品 · {palettes} 套" in p.inner_text(".finder-summary")
@@ -149,6 +210,9 @@ def exercise(browser, base, width, out):
         assert js("matches().length===900 && matches().every((k,i)=>holding(k).id===MuseumCollection.galleryOrder[i])")
         assert p.locator('[data-layout][aria-pressed="true"]').get_attribute('data-layout') == 'grid'
         check_observation(p)
+        check_strip_choice(p, mobile)
+        if mobile:
+            check_filter_positions(p)
         act('[data-layout="cabinet"]')
         p.wait_for_selector(".wall .main .frame-link")
         assert p.locator(".site-tools button:visible").all_text_contents() == ["藏品", "找配色", "我的"]

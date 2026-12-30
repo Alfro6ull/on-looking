@@ -1,9 +1,14 @@
 .finder-filters .applied-filters { display:none }
-@media(max-width:800px) {
-  .show-filters .applied-filters:not([hidden]) {
-    display:flex; gap:6px; flex-wrap:wrap; margin:4px 0 12px
+@media(max-width:790px) {
+  /* The first chip and additional filters share the same line as the hint. */
+  .show-filters .applied-filters {
+    display:flex; align-items:center; gap:6px; height:40px; margin:0 0 8px;
+    overflow-x:auto; white-space:nowrap; font:14px var(--ui); color:var(--sub)
   }
-  .applied-filters button { font:13px var(--ui); min-height:32px; color:#fff; padding:2px 8px; border-radius:3px; background:#314e38 }
+  .applied-filters button { flex:none; font:13px var(--ui); min-height:32px; color:#fff; padding:2px 8px; border-radius:3px; background:#314e38 }
+  .color-finder .applied-filters button:enabled:hover { background:var(--forest) }
+  .color-finder .applied-filters button:focus-visible { outline:2px solid white; outline-offset:-3px }
+  .filter-foot [data-done] { width:9em; white-space:nowrap }
 }
 /* The active selection belongs to the whole collection. */
 .site-tools [hidden], .mix-editor [hidden] { display:none }

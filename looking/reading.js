@@ -447,15 +447,25 @@ Object.assign(actions, {
     }
     if (target !== 'palettes') seekCard(readingKey, anchor);
   },
-  read: (k, el) => {
+  read: (k, el, event) => {
+    const options = {tab: el?.dataset.tab};
+    const strip = el?.matches('.previewStrip');
+    if (strip) {
+      // The preview is one button with equal-width colour stops. Keyboard
+      // activation has no position, so start at the first swatch.
+      const {left, width} = el.getBoundingClientRect();
+      const count = MuseumPicker.preview(imageOf(k).key).length;
+      const position = event?.detail && width ? (event.clientX - left) / width : 0;
+      options.slot = Math.max(0, Math.min(count - 1, Math.floor(position * count)));
+    }
     const card = el?.closest('#grid .entryCard');
     if (card) {
       // Keep the card at its original height, even if the one-time hint disappears.
       const gridAnchor = {k, top:card.getBoundingClientRect().top, width:innerWidth};
       history.replaceState({...history.state, gridAnchor}, '');
-      if (el.matches('.previewStrip')) showGridHint = false;
+      if (strip) showGridHint = false;
     }
-    openReading(k, {tab: el?.dataset.tab});
+    openReading(k, options);
   },
   stepRead: (n) => {
     if (MuseumFinder.returning) return MuseumFinder.step(n);

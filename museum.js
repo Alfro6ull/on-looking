@@ -43,7 +43,7 @@
   const svg = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const leftArrow = svg("m15 5-7 7 7 7");
   const rightArrow = svg("m9 5 7 7-7 7");
-  function fragment(mode, id = "", photoIndex = null, {tab = "info", scheme, count, style, resume} = {}) {
+  function fragment(mode, id = "", photoIndex = null, {tab = "info", scheme, count, style, resume, slot} = {}) {
     const args = new URLSearchParams();
     if (id) args.set("id", id);
     if (photoIndex !== null) args.set("photo", String(photoIndex + 1));
@@ -63,6 +63,7 @@
       } else {
         if (count) args.set("n",count);
         if (style) args.set("style",style);
+        if (slot !== undefined) args.set("slot",slot);
       }
     }
     if (mode === "study" && (view === "gallery" || entryOrigin === "gallery")) {

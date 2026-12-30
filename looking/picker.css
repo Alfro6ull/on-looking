@@ -2,6 +2,16 @@
 #museum.study .frame {display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr)}
 #museum.study .frame .mat {height:auto;align-self:stretch}
 #museum.study .sample-hint em {display:none;font-style:normal}
+#museum .strip-copy {display:none}
+@media(max-width:760px) {
+  #museum.study[data-section=colors][data-color-view=raw] .photo-tools:has(.strip-copy) .sample-hint {display:none}
+  #museum.study[data-section=colors][data-color-view=raw] .strip-copy {
+    display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0;color:inherit
+  }
+  #museum .strip-copy i {width:21px;height:21px;border:1px solid var(--soft);border-radius:50%}
+  #museum .strip-copy code {font:500 15px var(--mono)}
+  #museum .strip-copy svg {width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none}
+}
 @media(any-pointer:coarse) {
   #museum.study[data-section=colors][data-color-view=raw] .sample-hint em {display:inline}
   #museum.study[data-section=colors][data-color-view=raw] .sample {-webkit-touch-callout:none;user-select:none}

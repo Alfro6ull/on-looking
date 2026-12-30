@@ -82,7 +82,9 @@
     const argsCount=Number(params.get("n") || (source?3:0));
     let n=Number.isInteger(argsCount) && argsCount>=1 && argsCount<=8 ? argsCount : 0;
     let limit=8;
-    let pins=[], active=0, colors=[], share=[], revision=0, choices, output;
+    const slot=Number(params.get("slot"));
+    const bySlot=params.has("slot") && Number.isInteger(slot) && slot>=0 && slot<8;
+    let pins=[], active=bySlot ? slot : 0, colors=[], share=[], revision=0, choices, output;
     const outsidePins=path=>path ? pins.filter(c=>!window.MuseumRegion.contains(path,c.x+.5,c.y+.5)).length : 0;
     const requested=params.get("style") || source;
     let style=styles.keys.includes(requested)?requested:"original";
@@ -92,6 +94,16 @@
     const strip=el(".pick-strip");
     const status=el(".sample-method");
     const imageButton=panel.closest(".study").querySelector(".sample");
+    // A strip opens the unmodified palette. Offer the current colour next
+    // to the photo on narrow screens, where the full controls are below it.
+    const quickCopy=bySlot && !params.has("palette") ? document.createElement("button") : null;
+    if(quickCopy){
+      quickCopy.type="button";
+      quickCopy.className="strip-copy";
+      quickCopy.innerHTML=`<i></i><code></code>${copy}`;
+      quickCopy.onclick=()=>folder.copy(output.colors[active].hex);
+      panel.closest(".study").querySelector(".sample-hint").after(quickCopy);
+    }
     const jump=el("[data-jump]");
     const thumb=el(".pick-thumbnail");
     const scale=Math.min(58/photo.displayWidth,36/photo.displayHeight);
@@ -171,9 +183,12 @@
       el(".pick-change").innerHTML=result.added?"创作色 · 原图中无取色点":c.pin?locked+" 已锁定 "+c.hex:changed?
         `<i style="background:${reference}"></i>${reference} → <i style="background:${result.hex}"></i>${result.hex}`:
         "点色块查看取色位置";
-      el("[data-hex] code").textContent=result.hex;
-      el("[data-hex] i").style.background=result.hex;
-      el("[data-hex]").setAttribute("aria-label","复制 "+result.hex);
+      for(const control of [el("[data-hex]"),quickCopy]){
+        if(!control)continue;
+        control.querySelector("code").textContent=result.hex;
+        control.querySelector("i").style.background=result.hex;
+        control.setAttribute("aria-label",(control===quickCopy?"复制当前颜色 ":"复制 ")+result.hex);
+      }
       button.hidden=!!result.added || reference!==c.hex;
       button.innerHTML=c.pin ? locked+"解锁原色" : unlocked+"锁定原色";
       button.setAttribute("aria-label",(c.pin?"解锁":"锁定")+"原色 "+c.hex);
@@ -346,8 +361,6 @@
         const p=position(item.slice(1));
         if(p)coords.push({...p,manual:item[0]==="m",anchor:item[0]!=="p"});
       }
-      const slot=Number(params.get("slot"));
-      const bySlot=params.has("slot") && Number.isInteger(slot) && slot>=0 && slot<8;
       const target=!bySlot && params.get("palette")==="sampled" && position(params.get("point")||"");
       const valid=()=>root.isConnected && revision===token;
       if(wantsCrop){

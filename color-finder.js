@@ -59,7 +59,7 @@
     </header>
     <div class="finder-body">
       <aside class="finder-filters">
-        <div class="applied-filters" hidden></div>
+        <div class="applied-filters" role="group" aria-label="已选条件"></div>
         <input class="finder-search" type="search" maxlength="150" autocomplete="off" aria-label="搜索藏品、作者或馆藏号" placeholder="搜索藏品、作者或馆藏号">
         <div class="mobile-choices" hidden></div>
         <div class="finder-tabs">
@@ -153,7 +153,7 @@
     }
     const inside = q(".applied-filters");
     inside.innerHTML = (source==="all"?"":`<button data-source="all" aria-label="移除配色来源">${source==="real"?"原图取色":"艺术衍生"} ×</button>`) + tags.join("");
-    inside.hidden = !inside.childElementCount;
+    if (!inside.childElementCount) inside.textContent = "颜色、灵感和类别可以一起选";
     q(".selection-line").innerHTML = tags.join("");
     q(".selection-line").hidden = !tags.length;
     q("[data-toggle]").textContent = tags.length ? "筛选 "+tags.length : "筛选";
