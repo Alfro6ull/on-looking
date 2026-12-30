@@ -108,8 +108,17 @@
   finderInput.addEventListener("compositionend", searchChanged);
   const list = q(".folio-list");
   const scroll = q(".finder-scroll");
+  // A closed dialog or the mobile filter sheet hides the scroll container.
+  // Browsers ignore scrollTop writes until the results have a layout again.
+  let pendingTop = null;
+  function applyScrollPosition() {
+    if (pendingTop === null || !scroll.clientHeight) return;
+    scroll.scrollTop = pendingTop;
+    pendingTop = null;
+  }
   function setFilterOpen(open) {
     archive.classList.toggle("show-filters", open);
+    if (!open) applyScrollPosition();
     q("[data-toggle]").setAttribute("aria-expanded",open);
     if (open) q("[data-tab][aria-pressed=true]").focus();
     else if (q("[data-toggle]").offsetWidth) q("[data-toggle]").focus();
@@ -361,8 +370,7 @@
     }
     return order.map(record => record.id);
   }
-  function render(keepPosition = false) {
-    const top = scroll.scrollTop;
+  function render(position) {
     selectFilters();
     results = [];
     const near = [];
@@ -424,9 +432,10 @@
       `<span>${results.length ? cards.length+" 件藏品 · "+results.length+" 套" : "0 套完全匹配"}</span><span>${picking ? "点色块选色，再点一次取消" : "点图看配色 · ＋ 选色"}</span>`;
     if (!pool.length && special) q(".finder-summary").append("，请减少筛选条件");
     q("[data-done]").textContent = results.length ? "查看 "+results.length+" 套" : near.length ? "看相近结果" : "查看结果";
-    if (!keepPosition) limit = pageSize;
+    limit = position?.limit || pageSize;
     drawCards();
-    scroll.scrollTop = keepPosition ? top : 0;
+    pendingTop = position?.top || 0;
+    applyScrollPosition();
   }
   function storePosition() {
     return {top:scroll.scrollTop,limit,chosen:new Map(chosen)};
@@ -484,6 +493,7 @@
     else syncSwatches();
     archive.dataset.hall = document.body.dataset.hall;
     archive.showModal();
+    applyScrollPosition();
     if (lastOpened) {
       scroll.scrollTop = lastOpened.top;
       const item = list.querySelector('[data-rank="'+lastOpened.index+'"] .folio-open');
@@ -545,9 +555,7 @@
       special = previous?.special || null;
       chosen.clear();
       previous?.chosen.forEach((value,key)=>chosen.set(key,value));
-      limit = previous?.limit || pageSize;
-      render(true);
-      scroll.scrollTop = previous?.top || 0;
+      render(previous);
       return;
     }
     if ("random" in d) {

@@ -111,6 +111,9 @@ def check_finder_order(p, mobile):
     def visible_ids():
         return links.evaluate_all("as => as.map(a => new URLSearchParams(a.hash.split('?')[1]).get('id'))")
 
+    def scroll_top():
+        return p.eval_on_selector(".finder-scroll", "s=>s.scrollTop")
+
     previous = set()
     for turn in range(3):
         p.click(".site-tools .find-colors")
@@ -141,11 +144,25 @@ def check_finder_order(p, mobile):
         p.click(".finder-summary [data-back]")
         assert visible_ids() == expanded
 
+    links.nth(14).scroll_into_view_if_needed()
+    position = scroll_top()
     links.nth(14).click()
     p.click("[data-return-finder]")
     p.wait_for_selector(".color-finder[open]")
     assert visible_ids() == expanded
     assert links.nth(14).evaluate("a=>a===document.activeElement")
+    assert abs(scroll_top() - position) < 1
+    p.click(".color-finder [data-close]")
+    p.click(".site-tools .find-colors")
+    assert scroll_top() == 0 and set(visible_ids()).isdisjoint(first)
+    links.last.scroll_into_view_if_needed()
+    if mobile:
+        p.click(".finder-tools [data-toggle]")
+    p.click('.by-card [aria-label="色卡含红"]')
+    if mobile:
+        p.click(".filter-foot [data-done]")
+    assert scroll_top() == 0
+    p.click(".finder-tools [data-clear]")
     p.click(".color-finder [data-close]")
     print("PASS shuffled holdings, filters, pagination and return from discovery and detail", flush=True)
 
